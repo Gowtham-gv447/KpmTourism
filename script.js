@@ -59,8 +59,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       requestAnimationFrame(tick);
     };
 
-    // Wait for zoom-out (650ms) + brief settle (300ms), then glide to top-left
-    setTimeout(startAnimation, 950);
+    // Wait for zoom-out (850ms) + hold at center (500ms), then glide to top-left
+    setTimeout(startAnimation, 1350);
   } else if (introSplash) {
     introSplash.remove();
   }

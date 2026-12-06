@@ -1572,3 +1572,62 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Intro Splash Logo Animation */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  background-color: #ffffff;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s ease;
+  pointer-events: all;
+}
+
+.intro-splash.fade-bg {
+  background-color: rgba(255, 255, 255, 0);
+  pointer-events: none;
+}
+
+.intro-splash-logo {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 280px;
+  height: auto;
+  object-fit: contain;
+  transform: translate(-50%, -50%) scale(1);
+  transform-origin: top left;
+  transition:
+    top 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+    left 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+    width 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+    height 1.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: top, left, width, height, transform;
+}
+
+.intro-splash.fading-out {
+  opacity: 0;
+}
+
+body.intro-running .logo-link .logo-img {
+  opacity: 0;
+}
+
+@media (max-width: 768px) {
+  .intro-splash-logo {
+    width: 200px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-splash {
+    display: none;
+  }
+}

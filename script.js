@@ -1,4 +1,36 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  // Intro Splash Animation: centered big logo on white -> glides to top-left header logo
+  const introSplash = document.getElementById("introSplash");
+  const introLogo = document.getElementById("introSplashLogo");
+  const headerLogo = document.querySelector(".logo-link .logo-img");
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (introSplash && introLogo && headerLogo && !prefersReducedMotion) {
+    document.body.classList.add("intro-running");
+
+    // Hold centered logo briefly (~950ms), then smoothly glide to top-left header position
+    setTimeout(() => {
+      const targetRect = headerLogo.getBoundingClientRect();
+      introSplash.classList.add("fade-bg");
+      introLogo.style.top = `${targetRect.top}px`;
+      introLogo.style.left = `${targetRect.left}px`;
+      introLogo.style.width = `${targetRect.width}px`;
+      introLogo.style.height = `${targetRect.height}px`;
+      introLogo.style.transform = "translate(0, 0) scale(1)";
+
+      // Fade out overlay once logo settles (~1.25s glide)
+      setTimeout(() => {
+        document.body.classList.remove("intro-running");
+        introSplash.classList.add("fading-out");
+        setTimeout(() => {
+          introSplash.remove();
+        }, 450);
+      }, 1250);
+    }, 950);
+  } else if (introSplash) {
+    introSplash.remove();
+  }
+
   const siteData = await fetchSiteDataFromApi();
 
   let activeCategory = "residency";

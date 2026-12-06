@@ -27,8 +27,8 @@ fi
 cd /opt/kpmtourism/app/backend
 mvn -DskipTests package
 
-# 5. Open Ubuntu firewall port 80
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT || true
+# 5. Open Ubuntu firewall port 80 (before Oracle's default REJECT rule at line 5)
+sudo iptables -I INPUT 5 -m state --state NEW -p tcp --dport 80 -j ACCEPT || true
 sudo netfilter-persistent save 2>/dev/null || true
 
 # 6. Configure Nginx to serve frontend + proxy /api to Spring Boot (8080)

@@ -8,7 +8,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (introSplash && introLogo && headerLogo && !prefersReducedMotion) {
     document.body.classList.add("intro-running");
 
+    // Stage 1: Zoom-out from large (scale 1.7) to centered size (scale 1)
+    requestAnimationFrame(() => {
+      introLogo.classList.add("zoomed-in");
+    });
+
     const startAnimation = () => {
+      // Clear CSS transition so rAF controls exact position & size smoothly
+      introLogo.style.transition = "none";
       const startRect = introLogo.getBoundingClientRect();
       const targetRect = headerLogo.getBoundingClientRect();
 
@@ -52,8 +59,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       requestAnimationFrame(tick);
     };
 
-    // Hold centered logo briefly (~800ms) before gliding to top-left
-    setTimeout(startAnimation, 800);
+    // Wait for zoom-out (650ms) + brief settle (300ms), then glide to top-left
+    setTimeout(startAnimation, 950);
   } else if (introSplash) {
     introSplash.remove();
   }

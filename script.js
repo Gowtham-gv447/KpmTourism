@@ -8,25 +8,52 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (introSplash && introLogo && headerLogo && !prefersReducedMotion) {
     document.body.classList.add("intro-running");
 
-    // Hold centered logo briefly (~950ms), then smoothly glide to top-left header position
-    setTimeout(() => {
+    const startAnimation = () => {
+      const startRect = introLogo.getBoundingClientRect();
       const targetRect = headerLogo.getBoundingClientRect();
-      introSplash.classList.add("fade-bg");
-      introLogo.style.top = `${targetRect.top}px`;
-      introLogo.style.left = `${targetRect.left}px`;
-      introLogo.style.width = `${targetRect.width}px`;
-      introLogo.style.height = `${targetRect.height}px`;
-      introLogo.style.transform = "translate(0, 0) scale(1)";
 
-      // Fade out overlay once logo settles (~1.25s glide)
-      setTimeout(() => {
-        document.body.classList.remove("intro-running");
-        introSplash.classList.add("fading-out");
-        setTimeout(() => {
+      // Switch to explicit top-left coordinates at 0%
+      introLogo.style.transform = "none";
+      introLogo.style.left = `${startRect.left}px`;
+      introLogo.style.top = `${startRect.top}px`;
+      introLogo.style.width = `${startRect.width}px`;
+      introLogo.style.height = `${startRect.height}px`;
+
+      const duration = 1000;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const raw = Math.min(1, (now - startTime) / duration);
+        // Smooth ease-out cubic: 0% -> 100%
+        const p = 1 - Math.pow(1 - raw, 3);
+
+        const curLeft = startRect.left + (targetRect.left - startRect.left) * p;
+        const curTop = startRect.top + (targetRect.top - startRect.top) * p;
+        const curWidth = startRect.width + (targetRect.width - startRect.width) * p;
+        const curHeight = startRect.height + (targetRect.height - startRect.height) * p;
+
+        introLogo.style.left = `${curLeft}px`;
+        introLogo.style.top = `${curTop}px`;
+        introLogo.style.width = `${curWidth}px`;
+        introLogo.style.height = `${curHeight}px`;
+
+        // Lock white background alpha directly to remaining progress (50% moved -> 50% white)
+        introSplash.style.backgroundColor = `rgba(255, 255, 255, ${1 - p})`;
+
+        if (raw < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          document.body.classList.remove("intro-running");
           introSplash.remove();
-        }, 450);
-      }, 1250);
-    }, 950);
+        }
+      }
+
+      introSplash.style.pointerEvents = "none";
+      requestAnimationFrame(tick);
+    };
+
+    // Hold centered logo briefly (~800ms) before gliding to top-left
+    setTimeout(startAnimation, 800);
   } else if (introSplash) {
     introSplash.remove();
   }

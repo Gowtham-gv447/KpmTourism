@@ -1,5 +1,5 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const siteData = getSiteData();
+document.addEventListener("DOMContentLoaded", async () => {
+  const siteData = await fetchSiteDataFromApi();
 
   let activeCategory = "residency";
   let selectedRoomIndex = 0;
@@ -365,8 +365,17 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
-  bookingForm?.addEventListener("submit", (e) => {
+  bookingForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const formData = new FormData(bookingForm);
+    await submitBookingToApi({
+      experience: formData.get("experience"),
+      name: formData.get("name"),
+      phone: formData.get("phone"),
+      date: formData.get("date"),
+      guests: Number(formData.get("guests") || 1),
+      notes: formData.get("notes") || "",
+    });
     bookingForm.hidden = true;
     modalSuccess.hidden = false;
   });

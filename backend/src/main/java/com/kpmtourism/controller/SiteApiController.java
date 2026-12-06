@@ -1,0 +1,334 @@
+package com.kpmtourism.controller;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kpmtourism.model.*;
+import com.kpmtourism.repository.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api")
+public class SiteApiController {
+
+    private final SiteSettingsRepository settingsRepo;
+    private final RoomOptionRepository roomRepo;
+    private final ComplimentaryItemRepository compRepo;
+    private final FacilityItemRepository facilityRepo;
+    private final TourPackageRepository packageRepo;
+    private final CustomTempleRepository templeRepo;
+    private final BookingRequestRepository bookingRepo;
+    private final MediaAssetRepository mediaRepo;
+    private final ObjectMapper mapper;
+
+    @Value("${app.admin.username}")
+    private String adminUsername;
+
+    @Value("${app.admin.password}")
+    private String adminPassword;
+
+    public SiteApiController(
+            SiteSettingsRepository settingsRepo,
+            RoomOptionRepository roomRepo,
+            ComplimentaryItemRepository compRepo,
+            FacilityItemRepository facilityRepo,
+            TourPackageRepository packageRepo,
+            CustomTempleRepository templeRepo,
+            BookingRequestRepository bookingRepo,
+            MediaAssetRepository mediaRepo,
+            ObjectMapper mapper) {
+        this.settingsRepo = settingsRepo;
+        this.roomRepo = roomRepo;
+        this.compRepo = compRepo;
+        this.facilityRepo = facilityRepo;
+        this.packageRepo = packageRepo;
+        this.templeRepo = templeRepo;
+        this.bookingRepo = bookingRepo;
+        this.mediaRepo = mediaRepo;
+        this.mapper = mapper;
+    }
+
+    @GetMapping("/health")
+    public Map<String, String> health() {
+        return Map.of("status", "ok", "database", "oracle");
+    }
+
+    @GetMapping("/site-data")
+    public Map<String, Object> getSiteData() throws Exception {
+        SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+
+        List<String> villaSpecs = s.getVillaSpecsJson() != null
+                ? mapper.readValue(s.getVillaSpecsJson(), new TypeReference<>() {})
+                : List.of();
+        Map<String, Object> darshan = s.getDarshanJson() != null
+                ? mapper.readValue(s.getDarshanJson(), new TypeReference<>() {})
+                : Map.of();
+        Map<String, Object> contact = s.getContactJson() != null
+                ? mapper.readValue(s.getContactJson(), new TypeReference<>() {})
+                : Map.of();
+
+        List<Map<String, Object>> rooms = roomRepo.findAllByOrderBySortOrderAsc().stream().map(r -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", r.getCode() != null ? r.getCode() : "room-" + r.getId());
+            m.put("name", r.getName());
+            m.put("capacity", r.getCapacity());
+            m.put("acPrice", r.getAcPrice());
+            m.put("nonAcPrice", r.getNonAcPrice());
+            m.put("description", r.getDescription());
+            return m;
+        }).toList();
+
+        List<Map<String, Object>> comps = compRepo.findAllByOrderBySortOrderAsc().stream().map(c -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", "comp-" + c.getId());
+            m.put("label", c.getLabel());
+            m.put("included", Boolean.TRUE.equals(c.getIncludedByDefault()));
+            return m;
+        }).toList();
+
+        List<Map<String, Object>> facilities = facilityRepo.findAllByOrderBySortOrderAsc().stream().map(f -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("name", f.getName());
+            m.put("icon", f.getIconPath());
+            return m;
+        }).toList();
+
+        List<Map<String, Object>> packages = new ArrayList<>();
+        for (TourPackage p : packageRepo.findAllByOrderBySortOrderAsc()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", "pkg-" + p.getId());
+            m.put("tag", p.getTag());
+            m.put("name", p.getName());
+            m.put("summary", p.getSummary());
+            m.put("duration", p.getDuration());
+            m.put("image", p.getImagePath());
+            m.put("temples", p.getTemplesJson() != null ? mapper.readValue(p.getTemplesJson(), new TypeReference<List<String>>() {}) : List.of());
+            m.put("inclusions", p.getInclusionsJson() != null ? mapper.readValue(p.getInclusionsJson(), new TypeReference<List<String>>() {}) : List.of());
+            m.put("price", p.getPrice());
+            m.put("unit", p.getUnit());
+            m.put("buttonStyle", p.getButtonStyle());
+            packages.add(m);
+        }
+
+        List<Map<String, Object>> temples = templeRepo.findAllByOrderBySortOrderAsc().stream().map(t -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("name", t.getName());
+            m.put("defaultSelected", Boolean.TRUE.equals(t.getDefaultSelected()));
+            return m;
+        }).toList();
+
+        Map<String, Object> residency = new LinkedHashMap<>();
+        residency.put("eyebrow", s.getResidencyEyebrow());
+        residency.put("subtitle", s.getResidencySubtitle());
+        residency.put("villaTitle", s.getVillaTitle());
+        residency.put("villaSpecs", villaSpecs);
+        residency.put("roomOptions", rooms);
+        residency.put("complimentaryItems", comps);
+        residency.put("facilities", facilities);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("residency", residency);
+        result.put("darshan", darshan);
+        result.put("packages", packages);
+        result.put("customTemples", temples);
+        result.put("contact", contact);
+        return result;
+    }
+
+    @PostMapping("/bookings")
+    public ResponseEntity<BookingRequest> createBooking(@RequestBody Map<String, Object> body) {
+        BookingRequest req = new BookingRequest();
+        req.setExperience(String.valueOf(body.getOrDefault("experience", "General Booking")));
+        req.setCustomerName(String.valueOf(body.getOrDefault("name", "")));
+        req.setPhone(String.valueOf(body.getOrDefault("phone", "")));
+        req.setPreferredDate(String.valueOf(body.getOrDefault("date", "")));
+        Object guestsObj = body.get("guests");
+        req.setGuestCount(guestsObj != null ? Integer.parseInt(String.valueOf(guestsObj)) : 1);
+        req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
+        req.setStatus("New");
+        return ResponseEntity.status(HttpStatus.CREATED).body(bookingRepo.save(req));
+    }
+
+    @PostMapping("/admin/login")
+    public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody Map<String, String> creds) {
+        String u = creds.getOrDefault("username", "");
+        String p = creds.getOrDefault("password", "");
+        if (adminUsername.equals(u) && adminPassword.equals(p)) {
+            return ResponseEntity.ok(Map.of("authenticated", true));
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("authenticated", false));
+    }
+
+    @PutMapping("/admin/site-data")
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<?> updateSiteData(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody Map<String, Object> payload) throws Exception {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+
+        Map<String, Object> res = (Map<String, Object>) payload.get("residency");
+        if (res != null) {
+            SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+            s.setId(1L);
+            s.setResidencyEyebrow(String.valueOf(res.getOrDefault("eyebrow", "")));
+            s.setResidencySubtitle(String.valueOf(res.getOrDefault("subtitle", "")));
+            s.setVillaTitle(String.valueOf(res.getOrDefault("villaTitle", "")));
+            s.setVillaSpecsJson(mapper.writeValueAsString(res.getOrDefault("villaSpecs", List.of())));
+            s.setDarshanJson(mapper.writeValueAsString(payload.getOrDefault("darshan", Map.of())));
+            s.setContactJson(mapper.writeValueAsString(payload.getOrDefault("contact", Map.of())));
+            settingsRepo.save(s);
+
+            List<Map<String, Object>> roomList = (List<Map<String, Object>>) res.get("roomOptions");
+            if (roomList != null) {
+                roomRepo.deleteAll();
+                int idx = 1;
+                for (Map<String, Object> rm : roomList) {
+                    RoomOption r = new RoomOption();
+                    r.setCode(String.valueOf(rm.getOrDefault("id", "room-" + idx)));
+                    r.setName(String.valueOf(rm.getOrDefault("name", "")));
+                    r.setCapacity(String.valueOf(rm.getOrDefault("capacity", "")));
+                    r.setAcPrice(String.valueOf(rm.getOrDefault("acPrice", "")));
+                    r.setNonAcPrice(String.valueOf(rm.getOrDefault("nonAcPrice", "")));
+                    r.setDescription(String.valueOf(rm.getOrDefault("description", "")));
+                    r.setSortOrder(idx++);
+                    roomRepo.save(r);
+                }
+            }
+
+            List<Map<String, Object>> compList = (List<Map<String, Object>>) res.get("complimentaryItems");
+            if (compList != null) {
+                compRepo.deleteAll();
+                int idx = 1;
+                for (Map<String, Object> cm : compList) {
+                    ComplimentaryItem c = new ComplimentaryItem();
+                    c.setLabel(String.valueOf(cm.getOrDefault("label", "")));
+                    c.setIncludedByDefault(Boolean.TRUE.equals(cm.get("included")));
+                    c.setSortOrder(idx++);
+                    compRepo.save(c);
+                }
+            }
+
+            List<Map<String, Object>> facList = (List<Map<String, Object>>) res.get("facilities");
+            if (facList != null) {
+                facilityRepo.deleteAll();
+                int idx = 1;
+                for (Map<String, Object> fm : facList) {
+                    FacilityItem f = new FacilityItem();
+                    f.setName(String.valueOf(fm.getOrDefault("name", "")));
+                    f.setIconPath(String.valueOf(fm.getOrDefault("icon", "assets/0b69a.svg")));
+                    f.setSortOrder(idx++);
+                    facilityRepo.save(f);
+                }
+            }
+        }
+
+        List<Map<String, Object>> pkgList = (List<Map<String, Object>>) payload.get("packages");
+        if (pkgList != null) {
+            packageRepo.deleteAll();
+            int idx = 1;
+            for (Map<String, Object> pm : pkgList) {
+                TourPackage p = new TourPackage();
+                p.setTag(String.valueOf(pm.getOrDefault("tag", "")));
+                p.setName(String.valueOf(pm.getOrDefault("name", "")));
+                p.setSummary(String.valueOf(pm.getOrDefault("summary", "")));
+                p.setDuration(String.valueOf(pm.getOrDefault("duration", "")));
+                p.setImagePath(String.valueOf(pm.getOrDefault("image", "assets/acea1.png")));
+                p.setTemplesJson(mapper.writeValueAsString(pm.getOrDefault("temples", List.of())));
+                p.setInclusionsJson(mapper.writeValueAsString(pm.getOrDefault("inclusions", List.of())));
+                p.setPrice(String.valueOf(pm.getOrDefault("price", "")));
+                p.setUnit(String.valueOf(pm.getOrDefault("unit", "per person")));
+                p.setButtonStyle(String.valueOf(pm.getOrDefault("buttonStyle", "gold")));
+                p.setSortOrder(idx++);
+                packageRepo.save(p);
+            }
+        }
+
+        List<Map<String, Object>> templeList = (List<Map<String, Object>>) payload.get("customTemples");
+        if (templeList != null) {
+            templeRepo.deleteAll();
+            int idx = 1;
+            for (Map<String, Object> tm : templeList) {
+                CustomTemple t = new CustomTemple();
+                t.setName(String.valueOf(tm.getOrDefault("name", "")));
+                t.setDefaultSelected(Boolean.TRUE.equals(tm.get("defaultSelected")));
+                t.setSortOrder(idx++);
+                templeRepo.save(t);
+            }
+        }
+
+        return ResponseEntity.ok(getSiteData());
+    }
+
+    @GetMapping("/admin/bookings")
+    public ResponseEntity<?> listBookings(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        return ResponseEntity.ok(bookingRepo.findAllByOrderByCreatedAtDesc());
+    }
+
+    @PatchMapping("/admin/bookings/{id}")
+    public ResponseEntity<?> updateBookingStatus(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        return bookingRepo.findById(id).map(b -> {
+            b.setStatus(body.getOrDefault("status", b.getStatus()));
+            return ResponseEntity.ok(bookingRepo.save(b));
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @DeleteMapping("/admin/bookings/{id}")
+    public ResponseEntity<?> deleteBooking(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable Long id) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        bookingRepo.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/admin/media")
+    public ResponseEntity<?> uploadMedia(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestParam("file") MultipartFile file) throws Exception {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        MediaAsset asset = new MediaAsset();
+        asset.setFileName(file.getOriginalFilename());
+        asset.setContentType(file.getContentType() != null ? file.getContentType() : "image/jpeg");
+        asset.setData(file.getBytes());
+        MediaAsset saved = mediaRepo.save(asset);
+        return ResponseEntity.ok(Map.of("id", saved.getId(), "url", "/api/media/" + saved.getId()));
+    }
+
+    @GetMapping("/media/{id}")
+    public ResponseEntity<byte[]> getMedia(@PathVariable Long id) {
+        return mediaRepo.findById(id).map(asset -> ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(asset.getContentType()))
+                .body(asset.getData()))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    private boolean isAuthorized(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Basic ")) return false;
+        String base64 = authHeader.substring(6);
+        String decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
+        String[] parts = decoded.split(":", 2);
+        return parts.length == 2 && adminUsername.equals(parts[0]) && adminPassword.equals(parts[1]);
+    }
+}

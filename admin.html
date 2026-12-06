@@ -60,6 +60,7 @@
       <button type="button" class="admin-tab" data-admin-tab="packages">Tour Packages</button>
       <button type="button" class="admin-tab" data-admin-tab="temples">Custom Temples</button>
       <button type="button" class="admin-tab" data-admin-tab="darshan">Darshan &amp; Contact</button>
+      <button type="button" class="admin-tab" data-admin-tab="bookings">Customer Bookings</button>
     </div>
 
     <main class="admin-content">
@@ -191,6 +192,18 @@
             <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
             <button type="button" id="resetDataBtn" class="btn btn-danger">Reset to Default Data</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: Customer Bookings -->
+      <section id="admin-tab-bookings" class="admin-panel" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Customer Booking Requests (Oracle DB)</h2>
+            <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">Refresh</button>
+          </div>
+          <p class="helper-text">Form submissions from the website appear here when connected to the Java + Oracle Cloud backend.</p>
+          <div id="bookingsEditor" class="stack-list"></div>
         </div>
       </section>
     </main>

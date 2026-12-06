@@ -1,6 +1,7 @@
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "srineevasa2026";
 const AUTH_SESSION_KEY = "srineevasa_admin_auth";
+const AUTH_HEADER_KEY = "srineevasa_admin_basic";
 
 document.addEventListener("DOMContentLoaded", () => {
   const loginView = document.getElementById("loginView");
@@ -13,10 +14,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let siteData = getSiteData();
 
-  function showDashboard() {
+  async function showDashboard() {
     loginView.hidden = true;
     dashboardView.hidden = false;
+    siteData = await fetchSiteDataFromApi();
     populateForm();
+    loadBookings();
   }
 
   function showLogin() {
@@ -28,12 +31,25 @@ document.addEventListener("DOMContentLoaded", () => {
     showDashboard();
   }
 
-  loginForm?.addEventListener("submit", (e) => {
+  loginForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const user = document.getElementById("loginUser").value.trim();
     const pass = document.getElementById("loginPass").value;
-    if (user === ADMIN_USER && pass === ADMIN_PASS) {
+    let ok = false;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: user, password: pass }),
+      });
+      ok = res.ok;
+    } catch {
+      ok = user === ADMIN_USER && pass === ADMIN_PASS;
+    }
+
+    if (ok) {
       sessionStorage.setItem(AUTH_SESSION_KEY, "1");
+      sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${user}:${pass}`));
       loginError.hidden = true;
       showDashboard();
     } else {
@@ -43,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   logoutBtn?.addEventListener("click", () => {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
+    sessionStorage.removeItem(AUTH_HEADER_KEY);
     showLogin();
   });
 
@@ -188,7 +205,12 @@ document.addEventListener("DOMContentLoaded", () => {
           <label class="field"><span>Duration</span><input type="text" data-p-field="duration" value="${escapeAttr(p.duration)}" /></label>
           <label class="field"><span>Starting Price</span><input type="text" data-p-field="price" value="${escapeAttr(p.price)}" /></label>
           <label class="field"><span>Price Unit</span><input type="text" data-p-field="unit" value="${escapeAttr(p.unit)}" /></label>
-          <label class="field"><span>Image Path</span><input type="text" data-p-field="image" value="${escapeAttr(p.image)}" /></label>
+          <label class="field"><span>Image Path or Upload</span>
+            <div class="inline-row">
+              <input type="text" data-p-field="image" value="${escapeAttr(p.image)}" style="flex:1;" />
+              <input type="file" accept="image/*" data-p-upload="${i}" style="max-width:200px;" />
+            </div>
+          </label>
         </div>
         <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
         <div class="grid-2">
@@ -205,6 +227,31 @@ document.addEventListener("DOMContentLoaded", () => {
         collectPackages();
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
         renderPackagesEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-p-upload]").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append("file", file);
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
+            method: "POST",
+            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+            body: formData,
+          });
+          if (!res.ok) throw new Error("Upload failed");
+          const data = await res.json();
+          const box = input.closest(".item-box");
+          box.querySelector('[data-p-field="image"]').value = `${API_BASE_URL}${data.url}`;
+          toast.textContent = "Image uploaded to Oracle DB!";
+          toast.hidden = false;
+          setTimeout(() => { toast.hidden = true; }, 2500);
+        } catch {
+          alert("Image upload requires the Java + Oracle backend to be running.");
+        }
       });
     });
   }
@@ -382,14 +429,93 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.addressLine2 = document.getElementById("contactAddr2").value.trim();
   }
 
-  saveAllBtn?.addEventListener("click", () => {
+  saveAllBtn?.addEventListener("click", async () => {
     collectAll();
     saveSiteData(siteData);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/site-data`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify(siteData),
+      });
+      toast.textContent = res.ok
+        ? "Saved to Oracle Cloud DB!"
+        : "Saved locally (Oracle backend unreachable).";
+    } catch {
+      toast.textContent = "Saved locally (Oracle backend unreachable).";
+    }
     toast.hidden = false;
     setTimeout(() => {
       toast.hidden = true;
     }, 3500);
   });
+
+  async function loadBookings() {
+    const container = document.getElementById("bookingsEditor");
+    if (!container) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/bookings`, {
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+      });
+      if (!res.ok) throw new Error("Unavailable");
+      const list = await res.json();
+      if (!list.length) {
+        container.innerHTML = `<p class="helper-text">No customer booking requests yet.</p>`;
+        return;
+      }
+      container.innerHTML = list
+        .map(
+          (b) => `
+        <div class="item-box">
+          <div class="item-box-head">
+            <span class="item-box-title">${escapeAttr(b.customerName)} · ${escapeAttr(b.phone)}</span>
+            <div class="inline-row">
+              <select data-b-status="${b.id}">
+                <option value="New" ${b.status === "New" ? "selected" : ""}>New</option>
+                <option value="Confirmed" ${b.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
+                <option value="Completed" ${b.status === "Completed" ? "selected" : ""}>Completed</option>
+              </select>
+              <button type="button" class="btn btn-danger btn-sm" data-b-del="${b.id}">Delete</button>
+            </div>
+          </div>
+          <p class="helper-text"><strong>Experience:</strong> ${escapeAttr(b.experience)}</p>
+          <p class="helper-text"><strong>Date:</strong> ${escapeAttr(b.preferredDate)} · <strong>Guests:</strong> ${b.guestCount} · <strong>Notes:</strong> ${escapeAttr(b.notes || "-")}</p>
+        </div>
+      `
+        )
+        .join("");
+
+      container.querySelectorAll("[data-b-status]").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          await fetch(`${API_BASE_URL}/api/admin/bookings/${sel.dataset.bStatus}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify({ status: sel.value }),
+          });
+        });
+      });
+
+      container.querySelectorAll("[data-b-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await fetch(`${API_BASE_URL}/api/admin/bookings/${btn.dataset.bDel}`, {
+            method: "DELETE",
+            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+          });
+          loadBookings();
+        });
+      });
+    } catch {
+      container.innerHTML = `<p class="helper-text">Connect to the Java + Oracle Cloud backend to view live customer bookings.</p>`;
+    }
+  }
+
+  document.getElementById("refreshBookingsBtn")?.addEventListener("click", loadBookings);
 
   document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
     collectAll();

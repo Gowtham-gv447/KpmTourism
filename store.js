@@ -1,5 +1,9 @@
 const STORAGE_KEY = "srineevasa_site_data_v1";
 
+// When hosted on the OCI VM (Nginx/Spring Boot), relative /api calls work directly.
+// You can also set a full HTTPS API URL here later (e.g. "https://api.yourdomain.com").
+const API_BASE_URL = "";
+
 const DEFAULT_SITE_DATA = {
   residency: {
     eyebrow: "SRINEEVASA RESIDENCY  /  COMFORTABLE STAY",
@@ -189,4 +193,29 @@ function saveSiteData(data) {
 function resetSiteData() {
   localStorage.removeItem(STORAGE_KEY);
   return structuredClone(DEFAULT_SITE_DATA);
+}
+
+async function fetchSiteDataFromApi() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/site-data`, { cache: "no-store" });
+    if (!res.ok) throw new Error("API unavailable");
+    const remote = await res.json();
+    saveSiteData(remote);
+    return remote;
+  } catch {
+    return getSiteData();
+  }
+}
+
+async function submitBookingToApi(payload) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/bookings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

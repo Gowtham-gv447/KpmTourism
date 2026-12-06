@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Srineevasa Residency — Kanchipuram Temple Tours &amp; Stay</title>
+  <title>Srineevasa Residency &amp; Kanchi Tours and Travels</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Inter:wght@400;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -26,9 +26,10 @@
         </button>
       </div>
       <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="#home" class="nav-link active">Home</a>
-        <a href="#packages" class="nav-link">Packages</a>
-        <a href="#custom-tour" class="nav-link">Custom Tour</a>
+        <a href="#home" class="nav-link active" data-nav-tab="residency">Home</a>
+        <a href="#residency-rooms" class="nav-link" data-nav-tab="residency">Residency</a>
+        <a href="#packages" class="nav-link" data-nav-tab="tours">Packages</a>
+        <a href="#custom-tour" class="nav-link" data-nav-tab="tours">Custom Tour</a>
         <a href="#contact" class="nav-link">Contact</a>
         <button type="button" class="btn btn-maroon btn-header-desktop" data-book="General Booking">
           <span>Book Now</span>
@@ -37,32 +38,62 @@
       </nav>
     </header>
 
+    <!-- Category Switcher Bar below Header -->
+    <div class="category-bar" role="tablist" aria-label="Service Categories">
+      <div class="category-tabs">
+        <button
+          type="button"
+          class="category-tab active"
+          id="tab-residency"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-residency"
+          data-category="residency"
+        >
+          <span class="category-tab-eyebrow">01 / STAY &amp; HOSPITALITY</span>
+          <span class="category-tab-title">Srineevasa Residency</span>
+        </button>
+        <button
+          type="button"
+          class="category-tab"
+          id="tab-tours"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-tours"
+          data-category="tours"
+        >
+          <span class="category-tab-eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
+          <span class="category-tab-title">Kanchi Tours &amp; Travels</span>
+        </button>
+      </div>
+    </div>
+
     <main>
-      <!-- Hero -->
+      <!-- Hero (updates dynamically based on active tab) -->
       <section id="home" class="hero">
         <div class="hero-bg" aria-hidden="true">
           <img src="assets/acea1.png" alt="" class="hero-bg-img" />
           <div class="hero-bg-overlay"></div>
         </div>
         <div class="hero-intro">
-          <p class="hero-eyebrow">SRINEEVASA RESIDENCY  /  TEMPLE TOURS</p>
-          <h1 class="hero-title">
-            <span>Explore the Spiritual</span>
-            <span>Heritage of</span>
+          <p class="hero-eyebrow" id="heroEyebrow">SRINEEVASA RESIDENCY  /  COMFORTABLE STAY</p>
+          <h1 class="hero-title" id="heroTitle">
+            <span>Your Peaceful Stay</span>
+            <span>in the Heart of</span>
             <span>Kanchipuram</span>
           </h1>
-          <p class="hero-subtitle">
-            <span>A sacred city. A thousand stories. Discover timeless temples</span>
-            <span>with thoughtfully planned tours and a welcoming stay.</span>
+          <p class="hero-subtitle" id="heroSubtitle">
+            <span>Thoughtfully appointed villa and private rooms steps away from</span>
+            <span>Kanchipuram’s sacred temples, with homestyle care.</span>
           </p>
-          <a href="#packages" class="btn btn-gold">
-            <span>Explore Packages</span>
+          <button type="button" class="btn btn-gold" id="heroCtaBtn">
+            <span id="heroCtaText">Explore Rooms &amp; Villa</span>
             <span class="arrow">↗</span>
-          </a>
+          </button>
         </div>
         <div class="hero-footnote">
           <p class="hero-location">KANCHIPURAM, TAMIL NADU</p>
-          <a href="#special-darshan" class="hero-scroll">Discover the city of a thousand temples  ↓</a>
+          <a href="#categoryContent" class="hero-scroll">Discover the city of a thousand temples  ↓</a>
         </div>
       </section>
 
@@ -82,214 +113,154 @@
         </div>
       </section>
 
-      <!-- Special Darshan -->
-      <section id="special-darshan" class="darshan-section">
-        <div class="darshan-editorial">
-          <div class="darshan-image-wrap">
-            <img src="assets/34efc.png" alt="Kamakshi Amman Temple" class="darshan-image" />
-          </div>
-          <div class="darshan-details">
-            <p class="eyebrow">A MOMENT OF DIVINE CONNECTION</p>
-            <h2 class="darshan-heading">
-              <span>A special darshan.</span>
-              <span>A sacred memory.</span>
-            </h2>
-            <h3 class="darshan-temple">Kamakshi Amman Temple</h3>
-            <p class="darshan-desc">
-              Begin your spiritual journey at the heart of Kanchipuram. Let us help arrange your Special Darshan, with personal assistance and a peaceful stay close to the sacred city.
+      <div id="categoryContent">
+        <!-- TAB 1: SRINEEVASA RESIDENCY -->
+        <div id="panel-residency" class="tab-panel active" role="tabpanel" aria-labelledby="tab-residency">
+          <section id="residency-rooms" class="residency-section">
+            <div class="packages-header">
+              <div class="packages-heading-group">
+                <p class="eyebrow">SRINEEVASA RESIDENCY</p>
+                <h2 class="packages-title">Choose your room &amp; stay comforts.</h2>
+              </div>
+              <p class="packages-subtitle">Select room count, AC preference, and complimentary benefits.</p>
+            </div>
+
+            <div class="residency-grid">
+              <!-- Villa / Room Specs Card -->
+              <div class="villa-card">
+                <div class="villa-image-wrap">
+                  <img src="assets/34efc.png" alt="Srineevasa Residency Villa near Kanchipuram temples" class="villa-image" />
+                </div>
+                <div class="villa-body">
+                  <p class="package-tag">VILLA &amp; ROOM SPECIFICATIONS</p>
+                  <h3 class="package-name" id="villaTitle">Entire Villa Stay</h3>
+                  <ul class="villa-specs-list" id="villaSpecsList"></ul>
+                  <div class="villa-note">
+                    Available as individual rooms (Room 1, Room 2, Room 3) or as a complete private villa for families.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Room & Package Configurator -->
+              <div class="room-config-card">
+                <div class="config-block">
+                  <p class="temples-label">1. SELECT ROOM / HOW MANY ROOMS</p>
+                  <div class="room-options-list" id="roomOptionsList"></div>
+                </div>
+
+                <div class="config-block">
+                  <p class="temples-label">2. CLIMATE PREFERENCE</p>
+                  <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
+                    <button type="button" class="toggle-pill active" data-ac="ac" aria-pressed="true">
+                      AC Room
+                    </button>
+                    <button type="button" class="toggle-pill" data-ac="non-ac" aria-pressed="false">
+                      Non-AC Room
+                    </button>
+                  </div>
+                </div>
+
+                <div class="config-block">
+                  <p class="temples-label">3. COMPLIMENTARY INCLUSIONS (BASED ON PACKAGE)</p>
+                  <div class="complimentary-list" id="complimentaryList"></div>
+                </div>
+
+                <div class="room-booking-footer">
+                  <div>
+                    <p class="price-label">Estimated stay tariff</p>
+                    <p class="package-price-value" id="selectedRoomPrice">₹ 1,800</p>
+                    <p class="price-unit" id="selectedRoomMeta">Room 1 — Classic Stay · AC · per night</p>
+                  </div>
+                  <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
+                    <span>Book Residency  ↗</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: KANCHI TOURS & TRAVELS -->
+        <div id="panel-tours" class="tab-panel" role="tabpanel" aria-labelledby="tab-tours" hidden>
+          <!-- Special Darshan -->
+          <section id="special-darshan" class="darshan-section">
+            <div class="darshan-editorial">
+              <div class="darshan-image-wrap">
+                <img src="assets/34efc.png" alt="Kamakshi Amman Temple" class="darshan-image" />
+              </div>
+              <div class="darshan-details" id="darshanDetails">
+                <!-- Rendered dynamically from store.js -->
+              </div>
+            </div>
+          </section>
+
+          <!-- Current Packages -->
+          <section id="packages" class="packages-section">
+            <div class="packages-header">
+              <div class="packages-heading-group">
+                <p class="eyebrow">CURATED TEMPLE PACKAGES</p>
+                <h2 class="packages-title">Choose a curated temple path.</h2>
+              </div>
+              <p class="packages-subtitle">Default packages managed from Admin, or build your own below.</p>
+            </div>
+
+            <div class="packages-grid" id="packagesGrid">
+              <!-- Rendered dynamically from store.js -->
+            </div>
+
+            <p class="packages-disclaimer">
+              Prices, temple lists, and saree shopping inclusions are managed via the Admin panel. Final itinerary will be confirmed at booking.
             </p>
-            <div class="darshan-inclusions">
-              <span>✓  Darshan assistance</span>
-              <span>✓  Local coordination</span>
-            </div>
-            <div class="darshan-booking">
-              <div class="darshan-price">
-                <p class="price-label">Special darshan from</p>
-                <p class="price-value">₹ [Price] / person</p>
-              </div>
-              <button type="button" class="btn btn-maroon btn-darshan" data-book="Special Darshan — Kamakshi Amman Temple">
-                <span>Book Darshan  ↗</span>
-              </button>
-            </div>
-            <div class="darshan-note">
-              <p>Darshan is subject to temple timings and availability.</p>
-              <p>Please confirm the current price before booking.</p>
-            </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <!-- Current Packages -->
-      <section id="packages" class="packages-section">
-        <div class="packages-header">
-          <div class="packages-heading-group">
-            <p class="eyebrow">CURATED WITH CARE</p>
-            <h2 class="packages-title">Two paths. One sacred city.</h2>
-          </div>
-          <p class="packages-subtitle">Choose your pace. We’ll take care of the rest.</p>
-        </div>
-
-        <div class="packages-grid">
-          <!-- Package 1 -->
-          <article class="package-card">
-            <div class="package-image-wrap">
-              <img src="assets/acea1.png" alt="Ekambareswarar temple photograph" class="package-image" />
-            </div>
-            <div class="package-body">
-              <p class="package-tag">01 / THE ESSENTIAL JOURNEY</p>
-              <h3 class="package-name">The Sacred City Escape</h3>
-              <p class="package-summary">
-                <span>A meaningful introduction to Kanchipuram’s</span>
-                <span>most cherished temples.</span>
-              </p>
-              <div class="package-duration">
-                <p>1 day · Temple tour</p>
-              </div>
-              <div class="package-temples">
-                <p class="temples-label">TEMPLES YOU’LL VISIT</p>
-                <div class="temples-list">
-                  <p>Kamakshi Amman Temple</p>
-                  <p>Ekambareswarar Temple</p>
-                  <p>Kailasanathar Temple</p>
+          <!-- Custom Tour -->
+          <section id="custom-tour" class="custom-section">
+            <div class="custom-layout">
+              <div class="custom-intro">
+                <p class="hero-eyebrow">CUSTOM PACKAGES · DESIGNED AROUND YOU</p>
+                <h2 class="custom-title">
+                  <span>Your Journey,</span>
+                  <span>Your Choice</span>
+                </h2>
+                <p class="custom-desc">
+                  Follow your own spiritual path. Select any temples you’d love to visit in Kanchipuram, or mention any additional temple or place below.
+                </p>
+                <div class="custom-points">
+                  <p>01   Select from all available temples</p>
+                  <p>02   Mention any extra temple or place to visit</p>
+                  <p>03   Private travel, pickup &amp; comfortable rooms</p>
                 </div>
-                <p class="inclusion-item">✓  Comfortable day-use room</p>
-                <p class="inclusion-item">✓  Complimentary snacks &amp; drinks</p>
-                <p class="inclusion-item">✓  Private transportation &amp; local assistance</p>
-              </div>
-              <div class="package-footer">
-                <div class="package-price">
-                  <p class="price-label">Starting from</p>
-                  <p class="package-price-value">₹ [Price]</p>
-                  <p class="price-unit">per person</p>
-                </div>
-                <button type="button" class="btn btn-gold btn-package" data-book="The Sacred City Escape (1 day · Temple tour)">
-                  <span>Book Now  ↗</span>
+                <button type="button" class="btn btn-gold btn-custom" id="planCustomTripBtn">
+                  <span>Plan Your Custom Trip  ↗</span>
                 </button>
               </div>
-            </div>
-          </article>
 
-          <!-- Package 2 -->
-          <article class="package-card">
-            <div class="package-image-wrap">
-              <img src="assets/ac226.png" alt="Kailasanathar temple photograph" class="package-image" />
-            </div>
-            <div class="package-body">
-              <p class="package-tag">02 / THE UNHURRIED EXPERIENCE</p>
-              <h3 class="package-name">The Complete Kanchi Retreat</h3>
-              <p class="package-summary">
-                <span>More time for devotion, discovery and rest</span>
-                <span>in the heart of the temple city.</span>
-              </p>
-              <div class="package-duration">
-                <p>2 days · 1 night</p>
-              </div>
-              <div class="package-temples">
-                <p class="temples-label">TEMPLES YOU’LL VISIT</p>
-                <div class="temples-list">
-                  <p>Kamakshi Amman · Ekambareswarar</p>
-                  <p>Kailasanathar · Varadharaja Perumal</p>
-                  <p>Kachapeshwarar Temple</p>
+              <div class="custom-card">
+                <h3 class="custom-card-title">Your temples. Your itinerary.</h3>
+                <p class="custom-card-subtitle">Select all temples you wish to include in your custom package.</p>
+                <div class="temple-choices" id="templeChoices" role="group" aria-label="Select temples for your custom itinerary">
+                  <!-- Rendered dynamically from store.js -->
                 </div>
-                <p class="inclusion-item">✓  Comfortable room · 1-night stay</p>
-                <p class="inclusion-item">✓  Complimentary snacks &amp; drinks</p>
-                <p class="inclusion-item">✓  Private transportation &amp; local assistance</p>
-              </div>
-              <div class="package-footer">
-                <div class="package-price">
-                  <p class="price-label">Starting from</p>
-                  <p class="package-price-value">₹ [Price]</p>
-                  <p class="price-unit">per person</p>
-                </div>
-                <button type="button" class="btn btn-maroon btn-package" data-book="The Complete Kanchi Retreat (2 days · 1 night)">
-                  <span>Book Now  ↗</span>
-                </button>
+                <label class="custom-place-field">
+                  <span>Mention the temple or place to visit (optional)</span>
+                  <input
+                    type="text"
+                    id="customPlaceInput"
+                    placeholder="e.g., Devarajaswami Temple, Kanchi Kudil, Silk weavers..."
+                  />
+                </label>
+                <p class="custom-card-note">Have a special request? We’re happy to help.</p>
               </div>
             </div>
-          </article>
+          </section>
         </div>
+      </div>
 
-        <p class="packages-disclaimer">
-          Prices are editable placeholders. Final itinerary, room availability and temple timings will be confirmed at booking.
-        </p>
-      </section>
-
-      <!-- Custom Tour -->
-      <section id="custom-tour" class="custom-section">
-        <div class="custom-layout">
-          <div class="custom-intro">
-            <p class="hero-eyebrow">DESIGNED AROUND YOU</p>
-            <h2 class="custom-title">
-              <span>Your Journey,</span>
-              <span>Your Choice</span>
-            </h2>
-            <p class="custom-desc">
-              Follow your own spiritual path. Choose any temples you’d love to visit in Kanchipuram, and we’ll bring your journey together.
-            </p>
-            <div class="custom-points">
-              <p>01   A flexible itinerary, at your pace</p>
-              <p>02   Private travel and pickup arrangements</p>
-              <p>03   Comfortable rooms for a restful stay</p>
-            </div>
-            <button type="button" class="btn btn-gold btn-custom" id="planCustomTripBtn">
-              <span>Plan Your Custom Trip  ↗</span>
-            </button>
-          </div>
-
-          <div class="custom-card">
-            <h3 class="custom-card-title">Your temples. Your itinerary.</h3>
-            <p class="custom-card-subtitle">Start with the places closest to your heart.</p>
-            <div class="temple-choices" role="group" aria-label="Select temples for your custom itinerary">
-              <button type="button" class="temple-choice selected" data-temple="Kamakshi Amman Temple" aria-pressed="true">
-                <span class="temple-checkbox" aria-hidden="true">✓</span>
-                <span class="temple-label">Kamakshi Amman Temple</span>
-              </button>
-              <button type="button" class="temple-choice selected" data-temple="Ekambareswarar Temple" aria-pressed="true">
-                <span class="temple-checkbox" aria-hidden="true">✓</span>
-                <span class="temple-label">Ekambareswarar Temple</span>
-              </button>
-              <button type="button" class="temple-choice" data-temple="Kailasanathar Temple" aria-pressed="false">
-                <span class="temple-checkbox" aria-hidden="true"></span>
-                <span class="temple-label">Kailasanathar Temple</span>
-              </button>
-              <button type="button" class="temple-choice" data-temple="Varadharaja Perumal Temple" aria-pressed="false">
-                <span class="temple-checkbox" aria-hidden="true"></span>
-                <span class="temple-label">Varadharaja Perumal Temple</span>
-              </button>
-              <button type="button" class="temple-choice" data-temple="Other temples in Kanchipuram" aria-pressed="false">
-                <span class="temple-checkbox" aria-hidden="true"></span>
-                <span class="temple-label">Other temples in Kanchipuram</span>
-              </button>
-            </div>
-            <p class="custom-card-note">Have a special request? We’re happy to help.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Facilities -->
+      <!-- Facilities (shared across both categories, Admin-controlled) -->
       <section class="facilities-section" aria-label="Included Facilities">
         <h2 class="facilities-title">Every detail, taken care of.</h2>
-        <div class="facilities-grid">
-          <div class="facility-item">
-            <img src="assets/0b69a.svg" alt="" width="36" height="36" class="facility-icon" />
-            <p class="facility-name">Comfortable Rooms</p>
-          </div>
-          <div class="facility-item">
-            <img src="assets/b5c7b.svg" alt="" width="36" height="36" class="facility-icon" />
-            <p class="facility-name">Complimentary Snacks</p>
-          </div>
-          <div class="facility-item">
-            <img src="assets/cf67b.svg" alt="" width="36" height="36" class="facility-icon" />
-            <p class="facility-name">Drinks</p>
-          </div>
-          <div class="facility-item">
-            <img src="assets/6c8f4.svg" alt="" width="36" height="36" class="facility-icon" />
-            <p class="facility-name">Transportation</p>
-          </div>
-          <div class="facility-item">
-            <img src="assets/339e4.svg" alt="" width="36" height="36" class="facility-icon" />
-            <p class="facility-name">Travel Assistance</p>
-          </div>
+        <div class="facilities-grid" id="facilitiesGrid">
+          <!-- Rendered dynamically from store.js -->
         </div>
       </section>
     </main>
@@ -304,29 +275,22 @@
           <p class="footer-tagline">A welcoming stay. A meaningful journey.</p>
           <div class="footer-about">
             <p>Discover the spiritual heart of Kanchipuram</p>
-            <p>with Srineevasa Residency. Temple tours,</p>
-            <p>comfortable stays and thoughtful local care.</p>
+            <p>with Srineevasa Residency &amp; Kanchi Tours.</p>
+            <p>Comfortable stays and thoughtful local care.</p>
           </div>
         </div>
 
         <div class="footer-links">
           <h3 class="footer-col-title">Explore</h3>
-          <a href="#home" class="footer-link">Home</a>
-          <a href="#packages" class="footer-link">Packages</a>
-          <a href="#special-darshan" class="footer-link">Special Darshan</a>
-          <a href="#custom-tour" class="footer-link">Custom Tour</a>
-          <a href="#contact" class="footer-link">Contact</a>
+          <a href="#home" class="footer-link" data-nav-tab="residency">Srineevasa Residency</a>
+          <a href="#packages" class="footer-link" data-nav-tab="tours">Kanchi Tours &amp; Travels</a>
+          <a href="#special-darshan" class="footer-link" data-nav-tab="tours">Special Darshan</a>
+          <a href="#custom-tour" class="footer-link" data-nav-tab="tours">Custom Tour</a>
+          <a href="admin.html" class="footer-link">Admin Login ↗</a>
         </div>
 
-        <div class="footer-contact">
-          <h3 class="footer-col-title">Let’s plan your visit</h3>
-          <p class="footer-contact-line">Phone   +91 [Phone number]</p>
-          <p class="footer-contact-line">WhatsApp   +91 [WhatsApp number]</p>
-          <p class="footer-contact-line">Email   [Your email address]</p>
-          <div class="footer-address">
-            <p>Address   [Street address]</p>
-            <p>Kanchipuram, Tamil Nadu [PIN]</p>
-          </div>
+        <div class="footer-contact" id="footerContact">
+          <!-- Rendered dynamically from store.js -->
         </div>
 
         <div class="footer-social">
@@ -338,7 +302,7 @@
       </div>
 
       <div class="footer-legal">
-        <p>© 2026 Srineevasa Residency. All rights reserved.</p>
+        <p>© 2026 Srineevasa Residency &amp; Kanchi Tours and Travels. All rights reserved.</p>
         <p>Privacy Policy     ·     Terms &amp; Conditions</p>
       </div>
     </footer>
@@ -348,7 +312,7 @@
   <div class="modal-backdrop" id="bookingModal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close booking dialog">×</button>
-      <p class="eyebrow">SRINEEVASA RESIDENCY</p>
+      <p class="eyebrow">SRINEEVASA RESIDENCY &amp; TOURS</p>
       <h2 class="modal-title" id="modalTitle">Request a Booking</h2>
       <p class="modal-subtitle" id="modalSubtitle">Share your preferred dates and we will confirm availability and pricing.</p>
       <form id="bookingForm" class="modal-form">
@@ -392,6 +356,7 @@
     </div>
   </div>
 
+  <script src="store.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

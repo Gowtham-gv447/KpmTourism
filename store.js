@@ -1,0 +1,192 @@
+const STORAGE_KEY = "srineevasa_site_data_v1";
+
+const DEFAULT_SITE_DATA = {
+  residency: {
+    eyebrow: "SRINEEVASA RESIDENCY  /  COMFORTABLE STAY",
+    title: "Your Peaceful Stay in Kanchipuram",
+    subtitle:
+      "Thoughtfully appointed villa and private rooms steps away from Kanchipuram’s sacred temples.",
+    villaTitle: "Entire Villa Stay",
+    villaSpecs: [
+      "1 Spacious Hall",
+      "1 Fully Equipped Kitchen",
+      "1 Bedroom with Attached Bathroom",
+      "1 Additional Bathroom",
+    ],
+    roomOptions: [
+      {
+        id: "room-1",
+        name: "Room 1 — Classic Stay",
+        capacity: "2 Guests",
+        acPrice: "₹ 1,800",
+        nonAcPrice: "₹ 1,300",
+        description: "Cozy private room ideal for couples or solo pilgrims.",
+      },
+      {
+        id: "room-2",
+        name: "Room 2 — Family Suite",
+        capacity: "4 Guests",
+        acPrice: "₹ 2,800",
+        nonAcPrice: "₹ 2,100",
+        description: "Spacious room with extra bedding for families visiting temples.",
+      },
+      {
+        id: "room-3",
+        name: "Room 3 — Full Villa (3 Rooms)",
+        capacity: "6–8 Guests",
+        acPrice: "₹ 4,500",
+        nonAcPrice: "₹ 3,600",
+        description: "1 Hall, 1 Kitchen, 1 Bedroom with Attached Bathroom & 1 Bathroom.",
+      },
+    ],
+    complimentaryItems: [
+      { id: "drinks", label: "Welcome Drinks", included: true },
+      { id: "snacks", label: "Complimentary Snacks", included: true },
+      { id: "food", label: "Homestyle Food / Breakfast", included: true },
+    ],
+    facilities: [
+      { name: "Comfortable Rooms", icon: "assets/0b69a.svg" },
+      { name: "Complimentary Snacks", icon: "assets/b5c7b.svg" },
+      { name: "Drinks", icon: "assets/cf67b.svg" },
+      { name: "Transportation", icon: "assets/6c8f4.svg" },
+      { name: "Travel Assistance", icon: "assets/339e4.svg" },
+    ],
+  },
+  darshan: {
+    eyebrow: "A MOMENT OF DIVINE CONNECTION",
+    headingLine1: "A special darshan.",
+    headingLine2: "A sacred memory.",
+    templeName: "Kamakshi Amman Temple",
+    description:
+      "Begin your spiritual journey at the heart of Kanchipuram. Let us help arrange your Special Darshan, with personal assistance and a peaceful stay close to the sacred city.",
+    inclusions: ["Darshan assistance", "Local coordination"],
+    price: "₹ [Price] / person",
+    noteLine1: "Darshan is subject to temple timings and availability.",
+    noteLine2: "Please confirm the current price before booking.",
+  },
+  packages: [
+    {
+      id: "pkg-1",
+      tag: "01 / PACKAGE 1 · 4 TEMPLES",
+      name: "The Sacred City Escape",
+      summary: "A meaningful introduction to Kanchipuram’s four most cherished temples.",
+      duration: "1 day · 4 Temples",
+      image: "assets/acea1.png",
+      temples: [
+        "Kamakshi Amman Temple",
+        "Ekambareswarar Temple",
+        "Kailasanathar Temple",
+        "Varadharaja Perumal Temple",
+      ],
+      inclusions: [
+        "Comfortable day-use room",
+        "Complimentary snacks & drinks",
+        "Private transportation & local assistance",
+      ],
+      price: "₹ [Price]",
+      unit: "per person",
+      buttonStyle: "gold",
+    },
+    {
+      id: "pkg-2",
+      tag: "02 / PACKAGE 2 · 6 TEMPLES",
+      name: "The Complete Kanchi Retreat",
+      summary: "More time for devotion, discovery and rest across six sacred temples.",
+      duration: "2 days · 1 night · 6 Temples",
+      image: "assets/ac226.png",
+      temples: [
+        "Kamakshi Amman Temple",
+        "Ekambareswarar Temple",
+        "Kailasanathar Temple",
+        "Varadharaja Perumal Temple",
+        "Kachapeshwarar Temple",
+        "Ulagalantha Perumal Temple",
+      ],
+      inclusions: [
+        "Comfortable room · 1-night stay",
+        "Complimentary snacks & drinks",
+        "Private transportation & local assistance",
+      ],
+      price: "₹ [Price]",
+      unit: "per person",
+      buttonStyle: "maroon",
+    },
+    {
+      id: "pkg-3",
+      tag: "03 / PACKAGE 3 · 7 TEMPLES + SAREE SHOPPING",
+      name: "Grand Kanchi & Silk Heritage",
+      summary: "Seven revered temples paired with an authentic Kanchipuram silk saree shopping tour.",
+      duration: "2 days · 7 Temples & Saree Shopping",
+      image: "assets/34efc.png",
+      temples: [
+        "Kamakshi Amman Temple",
+        "Ekambareswarar Temple",
+        "Kailasanathar Temple",
+        "Varadharaja Perumal Temple",
+        "Kachapeshwarar Temple",
+        "Ulagalantha Perumal Temple",
+        "Kumarakottam Murugan Temple",
+      ],
+      inclusions: [
+        "Guided Kanchipuram Silk Saree Shopping",
+        "Comfortable room & homestyle food",
+        "Private transportation & local assistance",
+      ],
+      price: "₹ [Price]",
+      unit: "per person",
+      buttonStyle: "gold",
+    },
+  ],
+  customTemples: [
+    { name: "Kamakshi Amman Temple", defaultSelected: true },
+    { name: "Ekambareswarar Temple", defaultSelected: true },
+    { name: "Kailasanathar Temple", defaultSelected: false },
+    { name: "Varadharaja Perumal Temple", defaultSelected: false },
+    { name: "Kachapeshwarar Temple", defaultSelected: false },
+    { name: "Ulagalantha Perumal Temple", defaultSelected: false },
+    { name: "Kumarakottam Murugan Temple", defaultSelected: false },
+    { name: "Kanchipuram Silk Saree Shopping", defaultSelected: false },
+  ],
+  contact: {
+    phone: "+91 [Phone number]",
+    whatsapp: "+91 [WhatsApp number]",
+    email: "[Your email address]",
+    addressLine1: "[Street address]",
+    addressLine2: "Kanchipuram, Tamil Nadu [PIN]",
+  },
+};
+
+function getSiteData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SITE_DATA);
+    const parsed = JSON.parse(raw);
+    return {
+      ...structuredClone(DEFAULT_SITE_DATA),
+      ...parsed,
+      residency: {
+        ...structuredClone(DEFAULT_SITE_DATA.residency),
+        ...(parsed.residency || {}),
+      },
+      darshan: {
+        ...structuredClone(DEFAULT_SITE_DATA.darshan),
+        ...(parsed.darshan || {}),
+      },
+      contact: {
+        ...structuredClone(DEFAULT_SITE_DATA.contact),
+        ...(parsed.contact || {}),
+      },
+    };
+  } catch {
+    return structuredClone(DEFAULT_SITE_DATA);
+  }
+}
+
+function saveSiteData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function resetSiteData() {
+  localStorage.removeItem(STORAGE_KEY);
+  return structuredClone(DEFAULT_SITE_DATA);
+}

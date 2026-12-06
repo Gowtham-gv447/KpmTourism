@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — Srineevasa Residency &amp; Kanchi Tours</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Login View -->
+  <div id="loginView" class="login-shell">
+    <div class="login-card">
+      <img src="assets/a34bb.png" alt="Srineevasa Residency Logo" class="login-logo" />
+      <p class="eyebrow">ADMIN CONTROL PANEL</p>
+      <h1 class="login-title">Sign In</h1>
+      <p class="login-subtitle">Enter your Admin User ID and Password to manage rooms, packages, temples, and facilities.</p>
+      <form id="loginForm" class="login-form">
+        <label class="field">
+          <span>User ID</span>
+          <input type="text" id="loginUser" placeholder="admin" required autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="loginPass" placeholder="••••••••" required autocomplete="current-password" />
+        </label>
+        <p id="loginError" class="login-error" hidden>Invalid User ID or Password. Please try again.</p>
+        <button type="submit" class="btn btn-maroon full-width">Login to Dashboard ↗</button>
+      </form>
+      <a href="index.html" class="back-link">← Back to Website</a>
+    </div>
+  </div>
+
+  <!-- Dashboard View -->
+  <div id="dashboardView" class="admin-shell" hidden>
+    <header class="admin-header">
+      <div class="admin-brand">
+        <img src="assets/a34bb.png" alt="Logo" class="admin-logo" />
+        <div>
+          <p class="eyebrow">ADMIN PORTAL</p>
+          <h1 class="admin-title">Srineevasa &amp; Kanchi Tours Control</h1>
+        </div>
+      </div>
+      <div class="admin-actions">
+        <a href="index.html" target="_blank" class="btn btn-outline">View Website ↗</a>
+        <button type="button" id="saveAllBtn" class="btn btn-gold">Save Changes</button>
+        <button type="button" id="logoutBtn" class="btn btn-maroon">Logout</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast" hidden>Changes saved! Refresh the main website to view updates.</div>
+
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-admin-tab="residency">Residency &amp; Rooms</button>
+      <button type="button" class="admin-tab" data-admin-tab="packages">Tour Packages</button>
+      <button type="button" class="admin-tab" data-admin-tab="temples">Custom Temples</button>
+      <button type="button" class="admin-tab" data-admin-tab="darshan">Darshan &amp; Contact</button>
+    </div>
+
+    <main class="admin-content">
+      <!-- Tab 1: Residency & Rooms -->
+      <section id="admin-tab-residency" class="admin-panel active">
+        <div class="panel-card">
+          <h2>Villa Specifications &amp; Intro</h2>
+          <div class="grid-2">
+            <label class="field">
+              <span>Residency Eyebrow</span>
+              <input type="text" id="resEyebrow" />
+            </label>
+            <label class="field">
+              <span>Villa Card Title</span>
+              <input type="text" id="resVillaTitle" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Hero Subtitle</span>
+            <textarea id="resSubtitle" rows="2"></textarea>
+          </label>
+          <label class="field">
+            <span>Villa Specs (one per line, e.g., 1 Spacious Hall, 1 Kitchen...)</span>
+            <textarea id="resVillaSpecs" rows="4"></textarea>
+          </label>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Room Options (Room 1, Room 2, Room 3...)</h2>
+            <button type="button" id="addRoomBtn" class="btn btn-maroon btn-sm">+ Add Room</button>
+          </div>
+          <div id="roomsEditor" class="stack-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Complimentary Inclusions (Drinks, Snacks, Food)</h2>
+            <button type="button" id="addCompBtn" class="btn btn-maroon btn-sm">+ Add Item</button>
+          </div>
+          <div id="compEditor" class="stack-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Facilities Strip</h2>
+            <button type="button" id="addFacilityBtn" class="btn btn-maroon btn-sm">+ Add Facility</button>
+          </div>
+          <div id="facilitiesEditor" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Tour Packages -->
+      <section id="admin-tab-packages" class="admin-panel" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Default Tour Packages (Package 1, 2, 3...)</h2>
+            <button type="button" id="addPackageBtn" class="btn btn-maroon btn-sm">+ Add Package</button>
+          </div>
+          <div id="packagesEditor" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Custom Temples -->
+      <section id="admin-tab-temples" class="admin-panel" hidden>
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Custom Package Temple List</h2>
+            <button type="button" id="addTempleBtn" class="btn btn-maroon btn-sm">+ Add Temple</button>
+          </div>
+          <p class="helper-text">All temples listed here appear as selectable checkboxes under Custom Packages on the website.</p>
+          <div id="templesEditor" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Darshan & Contact -->
+      <section id="admin-tab-darshan" class="admin-panel" hidden>
+        <div class="panel-card">
+          <h2>Special Darshan</h2>
+          <div class="grid-2">
+            <label class="field">
+              <span>Temple Name</span>
+              <input type="text" id="darshanTemple" />
+            </label>
+            <label class="field">
+              <span>Darshan Price</span>
+              <input type="text" id="darshanPrice" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Description</span>
+            <textarea id="darshanDesc" rows="3"></textarea>
+          </label>
+          <label class="field">
+            <span>Inclusions (one per line)</span>
+            <textarea id="darshanInclusions" rows="2"></textarea>
+          </label>
+        </div>
+
+        <div class="panel-card">
+          <h2>Contact Details (Footer)</h2>
+          <div class="grid-2">
+            <label class="field">
+              <span>Phone</span>
+              <input type="text" id="contactPhone" />
+            </label>
+            <label class="field">
+              <span>WhatsApp</span>
+              <input type="text" id="contactWhatsapp" />
+            </label>
+            <label class="field">
+              <span>Email</span>
+              <input type="text" id="contactEmail" />
+            </label>
+            <label class="field">
+              <span>Address Line 1</span>
+              <input type="text" id="contactAddr1" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Address Line 2</span>
+            <input type="text" id="contactAddr2" />
+          </label>
+        </div>
+
+        <div class="panel-card danger-zone">
+          <h2>Data Backup &amp; Reset</h2>
+          <div class="backup-actions">
+            <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
+            <button type="button" id="resetDataBtn" class="btn btn-danger">Reset to Default Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="store.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

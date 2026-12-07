@@ -2,15 +2,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Intro Splash Animation: centered big logo on white -> glides to top-left header logo
   const introSplash = document.getElementById("introSplash");
   const introLogo = document.getElementById("introSplashLogo");
+  const introTagline = document.getElementById("introSplashTagline");
   const headerLogo = document.querySelector(".logo-link .logo-img");
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (introSplash && introLogo && headerLogo && !prefersReducedMotion) {
     document.body.classList.add("intro-running");
 
-    // Stage 1: Zoom-out from large (scale 1.7) to centered size (scale 1)
+    // Stage 1: Zoom-out from large to centered + expand tagline from center to left & right
     requestAnimationFrame(() => {
       introLogo.classList.add("zoomed-in");
+      setTimeout(() => {
+        introTagline?.classList.add("expand");
+      }, 220);
     });
 
     const startAnimation = () => {
@@ -44,8 +48,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         introLogo.style.width = `${curWidth}px`;
         introLogo.style.height = `${curHeight}px`;
 
-        // Lock white background alpha directly to remaining progress (50% moved -> 50% white)
+        // Lock white background & tagline alpha directly to remaining progress (50% moved -> 50% white)
         introSplash.style.backgroundColor = `rgba(255, 255, 255, ${1 - p})`;
+        if (introTagline) {
+          introTagline.style.opacity = String(1 - p);
+        }
 
         if (raw < 1) {
           requestAnimationFrame(tick);

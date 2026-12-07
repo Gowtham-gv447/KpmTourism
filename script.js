@@ -22,27 +22,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       fogCanvas.height = window.innerHeight * dpr;
       ctx.scale(dpr, dpr);
 
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2 + 20;
-      const spreadX = Math.min(window.innerWidth * 0.34, 280);
-      const spreadY = Math.min(window.innerHeight * 0.14, 110);
+      const logoRect = introLogo.getBoundingClientRect();
+      const cx = logoRect.left + logoRect.width / 2;
+      const cy = logoRect.top + logoRect.height / 2;
+      const rx = Math.max(logoRect.width * 0.46, 220);
+      const ry = Math.max(logoRect.height * 0.42, 130);
 
-      // 48 soft irregular dust/fog puffs erupting outward from under the logo
-      for (let i = 0; i < 48; i++) {
-        const angle = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.35;
-        const speed = 2.2 + Math.random() * 5.8;
-        const isWarm = Math.random() > 0.35;
+      // 85 smoky dust/fog plumes erupting outward from the logo's edges
+      for (let i = 0; i < 85; i++) {
+        const angle = (Math.PI * 2 * i) / 85 + (Math.random() - 0.5) * 0.25;
+        const speed = 3.8 + Math.random() * 7.5;
+        const palettes = ["125, 98, 80", "150, 120, 92", "105, 85, 75"];
+        const color = palettes[i % palettes.length];
         particles.push({
-          x: cx + (Math.random() - 0.5) * spreadX,
-          y: cy + (Math.random() - 0.5) * spreadY,
-          vx: Math.cos(angle) * speed * (1.25 + Math.random() * 0.6),
-          vy: Math.sin(angle) * speed * 0.55 - Math.random() * 0.8,
-          radius: 38 + Math.random() * 72,
-          growth: 0.9 + Math.random() * 1.4,
-          alpha: 0.24 + Math.random() * 0.24,
+          x: cx + Math.cos(angle) * rx * (0.65 + Math.random() * 0.4),
+          y: cy + Math.sin(angle) * ry * (0.65 + Math.random() * 0.4),
+          vx: Math.cos(angle) * speed * (1.15 + Math.random() * 0.5),
+          vy: Math.sin(angle) * speed * 0.75 - Math.random() * 0.6,
+          radius: 48 + Math.random() * 82,
+          growth: 1.4 + Math.random() * 1.8,
+          alpha: 0.36 + Math.random() * 0.26,
           life: 0,
-          maxLife: 45 + Math.random() * 35,
-          color: isWarm ? "216, 198, 172" : "195, 185, 175",
+          maxLife: 48 + Math.random() * 32,
+          color,
         });
       }
 
@@ -87,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       setTimeout(() => {
         spawnFogBurst();
         introTagline?.classList.add("expand");
-      }, 360);
+      }, 260);
     });
 
     const startAnimation = () => {

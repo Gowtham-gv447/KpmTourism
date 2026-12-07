@@ -1702,3 +1702,74 @@ body.intro-running .logo-link .logo-img {
     letter-spacing: 0.8px;
   }
 }
+
+
+/* Heavy-Impact Fog / Mist Burst on Logo Landing */
+.intro-fog-mist,
+.intro-fog-ring {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+}
+
+.intro-fog-mist {
+  width: min(820px, 95vw);
+  height: min(460px, 55vw);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(241, 196, 91, 0.36) 0%,
+    rgba(220, 199, 167, 0.42) 38%,
+    rgba(101, 20, 20, 0.14) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  filter: blur(28px);
+}
+
+.intro-fog-ring {
+  width: min(680px, 86vw);
+  height: min(320px, 44vw);
+  border: 18px solid rgba(230, 213, 184, 0.55);
+  filter: blur(18px);
+}
+
+.intro-fog-mist.burst {
+  animation: fogMistBurst 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro-fog-ring.burst {
+  animation: fogRingBurst 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fogMistBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  28% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.85);
+  }
+}
+
+@keyframes fogRingBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  25% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.15);
+  }
+}

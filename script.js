@@ -3,18 +3,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   const introSplash = document.getElementById("introSplash");
   const introLogo = document.getElementById("introSplashLogo");
   const introTagline = document.getElementById("introSplashTagline");
+  const introFogMist = document.getElementById("introFogMist");
+  const introFogRing = document.getElementById("introFogRing");
   const headerLogo = document.querySelector(".logo-link .logo-img");
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (introSplash && introLogo && headerLogo && !prefersReducedMotion) {
     document.body.classList.add("intro-running");
 
-    // Stage 1: Zoom-out from large to centered + expand tagline from center to left & right
+    // Stage 1: Zoom-out from large to centered + heavy impact fog burst + tagline expand
     requestAnimationFrame(() => {
       introLogo.classList.add("zoomed-in");
       setTimeout(() => {
+        introFogMist?.classList.add("burst");
+        introFogRing?.classList.add("burst");
         introTagline?.classList.add("expand");
-      }, 220);
+      }, 380);
     });
 
     const startAnimation = () => {

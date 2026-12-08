@@ -1,0 +1,28 @@
+name: Deploy to Oracle VM
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull latest code on Oracle VM
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/kpmtourism/app
+            BEFORE=$(git rev-parse HEAD)
+            git pull origin main
+            AFTER=$(git rev-parse HEAD)
+            if [ "$BEFORE" != "$AFTER" ] && git diff --name-only "$BEFORE" "$AFTER" | grep -q '^backend/'; then
+              cd /opt/kpmtourism/app/backend
+              mvn -DskipTests package
+              sudo systemctl restart kpmtourism || true
+            fi

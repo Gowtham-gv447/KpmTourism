@@ -439,9 +439,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         roomAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
-          const isMatch = Number(el.dataset.roomIdx) === expandedRoomIndex;
-          el.classList.toggle("expanded", isMatch);
-          el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isMatch));
+          const itemIdx = Number(el.dataset.roomIdx);
+          const isExp = itemIdx === expandedRoomIndex;
+          const isSel = itemIdx === selectedRoomIndex;
+          el.classList.toggle("expanded", isExp);
+          el.classList.toggle("selected", isSel);
+          el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isExp));
         });
 
         if (willExpand) {

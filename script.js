@@ -1,4 +1,10 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  // Always start at the very top of the page on load
+  if ("scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+  window.scrollTo(0, 0);
+
   // Intro Splash Animation: centered big logo on white -> glides to top-left header logo
   const introSplash = document.getElementById("introSplash");
   const introLogo = document.getElementById("introSplashLogo");
@@ -199,7 +205,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     : DEFAULT_SITE_DATA.residency.roomAddons;
 
   let activeCategory = "residency";
-  let selectedRoomIndex = 0;
+  let selectedRoomIndex = 0; // tracks last selected room for Right preview
+  let expandedRoomIndex = -1; // -1 = all collapsed by default
   let selectedAcMode = "ac";
   let currentPhotoIndex = 0;
   const selectedAddons = new Set();
@@ -243,7 +250,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const facilitiesGridEl = document.getElementById("facilitiesGrid");
   const footerContactEl = document.getElementById("footerContact");
 
-  let selectedTourIndex = 0; // 0..packages.length-1 = curated, packages.length = Custom Package
+  let selectedTourIndex = 0; // tracks last selected package for Right preview
+  let expandedTourIndex = -1; // -1 = all collapsed by default
   let currentTourPhotoIndex = 0;
   const selectedCustomTemples = new Set();
 
@@ -347,7 +355,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     roomAccordionListEl.innerHTML = rooms
       .map((room, idx) => {
-        const isExpanded = idx === selectedRoomIndex;
+        const isExpanded = idx === expandedRoomIndex;
         const isRequest = String(room.availability).toLowerCase().includes("request");
         const basePrice = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
         return `
@@ -420,22 +428,28 @@ document.addEventListener("DOMContentLoaded", async () => {
       })
       .join("");
 
-    // Bind accordion headers in-place (smooth simultaneous close/open without DOM rebuild!)
+    // Bind accordion headers in-place (click same item again to collapse; right preview keeps last selected)
     roomAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
       hdr.addEventListener("click", () => {
         const item = hdr.closest(".room-acc-item");
         const idx = Number(item.dataset.roomIdx);
-        if (selectedRoomIndex === idx) return;
-        selectedRoomIndex = idx;
-        currentPhotoIndex = 0;
+        const willExpand = expandedRoomIndex !== idx;
+        expandedRoomIndex = willExpand ? idx : -1;
+
+        if (selectedRoomIndex !== idx) {
+          selectedRoomIndex = idx;
+          currentPhotoIndex = 0;
+        }
 
         roomAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
-          const isMatch = Number(el.dataset.roomIdx) === idx;
+          const isMatch = Number(el.dataset.roomIdx) === expandedRoomIndex;
           el.classList.toggle("expanded", isMatch);
           el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isMatch));
         });
 
-        item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        if (willExpand) {
+          item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
         updateRoomPreview();
       });
     });
@@ -630,7 +644,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const customIdx = pkgs.length;
     const curatedHtml = pkgs
       .map((pkg, idx) => {
-        const isExpanded = selectedTourIndex === idx;
+        const isExpanded = expandedTourIndex === idx;
         return `
           <div class="room-acc-item ${isExpanded ? "expanded" : ""}" data-tour-idx="${idx}">
             <button type="button" class="room-acc-header" aria-expanded="${isExpanded}">
@@ -669,7 +683,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       })
       .join("");
 
-    const isCustomExp = selectedTourIndex === customIdx;
+    const isCustomExp = expandedTourIndex === customIdx;
     const customHtml = `
       <div class="room-acc-item ${isCustomExp ? "expanded" : ""}" data-tour-idx="${customIdx}" id="customPackageAcc">
         <button type="button" class="room-acc-header" aria-expanded="${isCustomExp}">
@@ -711,22 +725,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     tourAccordionListEl.innerHTML = curatedHtml + customHtml;
 
-    // Bind simultaneous smooth open/close for Tours accordion
+    // Bind simultaneous smooth open/close for Tours accordion (click again to collapse; right keeps last selected)
     tourAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
       hdr.addEventListener("click", () => {
         const item = hdr.closest(".room-acc-item");
         const idx = Number(item.dataset.tourIdx);
-        if (selectedTourIndex === idx) return;
-        selectedTourIndex = idx;
-        currentTourPhotoIndex = 0;
+        const willExpand = expandedTourIndex !== idx;
+        expandedTourIndex = willExpand ? idx : -1;
+
+        if (selectedTourIndex !== idx) {
+          selectedTourIndex = idx;
+          currentTourPhotoIndex = 0;
+        }
 
         tourAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
-          const isMatch = Number(el.dataset.tourIdx) === idx;
+          const isMatch = Number(el.dataset.tourIdx) === expandedTourIndex;
           el.classList.toggle("expanded", isMatch);
           el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isMatch));
         });
 
-        item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        if (willExpand) {
+          item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
         updateTourPreview();
       });
     });

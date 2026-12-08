@@ -864,13 +864,13 @@ document.addEventListener("DOMContentLoaded", () => {
   function collectRoomMedia() {
     ensureRoomMediaByRoom();
     const r = getActiveAdminMediaRoom();
-    const boxes = document.querySelectorAll("#roomMediaEditor .item-box");
+    const boxes = document.querySelectorAll("#roomMediaEditor .item-box[data-media-idx]");
     if (boxes.length) {
       siteData.residency.roomMediaByRoom[r.id] = Array.from(boxes)
         .map((box) => ({
-          url: box.querySelector("[data-m-url]").value.trim(),
-          type: box.querySelector("[data-m-type]").value,
-          caption: box.querySelector("[data-m-caption]").value.trim(),
+          url: box.querySelector("[data-m-url]")?.value.trim() || "",
+          type: box.querySelector("[data-m-type]")?.value || "image",
+          caption: box.querySelector("[data-m-caption]")?.value.trim() || "",
         }))
         .filter((m) => m.url);
     } else if (document.querySelector("#roomMediaEditor")) {

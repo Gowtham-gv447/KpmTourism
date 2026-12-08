@@ -487,13 +487,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         <span class="availability-badge">${availableRooms} of ${totalRooms} Rooms Available</span>
       </div>
 
-      <div class="config-block">
-        <p class="temples-label">HOW MANY ROOMS?</p>
-        <div class="room-count-pills" role="group" aria-label="Number of rooms">
-          ${roomCountButtons}
-        </div>
-      </div>
-
       <div class="room-meta-grid">
         <div class="room-meta-box">
           <p class="temples-label">ROOM BENEFITS</p>

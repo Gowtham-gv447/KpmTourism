@@ -230,12 +230,6 @@ document.addEventListener("DOMContentLoaded", () => {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const ratio = img.width / img.height;
-        if (Math.abs(ratio - TARGET_RATIO) <= 0.12) {
-          // Exact match — upload directly!
-          onReady(file, file.name);
-          return;
-        }
         openCropper(img, file.name, onReady);
       };
       img.src = reader.result;
@@ -381,16 +375,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const { img, fileName, onReady, cw, ch, x, y, w, h } = cropState;
     const scaleX = img.width / cw;
     const scaleY = img.height / ch;
+    const srcW = Math.round(w * scaleX);
+    const srcH = Math.round(h * scaleY);
+    const outW = Math.min(1800, Math.max(1200, srcW));
+    const outH = Math.round(outW / (w / h));
     const outCanvas = document.createElement("canvas");
-    outCanvas.width = 1200;
-    outCanvas.height = Math.round(1200 / (w / h));
+    outCanvas.width = outW;
+    outCanvas.height = outH;
     const octx = outCanvas.getContext("2d");
-    octx.drawImage(img, x * scaleX, y * scaleY, w * scaleX, h * scaleY, 0, 0, outCanvas.width, outCanvas.height);
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = "high";
+    octx.drawImage(img, x * scaleX, y * scaleY, srcW, srcH, 0, 0, outW, outH);
     outCanvas.toBlob((blob) => {
       cropModal.hidden = true;
       cropState = null;
       if (blob) onReady(blob, fileName.replace(/\.[^.]+$/, ".jpg"));
-    }, "image/jpeg", 0.9);
+    }, "image/jpeg", 0.95);
   });
 
   function renderRoomCheckboxes(selectedIds) {

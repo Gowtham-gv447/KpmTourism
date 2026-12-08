@@ -154,6 +154,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const siteData = await fetchSiteDataFromApi();
 
+  // Replace bracketed placeholder strings with clean sample content if not yet customized in Admin
+  if (!siteData.darshan?.price || siteData.darshan.price.includes("[Price]")) {
+    siteData.darshan = { ...DEFAULT_SITE_DATA.darshan, ...(siteData.darshan || {}), price: DEFAULT_SITE_DATA.darshan.price };
+  }
+  if (Array.isArray(siteData.packages)) {
+    siteData.packages = siteData.packages.map((p, idx) => {
+      const defPkg = DEFAULT_SITE_DATA.packages[idx];
+      if (defPkg && (!p.price || p.price.includes("[Price]"))) {
+        return { ...p, price: defPkg.price };
+      }
+      return p;
+    });
+  }
+  if (!siteData.contact?.phone || siteData.contact.phone.includes("[Phone")) {
+    siteData.contact = { ...DEFAULT_SITE_DATA.contact };
+  }
+
   // Ensure room options & add-ons always have rich metadata (benefits, complimentary, availability, photos)
   const defaultRooms = DEFAULT_SITE_DATA.residency.roomOptions;
   if (!Array.isArray(siteData.residency.roomOptions) || siteData.residency.roomOptions.length === 0) {

@@ -658,6 +658,26 @@ button {
 .status-pill.completed { background: #f3f4f6; color: #374151; }
 .status-pill.cancelled { background: #fee2e2; color: #991b1b; }
 
+.admin-dl-btn {
+  background: var(--bg-page);
+  border: 1px solid var(--border-cream);
+  color: var(--bg-maroon);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.admin-dl-btn:hover {
+  background-color: var(--bg-maroon);
+  border-color: var(--bg-maroon);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.admin-dl-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
 @media (max-width: 900px) {
   .admin-shell {
     height: auto;

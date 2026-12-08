@@ -467,7 +467,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Caption</span>
             <input type="text" data-m-caption value="${escapeAttr(m.caption || "")}" />
           </label>
-          ${m.url ? `<a href="${escapeAttr(m.url)}" download class="btn btn-sm" style="background:var(--bg-page); border:1px solid var(--border-cream); color:var(--bg-maroon); text-decoration:none;" title="Download">⬇</a>` : ""}
+          ${m.url ? `<a href="${escapeAttr(m.url)}" download class="btn btn-sm admin-dl-btn" title="Download">⬇</a>` : ""}
           <button type="button" class="btn btn-danger btn-sm" data-del-media="${i}">Remove</button>
         </div>
       </div>

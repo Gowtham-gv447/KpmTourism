@@ -1609,7 +1609,7 @@ body.intro-running .logo-link .logo-img {
 
 @media (max-width: 768px) {
   .intro-splash-logo {
-    width: 92vw;
+    width: 64vw;
   }
 }
 
@@ -1680,7 +1680,7 @@ body.intro-running .logo-link .logo-img {
 
 @media (max-width: 768px) {
   .intro-splash-tagline {
-    top: calc(50% + 150px);
+    top: calc(50% + 115px);
     gap: 10px;
   }
 

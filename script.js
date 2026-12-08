@@ -22,16 +22,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       fogCanvas.height = window.innerHeight * dpr;
       ctx.scale(dpr, dpr);
 
+      const isMobile = window.innerWidth <= 768;
       const logoRect = introLogo.getBoundingClientRect();
       const cx = logoRect.left + logoRect.width / 2;
       const cy = logoRect.top + logoRect.height / 2;
-      const rx = Math.max(logoRect.width * 0.46, 220);
-      const ry = Math.max(logoRect.height * 0.42, 130);
+      const rx = Math.max(logoRect.width * 0.46, isMobile ? 110 : 220);
+      const ry = Math.max(logoRect.height * 0.42, isMobile ? 70 : 130);
 
       // 85 smoky dust/fog plumes erupting outward from the logo's edges
       for (let i = 0; i < 85; i++) {
         const angle = (Math.PI * 2 * i) / 85 + (Math.random() - 0.5) * 0.25;
-        const speed = 3.8 + Math.random() * 7.5;
+        const speed = isMobile ? 2.2 + Math.random() * 4.2 : 3.8 + Math.random() * 7.5;
         const palettes = ["125, 98, 80", "150, 120, 92", "105, 85, 75"];
         const color = palettes[i % palettes.length];
         particles.push({
@@ -39,8 +40,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           y: cy + Math.sin(angle) * ry * (0.65 + Math.random() * 0.4),
           vx: Math.cos(angle) * speed * (1.15 + Math.random() * 0.5),
           vy: Math.sin(angle) * speed * 0.75 - Math.random() * 0.6,
-          radius: 48 + Math.random() * 82,
-          growth: 1.4 + Math.random() * 1.8,
+          radius: isMobile ? 26 + Math.random() * 44 : 48 + Math.random() * 82,
+          growth: isMobile ? 0.8 + Math.random() * 1.1 : 1.4 + Math.random() * 1.8,
           alpha: 0.36 + Math.random() * 0.26,
           life: 0,
           maxLife: 48 + Math.random() * 32,

@@ -345,10 +345,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const nextEl = slideEls[activeIdx];
 
       slideEls.forEach((el) => el.classList.remove("is-exit"));
-      // Position incoming slide on the left (-100%) with no transition, then animate to 0 while previous exits right (+100%)
+      // Position incoming slide on the right (+100%) with no transition, then animate to 0 while previous exits left (-100%)
       nextEl.style.transition = "none";
       nextEl.classList.remove("is-active");
-      nextEl.style.transform = "translateX(-100%)";
+      nextEl.style.transform = "translateX(100%)";
       void nextEl.offsetWidth;
       nextEl.style.transition = "";
       nextEl.style.transform = "";

@@ -19,6 +19,10 @@ public class BookingRequest {
     private Integer guestCount;
     private Integer roomCount = 1;
     private String roomId;
+    private String roomName;
+    private String acMode;
+    private String addons;
+    private String estimatedTotal;
     private String bookingType = "RESIDENCY";
 
     @Lob
@@ -43,6 +47,14 @@ public class BookingRequest {
     public void setRoomCount(Integer roomCount) { this.roomCount = roomCount; }
     public String getRoomId() { return roomId; }
     public void setRoomId(String roomId) { this.roomId = roomId; }
+    public String getRoomName() { return roomName; }
+    public void setRoomName(String roomName) { this.roomName = roomName; }
+    public String getAcMode() { return acMode; }
+    public void setAcMode(String acMode) { this.acMode = acMode; }
+    public String getAddons() { return addons; }
+    public void setAddons(String addons) { this.addons = addons; }
+    public String getEstimatedTotal() { return estimatedTotal; }
+    public void setEstimatedTotal(String estimatedTotal) { this.estimatedTotal = estimatedTotal; }
     public String getBookingType() { return bookingType; }
     public void setBookingType(String bookingType) { this.bookingType = bookingType; }
     public String getNotes() { return notes; }

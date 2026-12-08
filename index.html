@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261209c" />
+  <link rel="stylesheet" href="styles.css?v=20261209e" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -342,9 +342,17 @@
           <textarea name="notes" rows="2" placeholder="Special darshan requests, pickup details, etc."></textarea>
         </label>
         <button type="submit" class="btn btn-maroon modal-submit">
-          <span>Send Inquiry  ↗</span>
+          <span>Review &amp; Confirm Booking  →</span>
         </button>
       </form>
+      <div class="booking-confirm-view" id="bookingConfirmView" hidden>
+        <h3 class="confirm-heading">Confirm Your Booking Details</h3>
+        <div class="confirm-summary-card" id="confirmSummaryCard"></div>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-outline" id="confirmBackBtn">← Edit Details</button>
+          <button type="button" class="btn btn-maroon" id="confirmFinalBtn">Confirm &amp; Submit Booking  ✓</button>
+        </div>
+      </div>
       <div class="modal-success" id="modalSuccess" hidden>
         <p class="modal-success-title">Thank you for your inquiry.</p>
         <p class="modal-success-desc">Our Kanchipuram team will reach out shortly to confirm your itinerary and room availability.</p>
@@ -358,7 +366,7 @@
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261209c"></script>
-  <script src="script.js?v=20261209c"></script>
+  <script src="store.js?v=20261209e"></script>
+  <script src="script.js?v=20261209e"></script>
 </body>
 </html>

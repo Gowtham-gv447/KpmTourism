@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209d" />
+  <link rel="stylesheet" href="admin.css?v=20261209e" />
 </head>
 <body>
   <!-- Login View -->
@@ -370,11 +370,31 @@
         <section id="sec-bookings" class="admin-section-pane" hidden>
           <div class="panel-card">
             <div class="panel-head">
-              <h2>Customer Booking Requests (Oracle DB)</h2>
-              <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">Refresh</button>
+              <h2>Customer Bookings</h2>
+              <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">↻ Refresh</button>
             </div>
-            <p class="helper-text">Form submissions from the website appear here.</p>
-            <div id="bookingsEditor" class="stack-list"></div>
+            <div class="bookings-filter-bar">
+              <input type="text" id="bookingFilterSearch" placeholder="Search name, phone, room..." class="filter-input" />
+              <select id="bookingFilterType" class="filter-select">
+                <option value="">All Types</option>
+                <option value="RESIDENCY">Residency</option>
+                <option value="TOUR">Tour</option>
+              </select>
+              <select id="bookingFilterRoom" class="filter-select">
+                <option value="">All Rooms</option>
+                <option value="room-1">Room 1</option>
+                <option value="room-2">Room 2</option>
+                <option value="room-3">Room 3</option>
+              </select>
+              <select id="bookingFilterStatus" class="filter-select">
+                <option value="">All Statuses</option>
+                <option value="New">New</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div id="bookingsEditor" class="bookings-table-wrap"></div>
           </div>
         </section>
       </main>
@@ -415,7 +435,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209d"></script>
-  <script src="admin.js?v=20261209d"></script>
+  <script src="store.js?v=20261209e"></script>
+  <script src="admin.js?v=20261209e"></script>
 </body>
 </html>

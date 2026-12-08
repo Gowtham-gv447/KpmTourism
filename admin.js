@@ -1304,6 +1304,129 @@ document.addEventListener("DOMContentLoaded", () => {
 
   saveAllBtn?.addEventListener("click", () => persistAllToServer());
 
+  let cachedBookings = [];
+
+  function renderBookingsTable() {
+    const container = document.getElementById("bookingsEditor");
+    if (!container) return;
+    const search = (document.getElementById("bookingFilterSearch")?.value || "").trim().toLowerCase();
+    const typeFilter = document.getElementById("bookingFilterType")?.value || "";
+    const roomFilter = document.getElementById("bookingFilterRoom")?.value || "";
+    const statusFilter = document.getElementById("bookingFilterStatus")?.value || "";
+
+    const filtered = [...cachedBookings]
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .filter((b) => {
+        if (typeFilter && (b.bookingType || "") !== typeFilter) return false;
+        if (roomFilter && (b.roomId || "") !== roomFilter) return false;
+        if (statusFilter && (b.status || "New") !== statusFilter) return false;
+        if (search) {
+          const hay = `${b.customerName || ""} ${b.phone || ""} ${b.roomName || ""} ${b.experience || ""} ${b.preferredDate || ""}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+    if (!filtered.length) {
+      container.innerHTML = `<p class="helper-text" style="padding:16px;">No matching bookings found.</p>`;
+      return;
+    }
+
+    container.innerHTML = `
+      <table class="bookings-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Booked On</th>
+            <th>Guest &amp; Phone</th>
+            <th>Type / Room</th>
+            <th>Preference &amp; Guests</th>
+            <th>Check-in Date</th>
+            <th>Est. Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered
+            .map((b, i) => {
+              const dt = b.createdAt ? new Date(b.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+              const stClass = (b.status || "New").toLowerCase();
+              const roomOrType = b.roomName
+                ? `${escapeAttr(b.roomName)} (${escapeAttr(b.bookingType || "RESIDENCY")})`
+                : escapeAttr(b.bookingType || "TOUR");
+              const pref = [b.acMode, b.guestCount ? `${b.guestCount} Guests` : "", b.addons ? `Add-ons: ${b.addons}` : ""]
+                .filter(Boolean)
+                .join(" · ") || escapeAttr(b.experience || "—");
+              return `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td style="white-space:nowrap;">${escapeAttr(dt)}</td>
+                  <td><strong>${escapeAttr(b.customerName || "—")}</strong><br/><span class="helper-text">${escapeAttr(b.phone || "")}</span></td>
+                  <td>${roomOrType}</td>
+                  <td>${escapeAttr(pref)}${b.notes ? `<br/><span class="helper-text">Note: ${escapeAttr(b.notes)}</span>` : ""}</td>
+                  <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
+                  <td style="white-space:nowrap; font-weight:600;">${escapeAttr(b.estimatedTotal || "—")}</td>
+                  <td>
+                    <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(b.status || "New")}</span>
+                  </td>
+                  <td>
+                    <div class="inline-row" style="gap:6px;">
+                      <select data-b-status="${b.id}" style="padding:4px 6px; font-size:12px;">
+                        <option value="New" ${b.status === "New" ? "selected" : ""}>New</option>
+                        <option value="Confirmed" ${b.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
+                        <option value="Completed" ${b.status === "Completed" ? "selected" : ""}>Completed</option>
+                        <option value="Cancelled" ${b.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                      </select>
+                      <button type="button" class="btn btn-danger btn-sm" data-b-del="${b.id}">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    `;
+
+    container.querySelectorAll("[data-b-status]").forEach((sel) => {
+      sel.addEventListener("change", async () => {
+        await fetch(`${API_BASE_URL}/api/admin/bookings/${sel.dataset.bStatus}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+          },
+          body: JSON.stringify({ status: sel.value }),
+        });
+        toast.textContent = "Successfully saved!";
+        toast.hidden = false;
+        setTimeout(() => { toast.hidden = true; }, 2200);
+        await loadBookings();
+        const fresh = await fetchSiteDataFromApi();
+        if (fresh?.residency?.roomOptions) {
+          siteData.residency.roomOptions = fresh.residency.roomOptions;
+          renderInventoryEditor(cachedBookings);
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-b-del]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await fetch(`${API_BASE_URL}/api/admin/bookings/${btn.dataset.bDel}`, {
+          method: "DELETE",
+          headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+        });
+        loadBookings();
+      });
+    });
+  }
+
+  ["bookingFilterSearch", "bookingFilterType", "bookingFilterRoom", "bookingFilterStatus"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", renderBookingsTable);
+    document.getElementById(id)?.addEventListener("change", renderBookingsTable);
+  });
+
   async function loadBookings() {
     const container = document.getElementById("bookingsEditor");
     if (!container) return;
@@ -1312,56 +1435,9 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
       });
       if (!res.ok) throw new Error("Unavailable");
-      const list = await res.json();
-      renderInventoryEditor(list);
-      if (!list.length) {
-        container.innerHTML = `<p class="helper-text">No customer booking requests yet.</p>`;
-        return;
-      }
-      container.innerHTML = list
-        .map(
-          (b) => `
-        <div class="item-box">
-          <div class="item-box-head">
-            <span class="item-box-title">${escapeAttr(b.customerName)} · ${escapeAttr(b.phone)}</span>
-            <div class="inline-row">
-              <select data-b-status="${b.id}">
-                <option value="New" ${b.status === "New" ? "selected" : ""}>New</option>
-                <option value="Confirmed" ${b.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
-                <option value="Completed" ${b.status === "Completed" ? "selected" : ""}>Completed</option>
-              </select>
-              <button type="button" class="btn btn-danger btn-sm" data-b-del="${b.id}">Delete</button>
-            </div>
-          </div>
-          <p class="helper-text"><strong>Experience:</strong> ${escapeAttr(b.experience)}</p>
-          <p class="helper-text"><strong>Date:</strong> ${escapeAttr(b.preferredDate)} · <strong>Guests:</strong> ${b.guestCount} · <strong>Notes:</strong> ${escapeAttr(b.notes || "-")}</p>
-        </div>
-      `
-        )
-        .join("");
-
-      container.querySelectorAll("[data-b-status]").forEach((sel) => {
-        sel.addEventListener("change", async () => {
-          await fetch(`${API_BASE_URL}/api/admin/bookings/${sel.dataset.bStatus}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-            },
-            body: JSON.stringify({ status: sel.value }),
-          });
-        });
-      });
-
-      container.querySelectorAll("[data-b-del]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          await fetch(`${API_BASE_URL}/api/admin/bookings/${btn.dataset.bDel}`, {
-            method: "DELETE",
-            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
-          });
-          loadBookings();
-        });
-      });
+      cachedBookings = await res.json();
+      renderInventoryEditor(cachedBookings);
+      renderBookingsTable();
     } catch {
       container.innerHTML = `<p class="helper-text">Unable to load customer bookings right now.</p>`;
     }

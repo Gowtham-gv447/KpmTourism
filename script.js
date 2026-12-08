@@ -201,11 +201,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   let activeCategory = "residency";
   let selectedRoomIndex = 0;
   let selectedRoomCount = 1;
+  let selectedGuestCount = 2;
   let selectedAcMode = "ac";
   let currentMediaIndex = 0;
   let pendingBookingType = "TOUR";
   let pendingRoomCount = 1;
   let pendingRoomId = "";
+  let pendingBookingMeta = {};
   const selectedAddons = new Set();
 
   // Elements
@@ -257,12 +259,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   const modalSuccess = document.getElementById("modalSuccess");
   const planCustomTripBtn = document.getElementById("planCustomTripBtn");
 
-  function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1, roomId = "") {
+  function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1, roomId = "", meta = {}) {
     pendingBookingType = bookingType;
     pendingRoomCount = roomCount;
     pendingRoomId = roomId;
+    pendingBookingMeta = meta || {};
     bookingExperience.value = experienceLabel;
+    const guestsInput = bookingForm?.querySelector('input[name="guests"]');
+    if (guestsInput && meta?.guests) guestsInput.value = meta.guests;
     bookingForm.hidden = false;
+    const confirmView = document.getElementById("bookingConfirmView");
+    if (confirmView) confirmView.hidden = true;
     modalSuccess.hidden = true;
     modal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -675,6 +682,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>` : ""}
 
       <div class="config-block">
+        <p class="temples-label">GUESTS</p>
+        <div class="guest-stepper">
+          <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests">−</button>
+          <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
+          <button type="button" class="guest-step-btn" id="guestPlusBtn" aria-label="Increase guests">+</button>
+        </div>
+      </div>
+
+      <div class="config-block">
         <p class="temples-label">ADD-ONS (OPTIONAL)</p>
         <div class="addons-grid">
           ${applicableAddons.length ? applicableAddons.map((addon) => {
@@ -739,14 +755,31 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
+    document.getElementById("guestMinusBtn")?.addEventListener("click", () => {
+      selectedGuestCount = Math.max(1, selectedGuestCount - 1);
+      renderResidencyForm();
+    });
+
+    document.getElementById("guestPlusBtn")?.addEventListener("click", () => {
+      selectedGuestCount = Math.min(12, selectedGuestCount + 1);
+      renderResidencyForm();
+    });
+
     document.getElementById("bookResidencyBtn")?.addEventListener("click", () => {
       const addonLabels = applicableAddons.filter((a) => selectedAddons.has(a.id)).map((a) => a.label);
       const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
       openModal(
-        `Srineevasa Residency — ${roomTitle} (${modeLabel})${addonText} — Est. ${totalDisplay}`,
+        `Srineevasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,
         "RESIDENCY",
         1,
-        room.id
+        room.id,
+        {
+          roomName: roomTitle,
+          acMode: modeLabel,
+          guests: selectedGuestCount,
+          addons: addonLabels.join(", "),
+          estimatedTotal: totalDisplay,
+        }
       );
     });
   }
@@ -1243,20 +1276,62 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
-  bookingForm?.addEventListener("submit", async (e) => {
+  let pendingSubmitPayload = null;
+
+  bookingForm?.addEventListener("submit", (e) => {
     e.preventDefault();
     const formData = new FormData(bookingForm);
-    await submitBookingToApi({
+    pendingSubmitPayload = {
       bookingType: pendingBookingType,
       roomCount: pendingRoomCount,
       roomId: pendingRoomId,
+      roomName: pendingBookingMeta.roomName || "",
+      acMode: pendingBookingMeta.acMode || "",
+      addons: pendingBookingMeta.addons || "",
+      estimatedTotal: pendingBookingMeta.estimatedTotal || "",
       experience: formData.get("experience"),
       name: formData.get("name"),
       phone: formData.get("phone"),
       date: formData.get("date"),
       guests: Number(formData.get("guests") || 1),
       notes: formData.get("notes") || "",
-    });
+    };
+
+    const summaryEl = document.getElementById("confirmSummaryCard");
+    const confirmView = document.getElementById("bookingConfirmView");
+    if (summaryEl && confirmView) {
+      const rows = [
+        ["Experience", pendingSubmitPayload.experience],
+        pendingSubmitPayload.roomName ? ["Room", pendingSubmitPayload.roomName] : null,
+        pendingSubmitPayload.acMode ? ["Preference", pendingSubmitPayload.acMode] : null,
+        ["Guests", `${pendingSubmitPayload.guests} ${pendingSubmitPayload.guests === 1 ? "Guest" : "Guests"}`],
+        pendingSubmitPayload.addons ? ["Add-ons", pendingSubmitPayload.addons] : null,
+        pendingSubmitPayload.estimatedTotal ? ["Estimated Total", pendingSubmitPayload.estimatedTotal] : null,
+        ["Full Name", pendingSubmitPayload.name],
+        ["Phone / WhatsApp", pendingSubmitPayload.phone],
+        ["Preferred Date", pendingSubmitPayload.date],
+        pendingSubmitPayload.notes ? ["Notes", pendingSubmitPayload.notes] : null,
+      ].filter(Boolean);
+
+      summaryEl.innerHTML = rows
+        .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
+        .join("");
+      bookingForm.hidden = true;
+      confirmView.hidden = false;
+    }
+  });
+
+  document.getElementById("confirmBackBtn")?.addEventListener("click", () => {
+    const confirmView = document.getElementById("bookingConfirmView");
+    if (confirmView) confirmView.hidden = true;
+    bookingForm.hidden = false;
+  });
+
+  document.getElementById("confirmFinalBtn")?.addEventListener("click", async () => {
+    if (!pendingSubmitPayload) return;
+    const btn = document.getElementById("confirmFinalBtn");
+    if (btn) btn.disabled = true;
+    await submitBookingToApi(pendingSubmitPayload);
     if (pendingBookingType === "RESIDENCY") {
       const fresh = await fetchSiteDataFromApi();
       siteData.residency.availableRooms = fresh.residency?.availableRooms ?? Math.max(0, (siteData.residency.availableRooms ?? 3) - pendingRoomCount);
@@ -1265,7 +1340,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       renderResidencyForm();
     }
-    bookingForm.hidden = true;
+    const confirmView = document.getElementById("bookingConfirmView");
+    if (confirmView) confirmView.hidden = true;
+    if (btn) btn.disabled = false;
     modalSuccess.hidden = false;
   });
 

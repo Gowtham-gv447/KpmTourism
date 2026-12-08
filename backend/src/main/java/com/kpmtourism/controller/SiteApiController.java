@@ -223,6 +223,10 @@ public class SiteApiController {
         req.setBookingType(bookingType);
         req.setRoomCount(requestedRooms);
         req.setRoomId(roomId.isBlank() ? null : roomId);
+        req.setRoomName(strVal(body.get("roomName")));
+        req.setAcMode(strVal(body.get("acMode")));
+        req.setAddons(strVal(body.get("addons")));
+        req.setEstimatedTotal(strVal(body.get("estimatedTotal")));
         req.setExperience(String.valueOf(body.getOrDefault("experience", "General Booking")));
         req.setCustomerName(String.valueOf(body.getOrDefault("name", "")));
         req.setPhone(String.valueOf(body.getOrDefault("phone", "")));

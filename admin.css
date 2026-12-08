@@ -582,6 +582,82 @@ button {
   color: #ffffff;
 }
 
+.bookings-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.filter-input {
+  flex: 1;
+  min-width: 200px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-page);
+  color: var(--bg-maroon);
+  font-size: 13px;
+}
+
+.filter-select {
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-page);
+  color: var(--bg-maroon);
+  font-size: 13px;
+}
+
+.bookings-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-cream);
+  border-radius: 6px;
+}
+
+.bookings-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background-color: #ffffff;
+}
+
+.bookings-table th {
+  text-align: left;
+  padding: 11px 12px;
+  background-color: var(--bg-cream);
+  color: var(--bg-maroon);
+  font-weight: 700;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border-cream);
+  white-space: nowrap;
+}
+
+.bookings-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f2e8dc;
+  color: var(--text-body);
+  vertical-align: middle;
+}
+
+.bookings-table tbody tr:hover {
+  background-color: #fdf9f4;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-pill.new { background: #dbeafe; color: #1e40af; }
+.status-pill.confirmed { background: #dcfce7; color: #166534; }
+.status-pill.completed { background: #f3f4f6; color: #374151; }
+.status-pill.cancelled { background: #fee2e2; color: #991b1b; }
+
 @media (max-width: 900px) {
   .admin-shell {
     height: auto;

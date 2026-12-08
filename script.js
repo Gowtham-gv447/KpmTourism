@@ -541,10 +541,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
       </div>
 
-      <div class="price-breakdown-list" style="flex:none; min-height:0;">
-        ${lines.join("")}
-      </div>
-
       <div class="room-booking-footer">
         <div>
           <p class="price-label">Estimated Total</p>

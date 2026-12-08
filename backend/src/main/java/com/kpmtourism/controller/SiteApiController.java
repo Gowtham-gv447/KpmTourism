@@ -5,9 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.http.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -390,14 +387,13 @@ public class SiteApiController {
     }
 
     @GetMapping("/media/{id}")
-    public ResponseEntity<?> getMedia(
+    public ResponseEntity<byte[]> getMedia(
             @PathVariable Long id,
             @RequestHeader HttpHeaders headers) {
         return mediaRepo.findById(id).map(asset -> {
             byte[] bytes = asset.getData();
             MediaType mediaType = MediaType.parseMediaType(
                     asset.getContentType() != null ? asset.getContentType() : "application/octet-stream");
-            Resource resource = new ByteArrayResource(bytes);
             List<HttpRange> ranges = headers.getRange();
 
             if (ranges.isEmpty()) {
@@ -405,20 +401,25 @@ public class SiteApiController {
                         .header(HttpHeaders.ACCEPT_RANGES, "bytes")
                         .contentLength(bytes.length)
                         .contentType(mediaType)
-                        .body((Object) resource);
+                        .body(bytes);
             }
 
             HttpRange range = ranges.get(0);
             long contentLength = bytes.length;
             long start = range.getRangeStart(contentLength);
-            long end = range.getRangeEnd(contentLength);
-            long rangeLength = Math.min(1024L * 1024L, end - start + 1);
-            ResourceRegion region = new ResourceRegion(resource, start, rangeLength);
+            long end = Math.min(range.getRangeEnd(contentLength), contentLength - 1);
+            // Cap single chunk to 1MB for smooth streaming
+            if (end - start + 1 > 1024L * 1024L) {
+                end = start + 1024L * 1024L - 1;
+            }
+            byte[] slice = Arrays.copyOfRange(bytes, (int) start, (int) end + 1);
 
             return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
                     .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength)
+                    .contentLength(slice.length)
                     .contentType(mediaType)
-                    .body((Object) region);
+                    .body(slice);
         }).orElse(ResponseEntity.notFound().build());
     }
 

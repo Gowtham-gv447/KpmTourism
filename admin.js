@@ -267,24 +267,45 @@ document.addEventListener("DOMContentLoaded", () => {
     return rooms[selectedAdminMediaRoomIdx] || rooms[0] || { id: "room-1", name: "Room 1" };
   }
 
+  function normalizeHeroItem(item) {
+    if (typeof item === "string") {
+      return { url: item, type: /\.(mp4|webm|ogg)(\?|$)/i.test(item) ? "video" : "image" };
+    }
+    return {
+      url: item?.url || "",
+      type: item?.type === "video" || /\.(mp4|webm|ogg)(\?|$)/i.test(item?.url || "") ? "video" : "image",
+    };
+  }
+
   function renderHeroImagesEditor() {
     const container = document.getElementById("heroImagesEditor");
     if (!container) return;
-    const list = siteData.siteTexts?.heroImages || ["assets/acea1.png"];
+    const rawList = siteData.siteTexts?.heroImages || ["assets/acea1.png"];
+    const list = rawList.map(normalizeHeroItem);
+    siteData.siteTexts.heroImages = list;
     container.innerHTML = list
       .map(
-        (url, i) => `
+        (m, i) => `
       <div class="item-box" data-hero-idx="${i}">
         <div class="inline-row" style="align-items:center;">
-          ${url
-            ? `<img src="${escapeAttr(url)}" alt="Hero slide" style="width:96px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);flex-shrink:0;" />`
-            : `<div style="width:96px;height:56px;border-radius:4px;border:1.5px dashed var(--border-gold);background:var(--bg-page);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gold-muted);flex-shrink:0;">Empty</div>`}
-          <label class="field" style="flex:1; min-width:200px;">
-            <span>Hero Background Image URL or Upload New</span>
+          ${!m.url
+            ? `<div style="width:96px;height:56px;border-radius:4px;border:1.5px dashed var(--border-gold);background:var(--bg-page);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gold-muted);flex-shrink:0;">📷 / 🎬</div>`
+            : m.type === "video"
+              ? `<video src="${escapeAttr(m.url)}" style="width:96px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);flex-shrink:0;" muted></video>`
+              : `<img src="${escapeAttr(m.url)}" alt="Hero slide" style="width:96px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);flex-shrink:0;" />`}
+          <label class="field" style="flex:2; min-width:200px;">
+            <span>Hero Background Image / Video URL or Upload</span>
             <div class="inline-row">
-              <input type="text" data-h-url value="${escapeAttr(url)}" style="flex:1;" />
-              <input type="file" accept="image/*" data-h-upload="${i}" style="max-width:210px;" />
+              <input type="text" data-h-url value="${escapeAttr(m.url)}" style="flex:1;" />
+              <input type="file" accept="image/*,video/*" data-h-upload="${i}" style="max-width:210px;" />
             </div>
+          </label>
+          <label class="field" style="width:110px;">
+            <span>Type</span>
+            <select data-h-type>
+              <option value="image" ${m.type !== "video" ? "selected" : ""}>Image</option>
+              <option value="video" ${m.type === "video" ? "selected" : ""}>Video</option>
+            </select>
           </label>
           <button type="button" class="btn btn-danger btn-sm" data-del-hero="${i}">Remove</button>
         </div>
@@ -317,7 +338,11 @@ document.addEventListener("DOMContentLoaded", () => {
           });
           if (!res.ok) throw new Error("Upload failed");
           const data = await res.json();
-          siteData.siteTexts.heroImages[idx] = `${API_BASE_URL}${data.url}`;
+          const isVid = data.contentType && data.contentType.startsWith("video/");
+          siteData.siteTexts.heroImages[idx] = {
+            url: `${API_BASE_URL}${data.url}`,
+            type: isVid ? "video" : "image",
+          };
           renderHeroImagesEditor();
           await persistAllToServer("Successfully saved!");
         } catch {
@@ -331,14 +356,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const boxes = document.querySelectorAll("#heroImagesEditor .item-box");
     if (!boxes.length) return;
     siteData.siteTexts.heroImages = Array.from(boxes)
-      .map((box) => box.querySelector("[data-h-url]")?.value.trim() || "")
-      .filter(Boolean);
+      .map((box) => ({
+        url: box.querySelector("[data-h-url]")?.value.trim() || "",
+        type: box.querySelector("[data-h-type]")?.value || "image",
+      }))
+      .filter((m) => m.url);
   }
 
   document.getElementById("addHeroImgBtn")?.addEventListener("click", () => {
     collectHeroImages();
     if (!Array.isArray(siteData.siteTexts.heroImages)) siteData.siteTexts.heroImages = [];
-    siteData.siteTexts.heroImages.push("");
+    siteData.siteTexts.heroImages.push({ url: "", type: "image" });
     renderHeroImagesEditor();
   });
 

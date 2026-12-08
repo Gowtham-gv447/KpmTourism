@@ -320,21 +320,42 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   applySiteTexts();
 
-  // Hero Background Auto-Swipe (Left -> Right)
+  // Hero Background Auto-Swipe (Right -> Left, supports Images & Videos)
   let heroSlideTimer = null;
   function initHeroSlideshow() {
     const slidesWrap = document.getElementById("heroBgSlides");
     if (!slidesWrap) return;
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
-    const images = Array.isArray(st.heroImages) && st.heroImages.length ? st.heroImages : ["assets/acea1.png"];
+    const rawItems = Array.isArray(st.heroImages) && st.heroImages.length ? st.heroImages : ["assets/acea1.png"];
+    const items = rawItems
+      .map((item) => {
+        const url = typeof item === "string" ? item : (item?.url || "");
+        const type = typeof item === "object" && item?.type
+          ? item.type
+          : (/\.(mp4|webm|ogg)(\?|$)/i.test(url) ? "video" : "image");
+        return { url, type };
+      })
+      .filter((m) => m.url);
+    if (!items.length) items.push({ url: "assets/acea1.png", type: "image" });
     const intervalMs = Math.max(1, Number(st.heroSlideSeconds || 3)) * 1000;
 
-    slidesWrap.innerHTML = images
-      .map((url, idx) => `<img src="${escapeHtml(url)}" alt="" class="hero-bg-slide ${idx === 0 ? "is-active" : ""}" />`)
+    slidesWrap.innerHTML = items
+      .map((m, idx) => {
+        const cls = `hero-bg-slide ${idx === 0 ? "is-active" : ""}`;
+        if (m.type === "video") {
+          return `<video src="${escapeHtml(m.url)}" class="${cls}" autoplay muted loop playsinline preload="auto"></video>`;
+        }
+        return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
+      })
       .join("");
 
+    const firstEl = slidesWrap.querySelector(".hero-bg-slide.is-active");
+    if (firstEl && firstEl.tagName === "VIDEO") {
+      firstEl.play?.().catch(() => {});
+    }
+
     if (heroSlideTimer) clearInterval(heroSlideTimer);
-    if (images.length <= 1) return;
+    if (items.length <= 1) return;
 
     let activeIdx = 0;
     const slideEls = Array.from(slidesWrap.querySelectorAll(".hero-bg-slide"));
@@ -356,6 +377,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       prevEl.classList.remove("is-active");
       prevEl.classList.add("is-exit");
       nextEl.classList.add("is-active");
+      if (nextEl.tagName === "VIDEO") {
+        nextEl.play?.().catch(() => {});
+      }
     }, intervalMs);
   }
   initHeroSlideshow();

@@ -154,12 +154,38 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const siteData = await fetchSiteDataFromApi();
 
+  // Ensure room options & add-ons always have rich metadata (benefits, complimentary, availability, photos)
+  const defaultRooms = DEFAULT_SITE_DATA.residency.roomOptions;
+  if (!Array.isArray(siteData.residency.roomOptions) || siteData.residency.roomOptions.length === 0) {
+    siteData.residency.roomOptions = structuredClone(defaultRooms);
+  } else {
+    siteData.residency.roomOptions = siteData.residency.roomOptions.map((r, idx) => {
+      const fallback = defaultRooms[idx] || defaultRooms[0];
+      return {
+        ...fallback,
+        ...r,
+        benefits: Array.isArray(r.benefits) && r.benefits.length ? r.benefits : fallback.benefits,
+        complimentary: Array.isArray(r.complimentary) && r.complimentary.length ? r.complimentary : fallback.complimentary,
+        photos: Array.isArray(r.photos) && r.photos.length ? r.photos : fallback.photos,
+        availability: r.availability || fallback.availability || "Available",
+      };
+    });
+    if (siteData.residency.roomOptions.length <= 3) {
+      siteData.residency.roomOptions.push(
+        structuredClone(defaultRooms[3]),
+        structuredClone(defaultRooms[4])
+      );
+    }
+  }
+  const roomAddons = Array.isArray(siteData.residency.roomAddons) && siteData.residency.roomAddons.length
+    ? siteData.residency.roomAddons
+    : DEFAULT_SITE_DATA.residency.roomAddons;
+
   let activeCategory = "residency";
   let selectedRoomIndex = 0;
   let selectedAcMode = "ac";
-  const selectedComplimentary = new Set(
-    siteData.residency.complimentaryItems.filter((c) => c.included).map((c) => c.label)
-  );
+  let currentPhotoIndex = 0;
+  const selectedAddons = new Set();
 
   // Elements
   const tabButtons = document.querySelectorAll(".category-tab");
@@ -172,10 +198,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   const heroCtaBtn = document.getElementById("heroCtaBtn");
   const heroCtaText = document.getElementById("heroCtaText");
 
-  const villaTitleEl = document.getElementById("villaTitle");
-  const villaSpecsListEl = document.getElementById("villaSpecsList");
-  const roomOptionsListEl = document.getElementById("roomOptionsList");
-  const complimentaryListEl = document.getElementById("complimentaryList");
+  const roomAccordionListEl = document.getElementById("roomAccordionList");
+  const roomPhotoImgEl = document.getElementById("roomPhotoImg");
+  const roomPhotoTitleEl = document.getElementById("roomPhotoTitle");
+  const roomPhotoCounterEl = document.getElementById("roomPhotoCounter");
+  const roomPhotoPrevBtn = document.getElementById("roomPhotoPrev");
+  const roomPhotoNextBtn = document.getElementById("roomPhotoNext");
+  const previewAvailabilityEl = document.getElementById("previewAvailability");
+  const priceBreakdownListEl = document.getElementById("priceBreakdownList");
   const selectedRoomPriceEl = document.getElementById("selectedRoomPrice");
   const selectedRoomMetaEl = document.getElementById("selectedRoomMeta");
   const bookResidencyBtn = document.getElementById("bookResidencyBtn");
@@ -266,98 +296,203 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
-  // Render Residency Section
-  function renderResidency() {
-    villaTitleEl.textContent = siteData.residency.villaTitle;
-    villaSpecsListEl.innerHTML = siteData.residency.villaSpecs
-      .map((spec) => `<li>✓  ${escapeHtml(spec)}</li>`)
-      .join("");
-
-    renderRoomOptions();
-    renderComplimentary();
-    updateRoomSummary();
+  function parsePriceNumber(priceStr) {
+    const digits = String(priceStr || "").replace(/[^\d]/g, "");
+    return digits ? parseInt(digits, 10) : 0;
   }
 
-  function renderRoomOptions() {
+  function formatRupees(amount) {
+    return `₹ ${amount.toLocaleString("en-IN")}`;
+  }
+
+  // Render Residency Section (Left: Expandable Room Accordion, Right: Photo Carousel + Price Breakdown)
+  function renderResidency() {
+    renderRoomAccordion();
+    updateRoomPreview();
+  }
+
+  function renderRoomAccordion() {
     const rooms = siteData.residency.roomOptions;
     if (selectedRoomIndex >= rooms.length) selectedRoomIndex = 0;
 
-    roomOptionsListEl.innerHTML = rooms
-      .map(
-        (room, idx) => `
-      <button type="button" class="room-option-btn ${idx === selectedRoomIndex ? "selected" : ""}" data-room-idx="${idx}">
-        <div>
-          <div class="room-option-name">${escapeHtml(room.name)}</div>
-          <div class="room-option-desc">${escapeHtml(room.description)}</div>
-        </div>
-        <span class="room-option-cap">${escapeHtml(room.capacity)}</span>
-      </button>
-    `
-      )
-      .join("");
-
-    roomOptionsListEl.querySelectorAll(".room-option-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedRoomIndex = Number(btn.dataset.roomIdx);
-        renderRoomOptions();
-        updateRoomSummary();
-      });
-    });
-  }
-
-  function renderComplimentary() {
-    complimentaryListEl.innerHTML = siteData.residency.complimentaryItems
-      .map((item) => {
-        const isSel = selectedComplimentary.has(item.label);
+    roomAccordionListEl.innerHTML = rooms
+      .map((room, idx) => {
+        const isExpanded = idx === selectedRoomIndex;
+        const isRequest = String(room.availability).toLowerCase().includes("request");
+        const basePrice = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
         return `
-          <button type="button" class="complimentary-pill ${isSel ? "selected" : ""}" data-comp="${escapeHtml(item.label)}" aria-pressed="${isSel}">
-            <span>${isSel ? "✓" : "+"}</span>
-            <span>${escapeHtml(item.label)}</span>
-          </button>
+          <div class="room-acc-item ${isExpanded ? "expanded" : ""}" data-room-idx="${idx}">
+            <button type="button" class="room-acc-header" aria-expanded="${isExpanded}">
+              <div class="room-acc-title-wrap">
+                <span class="room-acc-name">${escapeHtml(room.name)}</span>
+                <span class="room-acc-sub">${escapeHtml(room.capacity)} · From ${escapeHtml(basePrice)} / night</span>
+              </div>
+              <div class="room-acc-right">
+                <span class="availability-badge ${isRequest ? "request" : ""}">${escapeHtml(room.availability)}</span>
+                <span class="room-acc-chevron" aria-hidden="true">▾</span>
+              </div>
+            </button>
+            <div class="room-acc-body" ${isExpanded ? "" : "hidden"}>
+              <p class="room-option-desc">${escapeHtml(room.description)}</p>
+              <div class="room-meta-grid">
+                <div class="room-meta-box">
+                  <p class="temples-label">ROOM BENEFITS</p>
+                  <ul class="room-meta-list">
+                    ${(room.benefits || []).map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("")}
+                  </ul>
+                </div>
+                <div class="room-meta-box">
+                  <p class="temples-label">COMPLIMENTARY</p>
+                  <ul class="room-meta-list">
+                    ${(room.complimentary || []).map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("")}
+                  </ul>
+                </div>
+              </div>
+
+              <div class="config-block">
+                <p class="temples-label">CLIMATE PREFERENCE</p>
+                <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
+                  <button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">
+                    AC (${escapeHtml(room.acPrice)})
+                  </button>
+                  <button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">
+                    Non-AC (${escapeHtml(room.nonAcPrice)})
+                  </button>
+                </div>
+              </div>
+
+              <div class="config-block">
+                <p class="temples-label">ADD-ONS (OPTIONAL)</p>
+                <div class="addons-grid">
+                  ${roomAddons
+                    .map((addon) => {
+                      const checked = selectedAddons.has(addon.id);
+                      return `
+                        <label class="addon-row ${checked ? "selected" : ""}">
+                          <span class="addon-left">
+                            <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
+                            <span>${escapeHtml(addon.label)}</span>
+                          </span>
+                          <span class="addon-price">+ ${formatRupees(addon.price)}</span>
+                        </label>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            </div>
+          </div>
         `;
       })
       .join("");
 
-    complimentaryListEl.querySelectorAll(".complimentary-pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        const label = pill.dataset.comp;
-        if (selectedComplimentary.has(label)) {
-          selectedComplimentary.delete(label);
-        } else {
-          selectedComplimentary.add(label);
+    // Bind accordion headers
+    roomAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
+      hdr.addEventListener("click", () => {
+        const idx = Number(hdr.closest(".room-acc-item").dataset.roomIdx);
+        if (selectedRoomIndex !== idx) {
+          selectedRoomIndex = idx;
+          currentPhotoIndex = 0;
+          renderRoomAccordion();
+          updateRoomPreview();
         }
-        renderComplimentary();
+      });
+    });
+
+    // Bind AC/Non-AC toggles inside expanded room
+    roomAccordionListEl.querySelectorAll("[data-ac]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedAcMode = btn.dataset.ac;
+        renderRoomAccordion();
+        updateRoomPreview();
+      });
+    });
+
+    // Bind Add-on checkboxes inside expanded room
+    roomAccordionListEl.querySelectorAll("[data-addon-id]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const id = cb.dataset.addonId;
+        if (cb.checked) selectedAddons.add(id);
+        else selectedAddons.delete(id);
+        cb.closest(".addon-row")?.classList.toggle("selected", cb.checked);
+        updateRoomPreview();
       });
     });
   }
 
-  function updateRoomSummary() {
+  function updateRoomPreview() {
     const room = siteData.residency.roomOptions[selectedRoomIndex];
     if (!room) return;
-    const price = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
+
+    // Top half: Photo carousel for selected room
+    const photos = room.photos && room.photos.length ? room.photos : ["assets/34efc.png"];
+    if (currentPhotoIndex >= photos.length) currentPhotoIndex = 0;
+    if (currentPhotoIndex < 0) currentPhotoIndex = photos.length - 1;
+
+    roomPhotoImgEl.src = photos[currentPhotoIndex];
+    roomPhotoImgEl.alt = `${room.name} photo ${currentPhotoIndex + 1}`;
+    roomPhotoTitleEl.textContent = room.name;
+    roomPhotoCounterEl.textContent = `${currentPhotoIndex + 1} / ${photos.length}`;
+
+    // Availability badge
+    const isRequest = String(room.availability).toLowerCase().includes("request");
+    previewAvailabilityEl.textContent = room.availability || "Available";
+    previewAvailabilityEl.classList.toggle("request", isRequest);
+
+    // Bottom half: Itemized price breakdown & estimated total
     const modeLabel = selectedAcMode === "ac" ? "AC" : "Non-AC";
-    selectedRoomPriceEl.textContent = price;
+    const basePriceStr = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
+    const baseNum = parsePriceNumber(basePriceStr);
+
+    const lines = [
+      `<div class="price-line"><span>${escapeHtml(room.name)} (${modeLabel})</span><span>${escapeHtml(basePriceStr)}</span></div>`,
+    ];
+
+    let addonTotal = 0;
+    roomAddons.forEach((addon) => {
+      if (selectedAddons.has(addon.id)) {
+        addonTotal += addon.price;
+        lines.push(
+          `<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>${formatRupees(addon.price)}</span></div>`
+        );
+      }
+    });
+
+    if (room.complimentary && room.complimentary.length) {
+      lines.push(
+        `<div class="price-line muted"><span>Complimentary (${escapeHtml(room.complimentary.join(", "))})</span><span>Included</span></div>`
+      );
+    }
+
+    priceBreakdownListEl.innerHTML = lines.join("");
+    const grandTotal = baseNum + addonTotal;
+    selectedRoomPriceEl.textContent = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
     selectedRoomMetaEl.textContent = `${room.name} · ${modeLabel} · per night`;
   }
 
-  document.querySelectorAll("[data-ac]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      selectedAcMode = btn.dataset.ac;
-      document.querySelectorAll("[data-ac]").forEach((b) => {
-        const isAct = b.dataset.ac === selectedAcMode;
-        b.classList.toggle("active", isAct);
-        b.setAttribute("aria-pressed", String(isAct));
-      });
-      updateRoomSummary();
-    });
+  roomPhotoPrevBtn?.addEventListener("click", () => {
+    const room = siteData.residency.roomOptions[selectedRoomIndex];
+    const len = room?.photos?.length || 1;
+    currentPhotoIndex = (currentPhotoIndex - 1 + len) % len;
+    updateRoomPreview();
+  });
+
+  roomPhotoNextBtn?.addEventListener("click", () => {
+    const room = siteData.residency.roomOptions[selectedRoomIndex];
+    const len = room?.photos?.length || 1;
+    currentPhotoIndex = (currentPhotoIndex + 1) % len;
+    updateRoomPreview();
   });
 
   bookResidencyBtn?.addEventListener("click", () => {
     const room = siteData.residency.roomOptions[selectedRoomIndex];
     const modeLabel = selectedAcMode === "ac" ? "AC" : "Non-AC";
-    const comps = Array.from(selectedComplimentary).join(", ");
-    const compText = comps ? ` | Complimentary: ${comps}` : "";
-    openModal(`${room ? room.name : "Residency Stay"} (${modeLabel})${compText}`);
+    const addonLabels = roomAddons
+      .filter((a) => selectedAddons.has(a.id))
+      .map((a) => a.label);
+    const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
+    const totalText = selectedRoomPriceEl.textContent;
+    openModal(`${room ? room.name : "Residency Stay"} (${modeLabel})${addonText} — Est. ${totalText}`);
   });
 
   // Render Special Darshan

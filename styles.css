@@ -189,11 +189,12 @@ button {
 .hero {
   position: relative;
   background-color: var(--bg-maroon-dark);
-  min-height: 730px;
-  padding: 100px 100px 56px;
+  min-height: 360px;
+  padding: 48px 100px 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 28px;
   overflow: hidden;
 }
 
@@ -243,8 +244,8 @@ button {
 .hero-title {
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: 76px;
-  line-height: 1;
+  font-size: 54px;
+  line-height: 1.02;
   color: var(--text-light);
   display: flex;
   flex-direction: column;
@@ -1063,8 +1064,9 @@ button {
   }
 
   .hero {
-    min-height: 700px;
-    padding: 58px 24px 30px;
+    min-height: 290px;
+    padding: 36px 24px 24px;
+    gap: 20px;
   }
 
   .hero-bg-overlay {
@@ -1085,7 +1087,7 @@ button {
   }
 
   .hero-title {
-    font-size: 49px;
+    font-size: 38px;
     display: block;
   }
 
@@ -1759,5 +1761,313 @@ body.intro-running .logo-link .logo-img {
     width: 42px;
     height: 42px;
     font-size: 18px;
+  }
+}
+
+
+/* Residency 2-Column Split Booking Layout */
+.residency-split {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.room-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.room-acc-item {
+  background-color: var(--bg-cream);
+  border: 1px solid var(--border-cream);
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.room-acc-item.expanded {
+  background-color: var(--bg-white);
+  border-color: var(--bg-maroon);
+  box-shadow: 0 6px 20px rgba(101, 20, 20, 0.08);
+}
+
+.room-acc-header {
+  width: 100%;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  background: transparent;
+}
+
+.room-acc-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.room-acc-name {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--bg-maroon);
+}
+
+.room-acc-sub {
+  font-size: 12px;
+  color: var(--brown);
+}
+
+.room-acc-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.availability-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: #e6f4ea;
+  color: #137333;
+  white-space: nowrap;
+}
+
+.availability-badge.request {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.room-acc-chevron {
+  font-size: 14px;
+  color: var(--bg-maroon);
+  transition: transform 0.2s ease;
+}
+
+.room-acc-item.expanded .room-acc-chevron {
+  transform: rotate(180deg);
+}
+
+.room-acc-body {
+  padding: 0 20px 20px;
+  border-top: 1px solid var(--border-cream);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+}
+
+.room-acc-body[hidden] {
+  display: none;
+}
+
+.room-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.room-meta-box {
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-cream);
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-meta-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--bg-maroon);
+}
+
+.addons-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-page);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--bg-maroon);
+}
+
+.addon-row.selected {
+  background-color: var(--bg-cream);
+  border-color: var(--border-gold);
+}
+
+.addon-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.addon-price {
+  font-weight: 600;
+  color: var(--gold-muted);
+  white-space: nowrap;
+}
+
+/* Right Preview Card (Top: Photo Carousel, Bottom: Price Breakdown) */
+.room-preview-card {
+  background-color: var(--bg-cream);
+  border: 1px solid var(--border-cream);
+  border-radius: 8px;
+  overflow: hidden;
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.room-photo-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  background-color: var(--bg-maroon-dark);
+  overflow: hidden;
+}
+
+.room-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Full-height Left & Right Edge Strip Buttons */
+.photo-nav-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  background: rgba(52, 9, 9, 0.42);
+  color: #fffcf5;
+  font-size: 28px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  transition: background-color 0.2s ease;
+}
+
+.photo-nav-strip:hover {
+  background: rgba(52, 9, 9, 0.72);
+}
+
+.photo-nav-prev {
+  left: 0;
+}
+
+.photo-nav-next {
+  right: 0;
+}
+
+.room-photo-caption {
+  position: absolute;
+  left: 44px;
+  right: 44px;
+  bottom: 0;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, transparent 0%, rgba(30, 5, 5, 0.8) 100%);
+  color: #fffcf5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.room-price-panel {
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.price-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.price-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border-cream);
+  padding-top: 12px;
+}
+
+.price-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--bg-maroon);
+}
+
+.price-line.muted {
+  color: var(--brown);
+}
+
+@media (max-width: 1024px) {
+  .residency-split {
+    grid-template-columns: 1fr;
+  }
+
+  .room-preview-card {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .room-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .room-photo-stage {
+    height: 240px;
+  }
+
+  .photo-nav-strip {
+    width: 36px;
+    font-size: 24px;
+  }
+
+  .room-photo-caption {
+    left: 36px;
+    right: 36px;
+  }
+
+  .room-price-panel {
+    padding: 20px;
   }
 }

@@ -133,58 +133,51 @@
                 <p class="eyebrow">SRINEEVASA RESIDENCY</p>
                 <h2 class="packages-title">Choose your room &amp; stay comforts.</h2>
               </div>
-              <p class="packages-subtitle">Select room count, AC preference, and complimentary benefits.</p>
+              <p class="packages-subtitle">Expand a room on the left to view complimentary benefits, AC options &amp; add-ons.</p>
             </div>
 
-            <div class="residency-grid">
-              <!-- Villa / Room Specs Card -->
-              <div class="villa-card">
-                <div class="villa-image-wrap">
-                  <img src="assets/34efc.png" alt="Srineevasa Residency Villa near Kanchipuram temples" class="villa-image" />
-                </div>
-                <div class="villa-body">
-                  <p class="package-tag">VILLA &amp; ROOM SPECIFICATIONS</p>
-                  <h3 class="package-name" id="villaTitle">Entire Villa Stay</h3>
-                  <ul class="villa-specs-list" id="villaSpecsList"></ul>
-                  <div class="villa-note">
-                    Available as individual rooms (Room 1, Room 2, Room 3) or as a complete private villa for families.
-                  </div>
+            <div class="residency-split">
+              <!-- LEFT: Expandable Room Accordion + Add-ons -->
+              <div class="room-accordion-col">
+                <div class="room-accordion-list" id="roomAccordionList">
+                  <!-- Rendered dynamically by script.js -->
                 </div>
               </div>
 
-              <!-- Interactive Room & Package Configurator -->
-              <div class="room-config-card">
-                <div class="config-block">
-                  <p class="temples-label">1. SELECT ROOM / HOW MANY ROOMS</p>
-                  <div class="room-options-list" id="roomOptionsList"></div>
-                </div>
-
-                <div class="config-block">
-                  <p class="temples-label">2. CLIMATE PREFERENCE</p>
-                  <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-                    <button type="button" class="toggle-pill active" data-ac="ac" aria-pressed="true">
-                      AC Room
-                    </button>
-                    <button type="button" class="toggle-pill" data-ac="non-ac" aria-pressed="false">
-                      Non-AC Room
-                    </button>
-                  </div>
-                </div>
-
-                <div class="config-block">
-                  <p class="temples-label">3. COMPLIMENTARY INCLUSIONS (BASED ON PACKAGE)</p>
-                  <div class="complimentary-list" id="complimentaryList"></div>
-                </div>
-
-                <div class="room-booking-footer">
-                  <div>
-                    <p class="price-label">Estimated stay tariff</p>
-                    <p class="package-price-value" id="selectedRoomPrice">₹ 1,800</p>
-                    <p class="price-unit" id="selectedRoomMeta">Room 1 — Classic Stay · AC · per night</p>
-                  </div>
-                  <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
-                    <span>Book Residency  ↗</span>
+              <!-- RIGHT: Top (Photo Carousel with full-height Left/Right buttons) + Bottom (Itemized Price & Total) -->
+              <div class="room-preview-card">
+                <div class="room-photo-stage">
+                  <button type="button" class="photo-nav-strip photo-nav-prev" id="roomPhotoPrev" aria-label="Previous room photo">
+                    <span>‹</span>
                   </button>
+                  <img src="assets/34efc.png" alt="Selected room preview" class="room-photo-img" id="roomPhotoImg" />
+                  <button type="button" class="photo-nav-strip photo-nav-next" id="roomPhotoNext" aria-label="Next room photo">
+                    <span>›</span>
+                  </button>
+                  <div class="room-photo-caption">
+                    <span id="roomPhotoTitle">Room 1 — Classic Stay</span>
+                    <span id="roomPhotoCounter">1 / 3</span>
+                  </div>
+                </div>
+
+                <div class="room-price-panel">
+                  <div class="price-panel-head">
+                    <p class="temples-label">PRICE BREAKDOWN</p>
+                    <span class="availability-badge" id="previewAvailability">Available</span>
+                  </div>
+                  <div class="price-breakdown-list" id="priceBreakdownList">
+                    <!-- Rendered dynamically by script.js -->
+                  </div>
+                  <div class="room-booking-footer">
+                    <div>
+                      <p class="price-label">Estimated Total</p>
+                      <p class="package-price-value" id="selectedRoomPrice">₹ 1,800</p>
+                      <p class="price-unit" id="selectedRoomMeta">Room 1 — Classic Stay · AC · per night</p>
+                    </div>
+                    <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
+                      <span>Book Residency  ↗</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

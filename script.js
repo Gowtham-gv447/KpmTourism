@@ -284,13 +284,36 @@ document.addEventListener("DOMContentLoaded", async () => {
       link.classList.toggle("active", link.dataset.navTab === category);
     });
 
-    if (category === "residency") {
+  function applySiteTexts() {
+    const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.textContent = val;
+    };
+    setTxt("tab1Eyebrow", st.tab1Eyebrow);
+    setTxt("tab1Title", st.tab1Title);
+    setTxt("tab2Eyebrow", st.tab2Eyebrow);
+    setTxt("tab2Title", st.tab2Title);
+    setTxt("resSecEyebrow", st.resSecEyebrow);
+    setTxt("resSecTitle", st.resSecTitle);
+    setTxt("resSecSubtitle", st.resSecSubtitle);
+    setTxt("facilitiesTitle", st.facilitiesTitle);
+    setTxt("footerTagline", st.footerTagline);
+    const footerAboutEl = document.getElementById("footerAbout");
+    if (footerAboutEl && st.footerDesc) {
+      footerAboutEl.innerHTML = `<p>${escapeHtml(st.footerDesc)}</p>`;
+    }
+  }
+  applySiteTexts();
+
+  if (category === "residency") {
       panelResidency.hidden = false;
       panelTours.hidden = true;
+      const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
       heroEyebrow.textContent = siteData.residency.eyebrow;
-      heroTitle.innerHTML = `<span>Your Peaceful Stay</span><span>in the Heart of</span><span>Kanchipuram</span>`;
+      heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle || "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
       heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle)}</span>`;
-      heroCtaText.textContent = "Explore Rooms & Villa";
+      heroCtaText.textContent = st.heroCtaText || "Explore Rooms & Villa";
     } else {
       panelResidency.hidden = true;
       panelTours.hidden = false;
@@ -463,31 +486,63 @@ document.addEventListener("DOMContentLoaded", async () => {
     const basePriceStr = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
     const baseNum = parsePriceNumber(basePriceStr);
 
+    function calcOfferDiscount(priceNum, text) {
+      if (!priceNum || !text) return 0;
+      const pctMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
+      if (pctMatch) {
+        return Math.min(priceNum, Math.round((priceNum * parseFloat(pctMatch[1])) / 100));
+      }
+      const amtMatch = text.match(/(?:₹|rs\.?|inr)?\s*(\d[\d,]*)/i);
+      if (amtMatch) {
+        const flat = Number(amtMatch[1].replace(/,/g, ""));
+        return Math.min(priceNum, flat);
+      }
+      return 0;
+    }
+
+    const discountPerRoom = calcOfferDiscount(baseNum, offerText);
+    const totalDiscount = discountPerRoom * selectedRoomCount;
+
+    const wrapBooked = (innerHtml) => {
+      if (!isRoomUnavailable) return `<div class="room-content-wrap">${innerHtml}</div>`;
+      return `
+        <div class="room-content-wrap is-booked">
+          <div class="room-booked-stamp">BOOKED</div>
+          <div class="room-content-inner">${innerHtml}</div>
+        </div>
+      `;
+    };
+
     if (isRoomUnavailable) {
-      residencyFormCardEl.innerHTML = `
-        ${roomTabsHtml}
+      const innerUnavailable = `
         <div class="residency-form-head">
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
             ${offerBadgeHtml}
           </div>
-          <span class="availability-badge unavailable">Currently Not Available</span>
-        </div>
-        <div class="unavailable-notice">
-          <strong>${availableRooms === 0 ? `All ${totalRooms} rooms are currently booked.` : `${escapeHtml(roomTitle)} is currently unavailable.`}</strong><br/>
-          Please check another room tab or contact our desk directly via Phone/WhatsApp for upcoming availability.
+          <span class="availability-badge unavailable">Booked</span>
         </div>
         ${metaGridHtml}
+        ${hasClimate ? `
+        <div class="config-block">
+          <p class="temples-label">ROOM PREFERENCE</p>
+          <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
+            ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" disabled>AC (${escapeHtml(room.acPrice)})</button>` : ""}
+            ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" disabled>Non-AC (${escapeHtml(room.nonAcPrice)})</button>` : ""}
+          </div>
+        </div>` : ""}
         <div class="room-booking-footer">
           <div>
-            <p class="price-label">Availability</p>
-            <p class="package-price-value">${availableRooms} / ${totalRooms} Available</p>
+            <p class="price-label">Estimated Total</p>
+            <p class="package-price-value">${baseNum > 0 ? escapeHtml(formatRupees(Math.max(0, baseNum - discountPerRoom))) : escapeHtml(basePriceStr)}</p>
+            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · per night</p>
           </div>
-          <button type="button" class="btn btn-maroon" disabled style="opacity:0.5; cursor:not-allowed;">
-            <span>Currently Not Available</span>
+          <button type="button" class="btn btn-maroon" disabled>
+            <span>Booked</span>
           </button>
         </div>
       `;
+      residencyFormCardEl.innerHTML = `${roomTabsHtml}${wrapBooked(innerUnavailable)}`;
       residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedRoomIndex = Number(btn.dataset.roomTab);
@@ -532,8 +587,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       lines.push(`<div class="price-line muted"><span>Complimentary (${escapeHtml(compList.join(", "))})</span><span>Included</span></div>`);
     }
 
-    const grandTotal = baseNum * selectedRoomCount + fixedAddonTotal;
+    const originalTotal = baseNum * selectedRoomCount + fixedAddonTotal;
+    const grandTotal = Math.max(0, originalTotal - totalDiscount);
     const baseTotalStr = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
+    const origTotalStr = baseNum > 0 && totalDiscount > 0 ? `<span class="price-strike">${escapeHtml(formatRupees(originalTotal))}</span>` : "";
+    const savingsHtml = totalDiscount > 0
+      ? `<p class="offer-savings-note">Offer Applied: ${escapeHtml(offerText)} (You save ${escapeHtml(formatRupees(totalDiscount))})</p>`
+      : (offerText ? `<p class="offer-savings-note">Offer Included: ${escapeHtml(offerText)}</p>` : "");
     const varSuffix = variableAddonNames.length ? ` + ${variableAddonNames.join(" & ")} (as per order)` : "";
     const totalDisplay = `${baseTotalStr}${varSuffix}`;
 
@@ -551,7 +611,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       ${hasClimate ? `
       <div class="config-block">
-        <p class="temples-label">CLIMATE PREFERENCE</p>
+        <p class="temples-label">ROOM PREFERENCE</p>
         <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
           ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">AC (${escapeHtml(room.acPrice)})</button>` : ""}
           ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">Non-AC (${escapeHtml(room.nonAcPrice)})</button>` : ""}
@@ -581,7 +641,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       <div class="room-booking-footer">
         <div>
           <p class="price-label">Estimated Total</p>
-          <p class="package-price-value">${escapeHtml(totalDisplay)}</p>
+          <p class="package-price-value">${origTotalStr}${escapeHtml(totalDisplay)}</p>
+          ${savingsHtml}
           <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · per night</p>
         </div>
         <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
@@ -1012,14 +1073,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Render Footer Contact & Interactive Google Map
   function renderFooterContact() {
     const c = siteData.contact;
+    const singleAddr = [c.addressLine1, c.addressLine2].filter((s) => s && !s.includes("[Street address]")).join(", ");
     footerContactEl.innerHTML = `
       <h3 class="footer-col-title">Let’s plan your visit</h3>
       <p class="footer-contact-line">Phone   ${escapeHtml(c.phone)}</p>
       <p class="footer-contact-line">WhatsApp   ${escapeHtml(c.whatsapp)}</p>
       <p class="footer-contact-line">Email   ${escapeHtml(c.email)}</p>
       <div class="footer-address">
-        <p>Address   ${escapeHtml(c.addressLine1)}</p>
-        <p>${escapeHtml(c.addressLine2)}</p>
+        <p>Address   ${escapeHtml(singleAddr || c.addressLine1 || "")}</p>
       </div>
     `;
 

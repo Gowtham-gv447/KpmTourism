@@ -68,7 +68,7 @@ public class SiteApiController {
     }
 
     @GetMapping("/site-data")
-    public Map<String, Object> getSiteData() throws Exception {
+    public ResponseEntity<Map<String, Object>> getSiteData() throws Exception {
         SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
 
         List<String> villaSpecs = s.getVillaSpecsJson() != null
@@ -163,6 +163,7 @@ public class SiteApiController {
         residency.put("roomOptions", rooms);
         residency.put("complimentaryItems", comps);
         residency.put("facilities", facilities);
+        Map<String, Object> siteTexts = new LinkedHashMap<>();
         if (s.getResidencyExtrasJson() != null) {
             Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
             if (extras.containsKey("masterBenefits")) residency.put("masterBenefits", extras.get("masterBenefits"));
@@ -170,15 +171,23 @@ public class SiteApiController {
             if (extras.containsKey("roomAddons")) residency.put("roomAddons", extras.get("roomAddons"));
             if (extras.containsKey("roomMedia")) residency.put("roomMedia", extras.get("roomMedia"));
             if (extras.containsKey("roomMediaByRoom")) residency.put("roomMediaByRoom", extras.get("roomMediaByRoom"));
+            if (extras.get("siteTexts") instanceof Map<?, ?> st) {
+                st.forEach((k, v) -> siteTexts.put(String.valueOf(k), v));
+            }
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("residency", residency);
+        result.put("siteTexts", siteTexts);
         result.put("darshan", darshan);
         result.put("packages", packages);
         result.put("customTemples", temples);
         result.put("contact", contact);
-        return result;
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore().mustRevalidate())
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .header(HttpHeaders.EXPIRES, "0")
+                .body(result);
     }
 
     @PostMapping("/bookings")
@@ -262,6 +271,7 @@ public class SiteApiController {
             if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
             if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
             if (res.containsKey("roomMediaByRoom")) extras.put("roomMediaByRoom", res.get("roomMediaByRoom"));
+            if (payload.containsKey("siteTexts")) extras.put("siteTexts", payload.get("siteTexts"));
             s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);
 

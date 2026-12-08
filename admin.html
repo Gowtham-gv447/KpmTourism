@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261208w" />
+  <link rel="stylesheet" href="admin.css?v=20261208x" />
 </head>
 <body>
   <!-- Login View -->
@@ -66,7 +66,7 @@
           <div class="nav-group-items">
             <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Inventory &amp; Offline</button>
             <button type="button" class="sidebar-item" data-section="sec-media">Room Photos &amp; Videos</button>
-            <button type="button" class="sidebar-item" data-section="sec-intro">Residency Intro &amp; Details</button>
+            <button type="button" class="sidebar-item" data-section="sec-intro">Website Text &amp; Content</button>
             <button type="button" class="sidebar-item" data-section="sec-rooms">Room Options (AC / Non-AC)</button>
             <button type="button" class="sidebar-item" data-section="sec-benefits">Room Benefits</button>
             <button type="button" class="sidebar-item" data-section="sec-comp">Complimentary Items</button>
@@ -141,28 +141,75 @@
           </div>
         </section>
 
-        <!-- 3. Intro -->
+        <!-- 3. Website Text & Content -->
         <section id="sec-intro" class="admin-section-pane" hidden>
           <div class="panel-card">
-            <h2>Residency Intro &amp; Details</h2>
+            <h2>Website Text &amp; Content</h2>
+            <p class="helper-text">Edit general website headings, tabs, hero text, booking section titles, and footer text.</p>
             <div class="grid-2">
               <label class="field">
-                <span>Residency Eyebrow</span>
+                <span>Tab 1 Eyebrow</span>
+                <input type="text" id="txtTab1Eyebrow" />
+              </label>
+              <label class="field">
+                <span>Tab 1 Title</span>
+                <input type="text" id="txtTab1Title" />
+              </label>
+              <label class="field">
+                <span>Tab 2 Eyebrow</span>
+                <input type="text" id="txtTab2Eyebrow" />
+              </label>
+              <label class="field">
+                <span>Tab 2 Title</span>
+                <input type="text" id="txtTab2Title" />
+              </label>
+              <label class="field">
+                <span>Hero Eyebrow</span>
                 <input type="text" id="resEyebrow" />
               </label>
               <label class="field">
-                <span>Villa Card Title</span>
-                <input type="text" id="resVillaTitle" />
+                <span>Hero Button Text</span>
+                <input type="text" id="txtHeroCta" />
               </label>
             </div>
+            <label class="field">
+              <span>Hero Main Title</span>
+              <input type="text" id="txtHeroTitle" />
+            </label>
             <label class="field">
               <span>Hero Subtitle</span>
               <textarea id="resSubtitle" rows="2"></textarea>
             </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Residency Section Eyebrow</span>
+                <input type="text" id="txtResSecEyebrow" />
+              </label>
+              <label class="field">
+                <span>Residency Section Heading</span>
+                <input type="text" id="txtResSecTitle" />
+              </label>
+            </div>
             <label class="field">
-              <span>Villa Specs (one per line)</span>
-              <textarea id="resVillaSpecs" rows="4"></textarea>
+              <span>Residency Section Subtitle</span>
+              <input type="text" id="txtResSecSubtitle" />
             </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Facilities Strip Heading</span>
+                <input type="text" id="txtFacilitiesTitle" />
+              </label>
+              <label class="field">
+                <span>Footer Tagline</span>
+                <input type="text" id="txtFooterTagline" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Footer Description</span>
+              <textarea id="txtFooterDesc" rows="2"></textarea>
+            </label>
+            <input type="hidden" id="resVillaTitle" />
+            <textarea id="resVillaSpecs" hidden></textarea>
           </div>
         </section>
 
@@ -279,14 +326,10 @@
                 <input type="text" id="contactEmail" />
               </label>
               <label class="field">
-                <span>Address Line 1</span>
+                <span>Address</span>
                 <input type="text" id="contactAddr1" />
               </label>
             </div>
-            <label class="field">
-              <span>Address Line 2</span>
-              <input type="text" id="contactAddr2" />
-            </label>
             <div class="grid-2">
               <label class="field">
                 <span>Google Map Location / Address / Coordinates</span>
@@ -360,7 +403,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261208w"></script>
-  <script src="admin.js?v=20261208w"></script>
+  <script src="store.js?v=20261208x"></script>
+  <script src="admin.js?v=20261208x"></script>
 </body>
 </html>

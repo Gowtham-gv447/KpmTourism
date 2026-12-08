@@ -186,6 +186,20 @@ const DEFAULT_SITE_DATA = {
     { name: "Kumarakottam Murugan Temple", defaultSelected: false },
     { name: "Kanchipuram Silk Saree Shopping", defaultSelected: false },
   ],
+  siteTexts: {
+    tab1Eyebrow: "01 / VILLA & PRIVATE ROOMS",
+    tab1Title: "Srineevasa Residency",
+    tab2Eyebrow: "02 / TEMPLE PACKAGES & CUSTOM TRIPS",
+    tab2Title: "Kanchi Tours & Travels",
+    heroTitle: "Your Peaceful Stay in the Heart of Kanchipuram",
+    heroCtaText: "Explore Rooms & Villa",
+    resSecEyebrow: "SRINEEVASA RESIDENCY",
+    resSecTitle: "Book your peaceful stay.",
+    resSecSubtitle: "All 3 rooms offer identical comfort, complimentary care, and transparent pricing.",
+    facilitiesTitle: "Every detail, taken care of.",
+    footerTagline: "A welcoming stay. A meaningful journey.",
+    footerDesc: "Discover the spiritual heart of Kanchipuram with Srineevasa Residency & Kanchi Tours. Comfortable stays and thoughtful local care.",
+  },
   contact: {
     phone: "+91 98400 12345",
     whatsapp: "+91 98400 12345",
@@ -213,7 +227,21 @@ function getSiteData() {
         ...structuredClone(DEFAULT_SITE_DATA.darshan),
         ...(parsed.darshan || {}),
       },
-      contact: {
+      siteTexts: {
+    tab1Eyebrow: "01 / VILLA & PRIVATE ROOMS",
+    tab1Title: "Srineevasa Residency",
+    tab2Eyebrow: "02 / TEMPLE PACKAGES & CUSTOM TRIPS",
+    tab2Title: "Kanchi Tours & Travels",
+    heroTitle: "Your Peaceful Stay in the Heart of Kanchipuram",
+    heroCtaText: "Explore Rooms & Villa",
+    resSecEyebrow: "SRINEEVASA RESIDENCY",
+    resSecTitle: "Book your peaceful stay.",
+    resSecSubtitle: "All 3 rooms offer identical comfort, complimentary care, and transparent pricing.",
+    facilitiesTitle: "Every detail, taken care of.",
+    footerTagline: "A welcoming stay. A meaningful journey.",
+    footerDesc: "Discover the spiritual heart of Kanchipuram with Srineevasa Residency & Kanchi Tours. Comfortable stays and thoughtful local care.",
+  },
+  contact: {
         ...structuredClone(DEFAULT_SITE_DATA.contact),
         ...(parsed.contact || {}),
       },
@@ -234,10 +262,18 @@ function resetSiteData() {
 
 async function fetchSiteDataFromApi() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/site-data`, { cache: "no-store" });
+    const res = await fetch(`${API_BASE_URL}/api/site-data?_=${Date.now()}`, {
+      cache: "no-store",
+      headers: {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        Pragma: "no-cache",
+      },
+    });
     if (!res.ok) throw new Error("API unavailable");
     const remote = await res.json();
-    saveSiteData(remote);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
     return remote;
   } catch {
     return getSiteData();

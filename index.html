@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261208v" />
+  <link rel="stylesheet" href="styles.css?v=20261208x" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -61,8 +61,8 @@
           aria-controls="panel-residency"
           data-category="residency"
         >
-          <span class="category-tab-eyebrow">01 / STAY &amp; HOSPITALITY</span>
-          <span class="category-tab-title">Srineevasa Residency</span>
+          <span class="category-tab-eyebrow" id="tab1Eyebrow">01 / STAY &amp; HOSPITALITY</span>
+          <span class="category-tab-title" id="tab1Title">Srineevasa Residency</span>
         </button>
         <button
           type="button"
@@ -73,8 +73,8 @@
           aria-controls="panel-tours"
           data-category="tours"
         >
-          <span class="category-tab-eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
-          <span class="category-tab-title">Kanchi Tours &amp; Travels</span>
+          <span class="category-tab-eyebrow" id="tab2Eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
+          <span class="category-tab-title" id="tab2Title">Kanchi Tours &amp; Travels</span>
         </button>
       </div>
     </div>
@@ -130,10 +130,10 @@
           <section id="residency-rooms" class="residency-section">
             <div class="packages-header">
               <div class="packages-heading-group">
-                <p class="eyebrow">SRINEEVASA RESIDENCY</p>
-                <h2 class="packages-title">Book your peaceful stay.</h2>
+                <p class="eyebrow" id="resSecEyebrow">SRINEEVASA RESIDENCY</p>
+                <h2 class="packages-title" id="resSecTitle">Book your peaceful stay.</h2>
               </div>
-              <p class="packages-subtitle">All 3 rooms offer identical comfort, complimentary care, and transparent pricing.</p>
+              <p class="packages-subtitle" id="resSecSubtitle">All 3 rooms offer identical comfort, complimentary care, and transparent pricing.</p>
             </div>
 
             <div class="split-box-frame">
@@ -253,7 +253,7 @@
 
       <!-- Facilities (shared across both categories, Admin-controlled) -->
       <section class="facilities-section" aria-label="Included Facilities">
-        <h2 class="facilities-title">Every detail, taken care of.</h2>
+        <h2 class="facilities-title" id="facilitiesTitle">Every detail, taken care of.</h2>
         <div class="facilities-grid" id="facilitiesGrid">
           <!-- Rendered dynamically from store.js -->
         </div>
@@ -267,8 +267,8 @@
           <div class="footer-logo-wrap">
             <img src="assets/a34bb.png" alt="Srineevasa Residency Logo" class="footer-logo" />
           </div>
-          <p class="footer-tagline">A welcoming stay. A meaningful journey.</p>
-          <div class="footer-about">
+          <p class="footer-tagline" id="footerTagline">A welcoming stay. A meaningful journey.</p>
+          <div class="footer-about" id="footerAbout">
             <p>Discover the spiritual heart of Kanchipuram</p>
             <p>with Srineevasa Residency &amp; Kanchi Tours.</p>
             <p>Comfortable stays and thoughtful local care.</p>
@@ -353,7 +353,7 @@
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261208v"></script>
-  <script src="script.js?v=20261208v"></script>
+  <script src="store.js?v=20261208x"></script>
+  <script src="script.js?v=20261208x"></script>
 </body>
 </html>

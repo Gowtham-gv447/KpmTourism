@@ -106,6 +106,21 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("resSubtitle").value = siteData.residency.subtitle;
     document.getElementById("resVillaSpecs").value = siteData.residency.villaSpecs.join("\n");
 
+    const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+    siteData.siteTexts = st;
+    document.getElementById("txtTab1Eyebrow").value = st.tab1Eyebrow || "";
+    document.getElementById("txtTab1Title").value = st.tab1Title || "";
+    document.getElementById("txtTab2Eyebrow").value = st.tab2Eyebrow || "";
+    document.getElementById("txtTab2Title").value = st.tab2Title || "";
+    document.getElementById("txtHeroTitle").value = st.heroTitle || "";
+    document.getElementById("txtHeroCta").value = st.heroCtaText || "";
+    document.getElementById("txtResSecEyebrow").value = st.resSecEyebrow || "";
+    document.getElementById("txtResSecTitle").value = st.resSecTitle || "";
+    document.getElementById("txtResSecSubtitle").value = st.resSecSubtitle || "";
+    document.getElementById("txtFacilitiesTitle").value = st.facilitiesTitle || "";
+    document.getElementById("txtFooterTagline").value = st.footerTagline || "";
+    document.getElementById("txtFooterDesc").value = st.footerDesc || "";
+
     // Ensure master lists & room availability defaults exist
     const defRes = DEFAULT_SITE_DATA.residency;
     if (!Array.isArray(siteData.residency.roomMedia) || !siteData.residency.roomMedia.length) {
@@ -138,8 +153,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("contactPhone").value = siteData.contact.phone;
     document.getElementById("contactWhatsapp").value = siteData.contact.whatsapp;
     document.getElementById("contactEmail").value = siteData.contact.email;
-    document.getElementById("contactAddr1").value = siteData.contact.addressLine1;
-    document.getElementById("contactAddr2").value = siteData.contact.addressLine2;
+    const combinedAddr = [siteData.contact.addressLine1, siteData.contact.addressLine2].filter(Boolean).join(", ");
+    document.getElementById("contactAddr1").value = combinedAddr;
     document.getElementById("contactMapLocation").value = siteData.contact.mapLocation || "";
     document.getElementById("contactMapLink").value = siteData.contact.mapLink || "";
   }
@@ -202,7 +217,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
       tabsEl.querySelectorAll("[data-admin-media-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          collectRoomMedia();
+          siteData.siteTexts = {
+      ...(DEFAULT_SITE_DATA.siteTexts || {}),
+      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
+      tab1Title: document.getElementById("txtTab1Title").value.trim(),
+      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
+      tab2Title: document.getElementById("txtTab2Title").value.trim(),
+      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
+      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
+      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
+      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
+      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
+      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
+      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
+    };
+
+    collectRoomMedia();
           selectedAdminMediaRoomIdx = Number(btn.dataset.adminMediaTab);
           renderRoomMediaEditor();
         });
@@ -255,7 +286,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-media]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectRoomMedia();
+        siteData.siteTexts = {
+      ...(DEFAULT_SITE_DATA.siteTexts || {}),
+      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
+      tab1Title: document.getElementById("txtTab1Title").value.trim(),
+      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
+      tab2Title: document.getElementById("txtTab2Title").value.trim(),
+      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
+      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
+      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
+      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
+      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
+      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
+      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
+    };
+
+    collectRoomMedia();
         const r = getActiveAdminMediaRoom();
         siteData.residency.roomMediaByRoom[r.id].splice(Number(btn.dataset.delMedia), 1);
         renderRoomMediaEditor();
@@ -288,9 +335,9 @@ document.addEventListener("DOMContentLoaded", () => {
               caption: box.querySelector("[data-m-caption]").value.trim() || fileName,
             };
             renderRoomMediaEditor();
-            await persistAllToServer("Uploaded & saved to Oracle DB!");
+            await persistAllToServer("Successfully saved!");
           } catch {
-            alert("Media upload requires the Java + Oracle backend to be running.");
+            alert("Upload failed. Please check server connection.");
           }
         };
 
@@ -732,11 +779,11 @@ document.addEventListener("DOMContentLoaded", () => {
           const data = await res.json();
           const box = input.closest(".item-box");
           box.querySelector('[data-p-field="image"]').value = `${API_BASE_URL}${data.url}`;
-          toast.textContent = "Image uploaded to Oracle DB!";
+          toast.textContent = "Successfully saved!";
           toast.hidden = false;
           setTimeout(() => { toast.hidden = true; }, 2500);
         } catch {
-          alert("Image upload requires the Java + Oracle backend to be running.");
+          alert("Upload failed. Please check server connection.");
         }
       });
     });
@@ -772,6 +819,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("addMediaBtn")?.addEventListener("click", () => {
+    siteData.siteTexts = {
+      ...(DEFAULT_SITE_DATA.siteTexts || {}),
+      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
+      tab1Title: document.getElementById("txtTab1Title").value.trim(),
+      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
+      tab2Title: document.getElementById("txtTab2Title").value.trim(),
+      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
+      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
+      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
+      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
+      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
+      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
+      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
+    };
+
     collectRoomMedia();
     const r = getActiveAdminMediaRoom();
     siteData.residency.roomMediaByRoom[r.id].push({
@@ -980,6 +1043,22 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    siteData.siteTexts = {
+      ...(DEFAULT_SITE_DATA.siteTexts || {}),
+      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
+      tab1Title: document.getElementById("txtTab1Title").value.trim(),
+      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
+      tab2Title: document.getElementById("txtTab2Title").value.trim(),
+      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
+      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
+      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
+      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
+      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
+      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
+      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
+    };
+
     collectRoomMedia();
     collectRooms();
     collectBenefitsMaster();
@@ -1001,14 +1080,13 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.whatsapp = document.getElementById("contactWhatsapp").value.trim();
     siteData.contact.email = document.getElementById("contactEmail").value.trim();
     siteData.contact.addressLine1 = document.getElementById("contactAddr1").value.trim();
-    siteData.contact.addressLine2 = document.getElementById("contactAddr2").value.trim();
+    siteData.contact.addressLine2 = "";
     siteData.contact.mapLocation = document.getElementById("contactMapLocation").value.trim();
     siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
   }
 
-  async function persistAllToServer(successMsg = "Saved to Oracle Cloud DB!") {
+  async function persistAllToServer(successMsg = "Successfully saved!") {
     collectAll();
-    saveSiteData(siteData);
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/site-data`, {
         method: "PUT",
@@ -1018,11 +1096,15 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         body: JSON.stringify(siteData),
       });
+      if (res.ok) {
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      }
       toast.textContent = res.ok
         ? successMsg
-        : "Saved locally (Oracle backend unreachable).";
+        : "Save failed on server. Please try again.";
     } catch {
-      toast.textContent = "Saved locally (Oracle backend unreachable).";
+      saveSiteData(siteData);
+      toast.textContent = "Saved locally (server unreachable).";
     }
     toast.hidden = false;
     setTimeout(() => {
@@ -1090,7 +1172,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       });
     } catch {
-      container.innerHTML = `<p class="helper-text">Connect to the Java + Oracle Cloud backend to view live customer bookings.</p>`;
+      container.innerHTML = `<p class="helper-text">Unable to load customer bookings right now.</p>`;
     }
   }
 

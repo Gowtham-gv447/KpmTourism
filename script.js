@@ -739,8 +739,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         tourAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
-          const isMatch = Number(el.dataset.tourIdx) === expandedTourIndex;
+          const itemIdx = Number(el.dataset.tourIdx);
+          const isMatch = itemIdx === expandedTourIndex;
           el.classList.toggle("expanded", isMatch);
+          el.classList.toggle("selected", itemIdx === selectedTourIndex);
           el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isMatch));
         });
 

@@ -66,18 +66,6 @@ const DEFAULT_SITE_DATA = {
         complimentary: ["Welcome Drinks", "Complimentary Snacks"],
         photos: ["assets/34efc.png", "assets/ac226.png", "assets/acea1.png"],
       },
-      {
-        id: "full-villa",
-        name: "Full Villa",
-        capacity: "6–8 Guests",
-        acPrice: "₹ 4,500",
-        nonAcPrice: "₹ 3,600",
-        availability: "Available",
-        description: "1 Hall, 1 Kitchen, 1 Bedroom with Attached Bathroom & 1 Bathroom.",
-        benefits: ["1 Spacious Hall", "1 Fully Equipped Kitchen", "1 Bedroom + Attached Bath & 1 Bath"],
-        complimentary: ["Welcome Drinks", "Complimentary Snacks"],
-        photos: ["assets/acea1.png", "assets/34efc.png", "assets/ac226.png"],
-      },
     ],
     roomAddons: [
       { id: "addon-food", label: "Homestyle Food / Breakfast", price: 350 },

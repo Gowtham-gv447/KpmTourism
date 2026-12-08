@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261208n" />
+  <link rel="stylesheet" href="admin.css?v=20261208r" />
 </head>
 <body>
   <!-- Login View -->
@@ -19,7 +19,7 @@
       <img src="assets/a34bb.png" alt="Srineevasa Residency Logo" class="login-logo" />
       <p class="eyebrow">ADMIN CONTROL PANEL</p>
       <h1 class="login-title">Sign In</h1>
-      <p class="login-subtitle">Enter your Admin User ID and Password to manage rooms, packages, temples, and facilities.</p>
+      <p class="login-subtitle">Enter your Admin User ID and Password to manage rooms, packages, temples, map location, and bookings.</p>
       <form id="loginForm" class="login-form">
         <label class="field">
           <span>User ID</span>
@@ -36,7 +36,7 @@
     </div>
   </div>
 
-  <!-- Dashboard View -->
+  <!-- Dashboard View (Split Left Section List + Right Scrollable Content Pane) -->
   <div id="dashboardView" class="admin-shell" hidden>
     <header class="admin-header">
       <div class="admin-brand">
@@ -53,203 +53,288 @@
       </div>
     </header>
 
-    <div id="toast" class="toast" hidden>Changes saved! Refresh the main website to view updates.</div>
+    <div id="toast" class="toast" hidden>Changes saved!</div>
 
-    <div class="admin-tabs" role="tablist">
-      <button type="button" class="admin-tab active" data-admin-tab="residency">Residency &amp; Rooms</button>
-      <button type="button" class="admin-tab" data-admin-tab="packages">Tour Packages</button>
-      <button type="button" class="admin-tab" data-admin-tab="temples">Custom Temples</button>
-      <button type="button" class="admin-tab" data-admin-tab="darshan">Darshan &amp; Contact</button>
-      <button type="button" class="admin-tab" data-admin-tab="bookings">Customer Bookings</button>
+    <div class="admin-workspace">
+      <!-- LEFT: Expandable Dropdown Groups & Section List -->
+      <aside class="admin-sidebar" aria-label="Admin Sections">
+        <div class="nav-group open">
+          <button type="button" class="nav-group-toggle" aria-expanded="true">
+            <span>Residency &amp; Rooms</span>
+            <span class="nav-group-chevron">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Inventory &amp; Offline</button>
+            <button type="button" class="sidebar-item" data-section="sec-media">Room Photos &amp; Videos</button>
+            <button type="button" class="sidebar-item" data-section="sec-intro">Residency Intro &amp; Details</button>
+            <button type="button" class="sidebar-item" data-section="sec-rooms">Room Options (AC / Non-AC)</button>
+            <button type="button" class="sidebar-item" data-section="sec-benefits">Room Benefits</button>
+            <button type="button" class="sidebar-item" data-section="sec-comp">Complimentary Items</button>
+            <button type="button" class="sidebar-item" data-section="sec-addons">Add-ons (Fixed / Order)</button>
+            <button type="button" class="sidebar-item" data-section="sec-facilities">Facilities Strip</button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>Kanchi Tours &amp; Travels</span>
+            <span class="nav-group-chevron">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="sidebar-item" data-section="sec-packages">Tour Packages</button>
+            <button type="button" class="sidebar-item" data-section="sec-temples">Custom Tour Temples</button>
+            <button type="button" class="sidebar-item" data-section="sec-darshan">Special Darshan</button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>Contact, Map &amp; Data</span>
+            <span class="nav-group-chevron">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="sidebar-item" data-section="sec-contact">Contact &amp; Google Map</button>
+            <button type="button" class="sidebar-item" data-section="sec-backup">Data Backup &amp; Reset</button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button type="button" class="nav-group-toggle" aria-expanded="false">
+            <span>Bookings</span>
+            <span class="nav-group-chevron">▾</span>
+          </button>
+          <div class="nav-group-items">
+            <button type="button" class="sidebar-item" data-section="sec-bookings">Customer Bookings</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: Active Section Content (scrolls internally only) -->
+      <main class="admin-main-pane">
+        <!-- 1. Inventory -->
+        <section id="sec-inventory" class="admin-section-pane">
+          <div class="panel-card">
+            <h2>Room Inventory &amp; Offline Bookings</h2>
+            <p class="helper-text" id="inventorySummary">Total: 3 | Online Booked: 0 | Offline Booked: 0 | Live Available: 3</p>
+            <div class="grid-2">
+              <label class="field">
+                <span>Total Rooms</span>
+                <input type="number" id="resTotalRooms" min="1" max="50" value="3" />
+              </label>
+              <label class="field">
+                <span>Offline Booked Rooms (Walk-in / Phone)</span>
+                <input type="number" id="resOfflineBooked" min="0" max="50" value="0" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Photos & Videos -->
+        <section id="sec-media" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Room Photos &amp; Videos (Right Gallery)</h2>
+              <button type="button" id="addMediaBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
+            </div>
+            <p class="helper-text">Upload room images (with smart 1264×848 cropper) or videos. These display automatically on the website.</p>
+            <div id="roomMediaEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 3. Intro -->
+        <section id="sec-intro" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <h2>Residency Intro &amp; Details</h2>
+            <div class="grid-2">
+              <label class="field">
+                <span>Residency Eyebrow</span>
+                <input type="text" id="resEyebrow" />
+              </label>
+              <label class="field">
+                <span>Villa Card Title</span>
+                <input type="text" id="resVillaTitle" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Hero Subtitle</span>
+              <textarea id="resSubtitle" rows="2"></textarea>
+            </label>
+            <label class="field">
+              <span>Villa Specs (one per line)</span>
+              <textarea id="resVillaSpecs" rows="4"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- 4. Room Options -->
+        <section id="sec-rooms" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Room Options (AC / Non-AC Availability &amp; Prices)</h2>
+              <button type="button" id="addRoomBtn" class="btn btn-maroon btn-sm">+ Add Room</button>
+            </div>
+            <div id="roomsEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 5. Room Benefits -->
+        <section id="sec-benefits" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Room Benefits (Master List &amp; Room Assignment)</h2>
+              <button type="button" id="addBenefitBtn" class="btn btn-maroon btn-sm">+ Add Benefit</button>
+            </div>
+            <p class="helper-text">Add room benefits (no price needed) and tick which rooms they apply to.</p>
+            <div id="benefitsMasterEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. Complimentary -->
+        <section id="sec-comp" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Complimentary Items (Master List &amp; Room Assignment)</h2>
+              <button type="button" id="addCompBtn" class="btn btn-maroon btn-sm">+ Add Complimentary</button>
+            </div>
+            <p class="helper-text">Add complimentary items (no price needed) and tick which rooms include them.</p>
+            <div id="compEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 7. Add-ons -->
+        <section id="sec-addons" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Add-ons (Fixed Price or As Per Order &amp; Room Assignment)</h2>
+              <button type="button" id="addAddonBtn" class="btn btn-maroon btn-sm">+ Add Add-on</button>
+            </div>
+            <p class="helper-text">Choose Fixed Price or As per order (e.g., Food/Breakfast), and tick which rooms show this add-on.</p>
+            <div id="addonsMasterEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 8. Facilities -->
+        <section id="sec-facilities" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Facilities Strip</h2>
+              <button type="button" id="addFacilityBtn" class="btn btn-maroon btn-sm">+ Add Facility</button>
+            </div>
+            <div id="facilitiesEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 9. Packages -->
+        <section id="sec-packages" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Default Tour Packages</h2>
+              <button type="button" id="addPackageBtn" class="btn btn-maroon btn-sm">+ Add Package</button>
+            </div>
+            <div id="packagesEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 10. Custom Temples -->
+        <section id="sec-temples" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Custom Package Temple List</h2>
+              <button type="button" id="addTempleBtn" class="btn btn-maroon btn-sm">+ Add Temple</button>
+            </div>
+            <p class="helper-text">Temples listed here appear in the Custom Package builder on the website.</p>
+            <div id="templesEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- 11. Darshan -->
+        <section id="sec-darshan" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <h2>Special Darshan</h2>
+            <div class="grid-2">
+              <label class="field">
+                <span>Temple Name</span>
+                <input type="text" id="darshanTemple" />
+              </label>
+              <label class="field">
+                <span>Darshan Price</span>
+                <input type="text" id="darshanPrice" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Description</span>
+              <textarea id="darshanDesc" rows="3"></textarea>
+            </label>
+            <label class="field">
+              <span>Inclusions (one per line)</span>
+              <textarea id="darshanInclusions" rows="2"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- 12. Contact & Google Map -->
+        <section id="sec-contact" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <h2>Contact Details &amp; Google Map Location (Footer)</h2>
+            <div class="grid-2">
+              <label class="field">
+                <span>Phone</span>
+                <input type="text" id="contactPhone" />
+              </label>
+              <label class="field">
+                <span>WhatsApp</span>
+                <input type="text" id="contactWhatsapp" />
+              </label>
+              <label class="field">
+                <span>Email</span>
+                <input type="text" id="contactEmail" />
+              </label>
+              <label class="field">
+                <span>Address Line 1</span>
+                <input type="text" id="contactAddr1" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Address Line 2</span>
+              <input type="text" id="contactAddr2" />
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Google Map Location / Address / Coordinates</span>
+                <input type="text" id="contactMapLocation" placeholder="e.g. Srineevasa Residency, Kanchipuram or 12.8342, 79.7036" />
+              </label>
+              <label class="field">
+                <span>Google Maps Direct Link (Optional)</span>
+                <input type="text" id="contactMapLink" placeholder="https://maps.google.com/..." />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- 13. Backup -->
+        <section id="sec-backup" class="admin-section-pane" hidden>
+          <div class="panel-card danger-zone">
+            <h2>Data Backup &amp; Reset</h2>
+            <div class="backup-actions">
+              <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
+              <button type="button" id="resetDataBtn" class="btn btn-danger">Reset to Default Data</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14. Bookings -->
+        <section id="sec-bookings" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Customer Booking Requests (Oracle DB)</h2>
+              <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">Refresh</button>
+            </div>
+            <p class="helper-text">Form submissions from the website appear here.</p>
+            <div id="bookingsEditor" class="stack-list"></div>
+          </div>
+        </section>
+      </main>
     </div>
-
-    <main class="admin-content">
-      <!-- Tab 1: Residency & Rooms -->
-      <section id="admin-tab-residency" class="admin-panel active">
-        <div class="panel-card">
-          <h2>Room Inventory &amp; Offline Bookings</h2>
-          <p class="helper-text" id="inventorySummary">Total: 3 | Online Booked: 0 | Offline Booked: 0 | Live Available: 3</p>
-          <div class="grid-2">
-            <label class="field">
-              <span>Total Rooms</span>
-              <input type="number" id="resTotalRooms" min="1" max="50" value="3" />
-            </label>
-            <label class="field">
-              <span>Offline Booked Rooms (Walk-in / Phone)</span>
-              <input type="number" id="resOfflineBooked" min="0" max="50" value="0" />
-            </label>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Room Photos &amp; Videos (Right Gallery)</h2>
-            <button type="button" id="addMediaBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
-          </div>
-          <p class="helper-text">Upload room images or videos (or paste URLs). These display on the right side of the Residency tab.</p>
-          <div id="roomMediaEditor" class="stack-list"></div>
-        </div>
-
-        <div class="panel-card">
-          <h2>Residency Intro &amp; Details</h2>
-          <div class="grid-2">
-            <label class="field">
-              <span>Residency Eyebrow</span>
-              <input type="text" id="resEyebrow" />
-            </label>
-            <label class="field">
-              <span>Villa Card Title</span>
-              <input type="text" id="resVillaTitle" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Hero Subtitle</span>
-            <textarea id="resSubtitle" rows="2"></textarea>
-          </label>
-          <label class="field">
-            <span>Villa Specs (one per line, e.g., 1 Spacious Hall, 1 Kitchen...)</span>
-            <textarea id="resVillaSpecs" rows="4"></textarea>
-          </label>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Room Options (AC / Non-AC Availability &amp; Prices)</h2>
-            <button type="button" id="addRoomBtn" class="btn btn-maroon btn-sm">+ Add Room</button>
-          </div>
-          <div id="roomsEditor" class="stack-list"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Room Benefits (Master List &amp; Room Assignment)</h2>
-            <button type="button" id="addBenefitBtn" class="btn btn-maroon btn-sm">+ Add Benefit</button>
-          </div>
-          <p class="helper-text">Add room benefits (no price needed) and tick which rooms they apply to.</p>
-          <div id="benefitsMasterEditor" class="stack-list"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Complimentary Items (Master List &amp; Room Assignment)</h2>
-            <button type="button" id="addCompBtn" class="btn btn-maroon btn-sm">+ Add Complimentary</button>
-          </div>
-          <p class="helper-text">Add complimentary items (no price needed) and tick which rooms include them.</p>
-          <div id="compEditor" class="stack-list"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Add-ons (Fixed Price or As Per Order &amp; Room Assignment)</h2>
-            <button type="button" id="addAddonBtn" class="btn btn-maroon btn-sm">+ Add Add-on</button>
-          </div>
-          <p class="helper-text">Choose Fixed Price or As per order (e.g., Food/Breakfast), and tick which rooms show this add-on.</p>
-          <div id="addonsMasterEditor" class="stack-list"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Facilities Strip</h2>
-            <button type="button" id="addFacilityBtn" class="btn btn-maroon btn-sm">+ Add Facility</button>
-          </div>
-          <div id="facilitiesEditor" class="stack-list"></div>
-        </div>
-      </section>
-
-      <!-- Tab 2: Tour Packages -->
-      <section id="admin-tab-packages" class="admin-panel" hidden>
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Default Tour Packages (Package 1, 2, 3...)</h2>
-            <button type="button" id="addPackageBtn" class="btn btn-maroon btn-sm">+ Add Package</button>
-          </div>
-          <div id="packagesEditor" class="stack-list"></div>
-        </div>
-      </section>
-
-      <!-- Tab 3: Custom Temples -->
-      <section id="admin-tab-temples" class="admin-panel" hidden>
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Custom Package Temple List</h2>
-            <button type="button" id="addTempleBtn" class="btn btn-maroon btn-sm">+ Add Temple</button>
-          </div>
-          <p class="helper-text">All temples listed here appear as selectable checkboxes under Custom Packages on the website.</p>
-          <div id="templesEditor" class="stack-list"></div>
-        </div>
-      </section>
-
-      <!-- Tab 4: Darshan & Contact -->
-      <section id="admin-tab-darshan" class="admin-panel" hidden>
-        <div class="panel-card">
-          <h2>Special Darshan</h2>
-          <div class="grid-2">
-            <label class="field">
-              <span>Temple Name</span>
-              <input type="text" id="darshanTemple" />
-            </label>
-            <label class="field">
-              <span>Darshan Price</span>
-              <input type="text" id="darshanPrice" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Description</span>
-            <textarea id="darshanDesc" rows="3"></textarea>
-          </label>
-          <label class="field">
-            <span>Inclusions (one per line)</span>
-            <textarea id="darshanInclusions" rows="2"></textarea>
-          </label>
-        </div>
-
-        <div class="panel-card">
-          <h2>Contact Details (Footer)</h2>
-          <div class="grid-2">
-            <label class="field">
-              <span>Phone</span>
-              <input type="text" id="contactPhone" />
-            </label>
-            <label class="field">
-              <span>WhatsApp</span>
-              <input type="text" id="contactWhatsapp" />
-            </label>
-            <label class="field">
-              <span>Email</span>
-              <input type="text" id="contactEmail" />
-            </label>
-            <label class="field">
-              <span>Address Line 1</span>
-              <input type="text" id="contactAddr1" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Address Line 2</span>
-            <input type="text" id="contactAddr2" />
-          </label>
-        </div>
-
-        <div class="panel-card danger-zone">
-          <h2>Data Backup &amp; Reset</h2>
-          <div class="backup-actions">
-            <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
-            <button type="button" id="resetDataBtn" class="btn btn-danger">Reset to Default Data</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tab 5: Customer Bookings -->
-      <section id="admin-tab-bookings" class="admin-panel" hidden>
-        <div class="panel-card">
-          <div class="panel-head">
-            <h2>Customer Booking Requests (Oracle DB)</h2>
-            <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">Refresh</button>
-          </div>
-          <p class="helper-text">Form submissions from the website appear here when connected to the Java + Oracle Cloud backend.</p>
-          <div id="bookingsEditor" class="stack-list"></div>
-        </div>
-      </section>
-    </main>
   </div>
 
   <!-- Smart Image Cropper Modal -->
@@ -262,7 +347,7 @@
         </div>
         <span id="cropStatusBadge" class="crop-status red">Adjust crop to match website size</span>
       </div>
-      <p class="helper-text">Drag the box or adjust Width/Height below. Border &amp; bottom line turn <strong>Green</strong> when the crop matches the website gallery size.</p>
+      <p class="helper-text">Drag the box or adjust Width/Height below. Border &amp; bottom line turn <strong>Green</strong> when the crop matches the website gallery size (1264×848).</p>
       <div class="crop-stage">
         <canvas id="cropCanvas"></canvas>
       </div>
@@ -286,7 +371,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261208p"></script>
-  <script src="admin.js?v=20261208p"></script>
+  <script src="store.js?v=20261208r"></script>
+  <script src="admin.js?v=20261208r"></script>
 </body>
 </html>

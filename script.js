@@ -935,7 +935,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       .join("");
   }
 
-  // Render Footer Contact
+  // Render Footer Contact & Interactive Google Map
   function renderFooterContact() {
     const c = siteData.contact;
     footerContactEl.innerHTML = `
@@ -948,6 +948,35 @@ document.addEventListener("DOMContentLoaded", async () => {
         <p>${escapeHtml(c.addressLine2)}</p>
       </div>
     `;
+
+    const mapWrap = document.getElementById("footerMapWrap");
+    if (mapWrap) {
+      const query = (c.mapLocation || `${c.addressLine1 || ""}, ${c.addressLine2 || "Kanchipuram"}`).trim();
+      const encoded = encodeURIComponent(query);
+      const embedSrc =
+        c.mapLink && c.mapLink.includes("/maps/embed")
+          ? c.mapLink
+          : `https://maps.google.com/maps?q=${encoded}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      const directHref =
+        c.mapLink && !c.mapLink.includes("/maps/embed")
+          ? c.mapLink
+          : `https://www.google.com/maps/search/?api=1&query=${encoded}`;
+
+      mapWrap.innerHTML = `
+        <div class="footer-map-head">
+          <h3 class="footer-col-title">Find us on Google Maps</h3>
+          <a href="${escapeHtml(directHref)}" target="_blank" rel="noopener noreferrer" class="footer-map-link">Open in Maps ↗</a>
+        </div>
+        <iframe
+          class="footer-map-frame"
+          src="${escapeHtml(embedSrc)}"
+          title="Srineevasa Residency Location Map"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+      `;
+    }
   }
 
   function bindDynamicBookButtons() {

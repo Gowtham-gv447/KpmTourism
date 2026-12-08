@@ -445,3 +445,129 @@ button {
   gap: 12px;
   flex-wrap: wrap;
 }
+
+
+/* Admin Split Workspace (Left Sidebar Dropdowns + Right Scrollable Content Pane) */
+.admin-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-workspace {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  background-color: var(--bg-page);
+}
+
+.admin-sidebar {
+  background-color: var(--bg-cream);
+  border-right: 1px solid var(--border-cream);
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nav-group {
+  background-color: var(--bg-white);
+  border: 1px solid var(--border-cream);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.nav-group-toggle {
+  width: 100%;
+  padding: 12px 14px;
+  background-color: var(--bg-white);
+  color: var(--bg-maroon);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.nav-group.open .nav-group-toggle {
+  background-color: var(--bg-maroon);
+  color: #fffcf5;
+}
+
+.nav-group-chevron {
+  transition: transform 0.2s ease;
+}
+
+.nav-group.open .nav-group-chevron {
+  transform: rotate(180deg);
+}
+
+.nav-group-items {
+  display: none;
+  flex-direction: column;
+  padding: 6px;
+  gap: 4px;
+  background-color: var(--bg-page);
+}
+
+.nav-group.open .nav-group-items {
+  display: flex;
+}
+
+.sidebar-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bg-maroon);
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+
+.sidebar-item:hover {
+  background-color: var(--bg-cream);
+}
+
+.sidebar-item.active {
+  background-color: var(--gold);
+  color: var(--bg-maroon-dark);
+  font-weight: 600;
+}
+
+.admin-main-pane {
+  height: 100%;
+  overflow-y: auto;
+  padding: 24px 32px 48px;
+}
+
+.admin-section-pane[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .admin-shell {
+    height: auto;
+    overflow: visible;
+  }
+
+  .admin-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border-cream);
+  }
+
+  .admin-main-pane {
+    height: auto;
+    overflow: visible;
+    padding: 18px 16px 40px;
+  }
+}

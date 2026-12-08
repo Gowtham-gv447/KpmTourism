@@ -192,6 +192,8 @@ const DEFAULT_SITE_DATA = {
     email: "bookings@srineevasaresidency.com",
     addressLine1: "No. 24, Gandhi Road, Near Kamakshi Amman Temple",
     addressLine2: "Kanchipuram, Tamil Nadu 631502",
+    mapLocation: "Kamakshi Amman Temple, Kanchipuram, Tamil Nadu 631502",
+    mapLink: "",
   },
 };
 

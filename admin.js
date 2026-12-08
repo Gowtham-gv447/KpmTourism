@@ -63,14 +63,30 @@ document.addEventListener("DOMContentLoaded", () => {
     showLogin();
   });
 
-  // Admin navigation tabs
-  document.querySelectorAll(".admin-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.adminTab;
-      document.querySelectorAll(".admin-tab").forEach((t) => t.classList.toggle("active", t === tab));
-      document.querySelectorAll(".admin-panel").forEach((p) => {
-        p.hidden = p.id !== `admin-tab-${target}`;
+  // Left Sidebar dropdown groups & section switching
+  document.querySelectorAll(".nav-group-toggle").forEach((toggleBtn) => {
+    toggleBtn.addEventListener("click", () => {
+      const group = toggleBtn.closest(".nav-group");
+      const willOpen = !group.classList.contains("open");
+      document.querySelectorAll(".nav-group").forEach((g) => {
+        g.classList.remove("open");
+        g.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", "false");
       });
+      if (willOpen) {
+        group.classList.add("open");
+        toggleBtn.setAttribute("aria-expanded", "true");
+      }
+    });
+  });
+
+  document.querySelectorAll(".sidebar-item").forEach((itemBtn) => {
+    itemBtn.addEventListener("click", () => {
+      const targetId = itemBtn.dataset.section;
+      document.querySelectorAll(".sidebar-item").forEach((b) => b.classList.toggle("active", b === itemBtn));
+      document.querySelectorAll(".admin-section-pane").forEach((sec) => {
+        sec.hidden = sec.id !== targetId;
+      });
+      document.querySelector(".admin-main-pane")?.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
 
@@ -125,6 +141,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("contactEmail").value = siteData.contact.email;
     document.getElementById("contactAddr1").value = siteData.contact.addressLine1;
     document.getElementById("contactAddr2").value = siteData.contact.addressLine2;
+    document.getElementById("contactMapLocation").value = siteData.contact.mapLocation || "";
+    document.getElementById("contactMapLink").value = siteData.contact.mapLink || "";
   }
 
   function renderRoomMediaEditor() {
@@ -941,6 +959,8 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.email = document.getElementById("contactEmail").value.trim();
     siteData.contact.addressLine1 = document.getElementById("contactAddr1").value.trim();
     siteData.contact.addressLine2 = document.getElementById("contactAddr2").value.trim();
+    siteData.contact.mapLocation = document.getElementById("contactMapLocation").value.trim();
+    siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
   }
 
   async function persistAllToServer(successMsg = "Saved to Oracle Cloud DB!") {

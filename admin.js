@@ -440,11 +440,11 @@ document.addEventListener("DOMContentLoaded", () => {
         (r, i) => `
       <div class="item-box" data-room-idx="${i}">
         <div class="item-box-head">
-          <span class="item-box-title">Room Option #${i + 1} (${escapeAttr(r.id)})</span>
+          <span class="item-box-title">Room ${i + 1}</span>
           <button type="button" class="btn btn-danger btn-sm" data-del-room="${i}">Remove</button>
         </div>
         <div class="grid-2">
-          <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(r.name)}" /></label>
+          <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${i + 1}`)}" /></label>
           <label class="field"><span>Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity)}" /></label>
           <label class="field"><span>Availability</span>
             <select data-r-field="availability">

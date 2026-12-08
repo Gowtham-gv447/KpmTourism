@@ -2205,6 +2205,38 @@ body.intro-running .logo-link .logo-img {
   gap: 16px;
 }
 
+.room-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-cream);
+}
+
+.room-tab-btn {
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-cream);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.room-tab-btn:hover {
+  border-color: var(--bg-maroon);
+  color: var(--bg-maroon);
+}
+
+.room-tab-btn.active {
+  background-color: var(--bg-maroon);
+  border-color: var(--bg-maroon);
+  color: #ffffff;
+}
+
 .residency-form-head {
   display: flex;
   align-items: center;

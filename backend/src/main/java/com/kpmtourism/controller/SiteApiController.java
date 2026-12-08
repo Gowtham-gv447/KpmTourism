@@ -83,10 +83,12 @@ public class SiteApiController {
         ensureMapEmbedQuery(contact);
 
         List<Map<String, Object>> rooms = new ArrayList<>();
+        int roomIdx = 1;
         for (RoomOption r : roomRepo.findAllByOrderBySortOrderAsc()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r.getCode() != null ? r.getCode() : "room-" + r.getId());
-            m.put("name", r.getName());
+            m.put("name", "Room " + roomIdx);
+            roomIdx++;
             m.put("capacity", r.getCapacity());
             m.put("acAvailable", !Boolean.FALSE.equals(r.getAcAvailable()));
             m.put("nonAcAvailable", !Boolean.FALSE.equals(r.getNonAcAvailable()));

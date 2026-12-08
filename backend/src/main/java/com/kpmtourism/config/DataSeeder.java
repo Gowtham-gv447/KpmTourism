@@ -74,9 +74,9 @@ public class DataSeeder implements CommandLineRunner {
 
         if (roomRepo.count() == 0) {
             roomRepo.saveAll(List.of(
-                    createRoom("room-1", "Room 1 — Classic Stay", "2 Guests", "₹ 1,800", "₹ 1,300", "Cozy private room ideal for couples or solo pilgrims.", 1),
-                    createRoom("room-2", "Room 2 — Family Suite", "4 Guests", "₹ 2,800", "₹ 2,100", "Spacious room with extra bedding for families visiting temples.", 2),
-                    createRoom("room-3", "Room 3 — Full Villa (3 Rooms)", "6–8 Guests", "₹ 4,500", "₹ 3,600", "1 Hall, 1 Kitchen, 1 Bedroom with Attached Bathroom & 1 Bathroom.", 3)
+                    createRoom("room-1", "Room 1", "2 Guests", "₹ 1,800", "₹ 1,300", "Cozy private room ideal for couples or solo pilgrims.", 1),
+                    createRoom("room-2", "Room 2", "4 Guests", "₹ 2,800", "₹ 2,100", "Spacious room with extra bedding for families visiting temples.", 2),
+                    createRoom("room-3", "Room 3", "6–8 Guests", "₹ 4,500", "₹ 3,600", "1 Hall, 1 Kitchen, 1 Bedroom with Attached Bathroom & 1 Bathroom.", 3)
             ));
         }
 

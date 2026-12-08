@@ -199,6 +199,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     : DEFAULT_SITE_DATA.residency.roomAddons;
 
   let activeCategory = "residency";
+  let selectedRoomIndex = 0;
   let selectedRoomCount = 1;
   let selectedAcMode = "ac";
   let currentMediaIndex = 0;
@@ -387,18 +388,50 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateRoomMedia();
   }
 
+  function getCleanRoomName(idx) {
+    return `Room ${idx + 1}`;
+  }
+
   function renderResidencyForm() {
     if (!residencyFormCardEl) return;
-    const totalRooms = Number(siteData.residency.totalRooms ?? 3);
+    const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length
+      ? siteData.residency.roomOptions
+      : DEFAULT_SITE_DATA.residency.roomOptions;
+    if (selectedRoomIndex >= rooms.length) selectedRoomIndex = 0;
+    if (selectedRoomIndex < 0) selectedRoomIndex = 0;
+
+    const totalRooms = Number(siteData.residency.totalRooms ?? rooms.length ?? 3);
     const availableRooms = Math.max(0, Number(siteData.residency.availableRooms ?? totalRooms));
-    const room = getActiveAvailableRoom();
+    const room = rooms[selectedRoomIndex] || rooms[0];
     if (!room) return;
+
+    const roomTitle = getCleanRoomName(selectedRoomIndex);
+    const roomTabsHtml = `
+      <div class="room-tabs-bar" role="tablist" aria-label="Select Room">
+        ${rooms
+          .map(
+            (r, idx) => `
+          <button
+            type="button"
+            class="room-tab-btn ${idx === selectedRoomIndex ? "active" : ""}"
+            role="tab"
+            aria-selected="${idx === selectedRoomIndex}"
+            data-room-tab="${idx}"
+          >
+            ${escapeHtml(getCleanRoomName(idx))}
+          </button>
+        `
+          )
+          .join("")}
+      </div>
+    `;
 
     ensureValidAcMode(room);
     if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
 
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
+    const isRoomUnavailable = availableRooms === 0 || room.availability === "Unavailable";
     const benefitsList = getRoomBenefits(room);
     const compList = getRoomComplimentary(room);
     const applicableAddons = getRoomAddonsFor(room);
@@ -406,15 +439,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     const basePriceStr = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
     const baseNum = parsePriceNumber(basePriceStr);
 
-    if (availableRooms === 0) {
+    if (isRoomUnavailable) {
       residencyFormCardEl.innerHTML = `
+        ${roomTabsHtml}
         <div class="residency-form-head">
-          <h3 class="residency-form-title">Srineevasa Residency Stay</h3>
+          <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
           <span class="availability-badge unavailable">Currently Not Available</span>
         </div>
         <div class="unavailable-notice">
-          <strong>All ${totalRooms} rooms are currently booked.</strong><br/>
-          Please check back shortly or contact our desk directly via Phone/WhatsApp for upcoming availability.
+          <strong>${availableRooms === 0 ? `All ${totalRooms} rooms are currently booked.` : `${escapeHtml(roomTitle)} is currently unavailable.`}</strong><br/>
+          Please check another room tab or contact our desk directly via Phone/WhatsApp for upcoming availability.
         </div>
         <div class="room-meta-grid">
           <div class="room-meta-box">
@@ -433,13 +467,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div class="room-booking-footer">
           <div>
             <p class="price-label">Availability</p>
-            <p class="package-price-value">0 / ${totalRooms} Available</p>
+            <p class="package-price-value">${availableRooms} / ${totalRooms} Available</p>
           </div>
           <button type="button" class="btn btn-maroon" disabled style="opacity:0.5; cursor:not-allowed;">
             <span>Currently Not Available</span>
           </button>
         </div>
       `;
+      residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedRoomIndex = Number(btn.dataset.roomTab);
+          renderResidencyForm();
+          updateRoomMedia();
+        });
+      });
       return;
     }
 
@@ -482,8 +523,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const totalDisplay = `${baseTotalStr}${varSuffix}`;
 
     residencyFormCardEl.innerHTML = `
+      ${roomTabsHtml}
       <div class="residency-form-head">
-        <h3 class="residency-form-title">Srineevasa Residency Stay</h3>
+        <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
         <span class="availability-badge">${availableRooms} of ${totalRooms} Rooms Available</span>
       </div>
 
@@ -538,13 +580,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div>
           <p class="price-label">Estimated Total</p>
           <p class="package-price-value">${escapeHtml(totalDisplay)}</p>
-          <p class="price-unit">${selectedRoomCount} ${selectedRoomCount === 1 ? "Room" : "Rooms"} · ${modeLabel} · per night</p>
+          <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · per night</p>
         </div>
         <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
-          <span>Book Residency  ↗</span>
+          <span>Book ${escapeHtml(roomTitle)}  ↗</span>
         </button>
       </div>
     `;
+
+    residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRoomIndex = Number(btn.dataset.roomTab);
+        renderResidencyForm();
+        updateRoomMedia();
+      });
+    });
 
     residencyFormCardEl.querySelectorAll("[data-room-count]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -573,9 +623,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       const addonLabels = applicableAddons.filter((a) => selectedAddons.has(a.id)).map((a) => a.label);
       const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
       openModal(
-        `Srineevasa Residency — ${selectedRoomCount} ${selectedRoomCount === 1 ? "Room" : "Rooms"} (${modeLabel})${addonText} — Est. ${totalDisplay}`,
+        `Srineevasa Residency — ${roomTitle} (${modeLabel})${addonText} — Est. ${totalDisplay}`,
         "RESIDENCY",
-        selectedRoomCount
+        1
       );
     });
   }

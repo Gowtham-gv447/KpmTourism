@@ -26,6 +26,9 @@ public class SiteSettings {
     @Lob
     private String contactJson;
 
+    @Lob
+    private String residencyExtrasJson;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getResidencyEyebrow() { return residencyEyebrow; }
@@ -40,4 +43,6 @@ public class SiteSettings {
     public void setDarshanJson(String darshanJson) { this.darshanJson = darshanJson; }
     public String getContactJson() { return contactJson; }
     public void setContactJson(String contactJson) { this.contactJson = contactJson; }
+    public String getResidencyExtrasJson() { return residencyExtrasJson; }
+    public void setResidencyExtrasJson(String residencyExtrasJson) { this.residencyExtrasJson = residencyExtrasJson; }
 }

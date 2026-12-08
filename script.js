@@ -340,6 +340,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     return `₹ ${amount.toLocaleString("en-IN")}`;
   }
 
+  function getRoomBenefits(room) {
+    const master = siteData.residency.masterBenefits;
+    if (Array.isArray(master) && master.length) {
+      return master.filter((b) => Array.isArray(b.roomIds) && b.roomIds.includes(room.id)).map((b) => b.label);
+    }
+    return room.benefits || [];
+  }
+
+  function getRoomComplimentary(room) {
+    const master = siteData.residency.masterComplimentary;
+    if (Array.isArray(master) && master.length) {
+      return master.filter((c) => Array.isArray(c.roomIds) && c.roomIds.includes(room.id)).map((c) => c.label);
+    }
+    return room.complimentary || [];
+  }
+
+  function getRoomAddonsFor(room) {
+    return roomAddons.filter((a) => !Array.isArray(a.roomIds) || a.roomIds.includes(room.id));
+  }
+
+  function ensureValidAcMode(room) {
+    const acOk = room.acAvailable !== false;
+    const nonAcOk = room.nonAcAvailable !== false;
+    if (selectedAcMode === "ac" && !acOk && nonAcOk) selectedAcMode = "non-ac";
+    else if (selectedAcMode === "non-ac" && !nonAcOk && acOk) selectedAcMode = "ac";
+  }
+
   // Render Residency Section (Left: Expandable Room Accordion, Right: Photo Carousel + Price Breakdown)
   function renderResidency() {
     renderRoomAccordion();
@@ -353,10 +380,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     roomAccordionListEl.innerHTML = rooms
       .map((room, idx) => {
         const isExpanded = idx === expandedRoomIndex;
+        const isSelected = idx === selectedRoomIndex;
         const isRequest = String(room.availability).toLowerCase().includes("request");
-        const basePrice = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
+        const acOk = room.acAvailable !== false;
+        const nonAcOk = room.nonAcAvailable !== false;
+        const activeModeForCard = selectedAcMode === "ac" && !acOk && nonAcOk ? "non-ac" : selectedAcMode === "non-ac" && !nonAcOk && acOk ? "ac" : selectedAcMode;
+        const basePrice = activeModeForCard === "ac" ? room.acPrice : room.nonAcPrice;
+        const benefitsList = getRoomBenefits(room);
+        const compList = getRoomComplimentary(room);
+        const applicableAddons = getRoomAddonsFor(room);
+
         return `
-          <div class="room-acc-item ${isExpanded ? "expanded" : ""}" data-room-idx="${idx}">
+          <div class="room-acc-item ${isExpanded ? "expanded" : ""} ${isSelected ? "selected" : ""}" data-room-idx="${idx}">
             <button type="button" class="room-acc-header" aria-expanded="${isExpanded}">
               <div class="room-acc-title-wrap">
                 <span class="room-acc-name">${escapeHtml(room.name)}</span>
@@ -375,13 +410,13 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <div class="room-meta-box">
                       <p class="temples-label">ROOM BENEFITS</p>
                       <ul class="room-meta-list">
-                        ${(room.benefits || []).map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("")}
+                        ${benefitsList.length ? benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("") : `<li>—</li>`}
                       </ul>
                     </div>
                     <div class="room-meta-box">
                       <p class="temples-label">COMPLIMENTARY</p>
                       <ul class="room-meta-list">
-                        ${(room.complimentary || []).map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("")}
+                        ${compList.length ? compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("") : `<li>—</li>`}
                       </ul>
                     </div>
                   </div>
@@ -389,11 +424,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                   <div class="config-block">
                     <p class="temples-label">CLIMATE PREFERENCE</p>
                     <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-                      <button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">
-                        AC (${escapeHtml(room.acPrice)})
+                      <button type="button" class="toggle-pill ${acOk ? (activeModeForCard === "ac" ? "active" : "") : "unavailable"}" data-ac="ac" ${acOk ? "" : "disabled"} aria-pressed="${acOk && activeModeForCard === "ac"}">
+                        ${acOk ? `AC (${escapeHtml(room.acPrice)})` : "AC (Unavailable)"}
                       </button>
-                      <button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">
-                        Non-AC (${escapeHtml(room.nonAcPrice)})
+                      <button type="button" class="toggle-pill ${nonAcOk ? (activeModeForCard === "non-ac" ? "active" : "") : "unavailable"}" data-ac="non-ac" ${nonAcOk ? "" : "disabled"} aria-pressed="${nonAcOk && activeModeForCard === "non-ac"}">
+                        ${nonAcOk ? `Non-AC (${escapeHtml(room.nonAcPrice)})` : "Non-AC (Unavailable)"}
                       </button>
                     </div>
                   </div>
@@ -401,20 +436,22 @@ document.addEventListener("DOMContentLoaded", async () => {
                   <div class="config-block">
                     <p class="temples-label">ADD-ONS (OPTIONAL)</p>
                     <div class="addons-grid">
-                      ${roomAddons
+                      ${applicableAddons.length ? applicableAddons
                         .map((addon) => {
                           const checked = selectedAddons.has(addon.id);
+                          const isVar = addon.pricingType === "variable";
+                          const priceLabel = isVar ? "As per order" : `+ ${formatRupees(addon.price || 0)}`;
                           return `
                             <label class="addon-row ${checked ? "selected" : ""}">
                               <span class="addon-left">
                                 <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
                                 <span>${escapeHtml(addon.label)}</span>
                               </span>
-                              <span class="addon-price">+ ${formatRupees(addon.price)}</span>
+                              <span class="addon-price">${priceLabel}</span>
                             </label>
                           `;
                         })
-                        .join("")}
+                        .join("") : `<p class="room-option-desc">No add-ons configured for this room.</p>`}
                     </div>
                   </div>
                 </div>
@@ -437,6 +474,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           selectedRoomIndex = idx;
           currentPhotoIndex = 0;
         }
+        const room = siteData.residency.roomOptions[selectedRoomIndex];
+        if (room) ensureValidAcMode(room);
 
         roomAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
           const itemIdx = Number(el.dataset.roomIdx);
@@ -455,10 +494,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // Bind AC/Non-AC toggles inside expanded room
-    roomAccordionListEl.querySelectorAll("[data-ac]").forEach((btn) => {
+    roomAccordionListEl.querySelectorAll("[data-ac]:not(:disabled)").forEach((btn) => {
       btn.addEventListener("click", () => {
         selectedAcMode = btn.dataset.ac;
-        roomAccordionListEl.querySelectorAll("[data-ac]").forEach((b) => {
+        roomAccordionListEl.querySelectorAll("[data-ac]:not(:disabled)").forEach((b) => {
           const isAct = b.dataset.ac === selectedAcMode;
           b.classList.toggle("active", isAct);
           b.setAttribute("aria-pressed", String(isAct));
@@ -492,6 +531,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateRoomPreview() {
     const room = siteData.residency.roomOptions[selectedRoomIndex];
     if (!room) return;
+    ensureValidAcMode(room);
 
     // Top half: Photo carousel for selected room
     const photos = room.photos && room.photos.length ? room.photos : ["assets/34efc.png"];
@@ -518,24 +558,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     ];
 
     let addonTotal = 0;
-    roomAddons.forEach((addon) => {
+    const variableAddonNames = [];
+    getRoomAddonsFor(room).forEach((addon) => {
       if (selectedAddons.has(addon.id)) {
-        addonTotal += addon.price;
-        lines.push(
-          `<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>${formatRupees(addon.price)}</span></div>`
-        );
+        if (addon.pricingType === "variable") {
+          variableAddonNames.push(addon.label);
+          lines.push(
+            `<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>As per order</span></div>`
+          );
+        } else {
+          const p = Number(addon.price || 0);
+          addonTotal += p;
+          lines.push(
+            `<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>${formatRupees(p)}</span></div>`
+          );
+        }
       }
     });
 
-    if (room.complimentary && room.complimentary.length) {
+    const compList = getRoomComplimentary(room);
+    if (compList.length) {
       lines.push(
-        `<div class="price-line muted"><span>Complimentary (${escapeHtml(room.complimentary.join(", "))})</span><span>Included</span></div>`
+        `<div class="price-line muted"><span>Complimentary (${escapeHtml(compList.join(", "))})</span><span>Included</span></div>`
       );
     }
 
     priceBreakdownListEl.innerHTML = lines.join("");
     const grandTotal = baseNum + addonTotal;
-    selectedRoomPriceEl.textContent = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
+    const baseTotalStr = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
+    const varSuffix = variableAddonNames.length
+      ? ` + ${variableAddonNames.join(" & ")} (as per order)`
+      : "";
+    selectedRoomPriceEl.textContent = `${baseTotalStr}${varSuffix}`;
     selectedRoomMetaEl.textContent = `${room.name} · ${modeLabel} · per night`;
   }
 

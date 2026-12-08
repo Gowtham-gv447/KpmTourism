@@ -73,16 +73,23 @@ public class SiteApiController {
                 ? mapper.readValue(s.getContactJson(), new TypeReference<>() {})
                 : Map.of();
 
-        List<Map<String, Object>> rooms = roomRepo.findAllByOrderBySortOrderAsc().stream().map(r -> {
+        List<Map<String, Object>> rooms = new ArrayList<>();
+        for (RoomOption r : roomRepo.findAllByOrderBySortOrderAsc()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", r.getCode() != null ? r.getCode() : "room-" + r.getId());
             m.put("name", r.getName());
             m.put("capacity", r.getCapacity());
+            m.put("acAvailable", !Boolean.FALSE.equals(r.getAcAvailable()));
+            m.put("nonAcAvailable", !Boolean.FALSE.equals(r.getNonAcAvailable()));
+            m.put("availability", r.getAvailability() != null ? r.getAvailability() : "Available");
             m.put("acPrice", r.getAcPrice());
             m.put("nonAcPrice", r.getNonAcPrice());
             m.put("description", r.getDescription());
-            return m;
-        }).toList();
+            if (r.getPhotosJson() != null) {
+                m.put("photos", mapper.readValue(r.getPhotosJson(), new TypeReference<List<String>>() {}));
+            }
+            rooms.add(m);
+        }
 
         List<Map<String, Object>> comps = compRepo.findAllByOrderBySortOrderAsc().stream().map(c -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -131,6 +138,12 @@ public class SiteApiController {
         residency.put("roomOptions", rooms);
         residency.put("complimentaryItems", comps);
         residency.put("facilities", facilities);
+        if (s.getResidencyExtrasJson() != null) {
+            Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
+            if (extras.containsKey("masterBenefits")) residency.put("masterBenefits", extras.get("masterBenefits"));
+            if (extras.containsKey("masterComplimentary")) residency.put("masterComplimentary", extras.get("masterComplimentary"));
+            if (extras.containsKey("roomAddons")) residency.put("roomAddons", extras.get("roomAddons"));
+        }
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("residency", residency);
@@ -185,6 +198,11 @@ public class SiteApiController {
             s.setVillaSpecsJson(mapper.writeValueAsString(res.getOrDefault("villaSpecs", List.of())));
             s.setDarshanJson(mapper.writeValueAsString(payload.getOrDefault("darshan", Map.of())));
             s.setContactJson(mapper.writeValueAsString(payload.getOrDefault("contact", Map.of())));
+            Map<String, Object> extras = new LinkedHashMap<>();
+            if (res.containsKey("masterBenefits")) extras.put("masterBenefits", res.get("masterBenefits"));
+            if (res.containsKey("masterComplimentary")) extras.put("masterComplimentary", res.get("masterComplimentary"));
+            if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
+            s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);
 
             List<Map<String, Object>> roomList = (List<Map<String, Object>>) res.get("roomOptions");
@@ -196,9 +214,15 @@ public class SiteApiController {
                     r.setCode(String.valueOf(rm.getOrDefault("id", "room-" + idx)));
                     r.setName(String.valueOf(rm.getOrDefault("name", "")));
                     r.setCapacity(String.valueOf(rm.getOrDefault("capacity", "")));
+                    r.setAcAvailable(!Boolean.FALSE.equals(rm.get("acAvailable")));
+                    r.setNonAcAvailable(!Boolean.FALSE.equals(rm.get("nonAcAvailable")));
+                    r.setAvailability(String.valueOf(rm.getOrDefault("availability", "Available")));
                     r.setAcPrice(String.valueOf(rm.getOrDefault("acPrice", "")));
                     r.setNonAcPrice(String.valueOf(rm.getOrDefault("nonAcPrice", "")));
                     r.setDescription(String.valueOf(rm.getOrDefault("description", "")));
+                    if (rm.containsKey("photos")) {
+                        r.setPhotosJson(mapper.writeValueAsString(rm.get("photos")));
+                    }
                     r.setSortOrder(idx++);
                     roomRepo.save(r);
                 }

@@ -90,7 +90,7 @@
 
         <div class="panel-card">
           <div class="panel-head">
-            <h2>Room Options (Room 1, Room 2, Room 3...)</h2>
+            <h2>Room Options (AC / Non-AC Availability &amp; Prices)</h2>
             <button type="button" id="addRoomBtn" class="btn btn-maroon btn-sm">+ Add Room</button>
           </div>
           <div id="roomsEditor" class="stack-list"></div>
@@ -98,10 +98,29 @@
 
         <div class="panel-card">
           <div class="panel-head">
-            <h2>Complimentary Inclusions (Drinks, Snacks, Food)</h2>
-            <button type="button" id="addCompBtn" class="btn btn-maroon btn-sm">+ Add Item</button>
+            <h2>Room Benefits (Master List &amp; Room Assignment)</h2>
+            <button type="button" id="addBenefitBtn" class="btn btn-maroon btn-sm">+ Add Benefit</button>
           </div>
+          <p class="helper-text">Add room benefits (no price needed) and tick which rooms they apply to.</p>
+          <div id="benefitsMasterEditor" class="stack-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Complimentary Items (Master List &amp; Room Assignment)</h2>
+            <button type="button" id="addCompBtn" class="btn btn-maroon btn-sm">+ Add Complimentary</button>
+          </div>
+          <p class="helper-text">Add complimentary items (no price needed) and tick which rooms include them.</p>
           <div id="compEditor" class="stack-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Add-ons (Fixed Price or As Per Order &amp; Room Assignment)</h2>
+            <button type="button" id="addAddonBtn" class="btn btn-maroon btn-sm">+ Add Add-on</button>
+          </div>
+          <p class="helper-text">Choose Fixed Price or As per order (e.g., Food/Breakfast), and tick which rooms show this add-on.</p>
+          <div id="addonsMasterEditor" class="stack-list"></div>
         </div>
 
         <div class="panel-card">
@@ -209,7 +228,7 @@
     </main>
   </div>
 
-  <script src="store.js?v=20261208"></script>
-  <script src="admin.js?v=20261208"></script>
+  <script src="store.js?v=20261208g"></script>
+  <script src="admin.js?v=20261208g"></script>
 </body>
 </html>

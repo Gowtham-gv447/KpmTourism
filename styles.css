@@ -2173,3 +2173,14 @@ body.intro-running .logo-link .logo-img {
     max-height: 520px;
   }
 }
+
+
+/* Unavailable AC / Non-AC pill */
+.toggle-pill.unavailable,
+.toggle-pill:disabled {
+  background-color: #e5e7eb;
+  border-color: #d1d5db;
+  color: #6b7280;
+  cursor: not-allowed;
+  opacity: 0.85;
+}

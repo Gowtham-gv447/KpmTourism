@@ -14,9 +14,15 @@ public class RoomOption {
     private String capacity;
     private String acPrice;
     private String nonAcPrice;
+    private Boolean acAvailable = true;
+    private Boolean nonAcAvailable = true;
+    private String availability = "Available";
 
     @Column(length = 500)
     private String description;
+
+    @Lob
+    private String photosJson;
 
     private Integer sortOrder;
 
@@ -32,8 +38,16 @@ public class RoomOption {
     public void setAcPrice(String acPrice) { this.acPrice = acPrice; }
     public String getNonAcPrice() { return nonAcPrice; }
     public void setNonAcPrice(String nonAcPrice) { this.nonAcPrice = nonAcPrice; }
+    public Boolean getAcAvailable() { return acAvailable; }
+    public void setAcAvailable(Boolean acAvailable) { this.acAvailable = acAvailable; }
+    public Boolean getNonAcAvailable() { return nonAcAvailable; }
+    public void setNonAcAvailable(Boolean nonAcAvailable) { this.nonAcAvailable = nonAcAvailable; }
+    public String getAvailability() { return availability; }
+    public void setAvailability(String availability) { this.availability = availability; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getPhotosJson() { return photosJson; }
+    public void setPhotosJson(String photosJson) { this.photosJson = photosJson; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
 }

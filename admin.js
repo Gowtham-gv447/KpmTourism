@@ -81,8 +81,22 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("resSubtitle").value = siteData.residency.subtitle;
     document.getElementById("resVillaSpecs").value = siteData.residency.villaSpecs.join("\n");
 
+    // Ensure master lists & room availability defaults exist
+    const defRes = DEFAULT_SITE_DATA.residency;
+    if (!Array.isArray(siteData.residency.masterBenefits) || !siteData.residency.masterBenefits.length) {
+      siteData.residency.masterBenefits = structuredClone(defRes.masterBenefits);
+    }
+    if (!Array.isArray(siteData.residency.masterComplimentary) || !siteData.residency.masterComplimentary.length) {
+      siteData.residency.masterComplimentary = structuredClone(defRes.masterComplimentary);
+    }
+    if (!Array.isArray(siteData.residency.roomAddons) || !siteData.residency.roomAddons.length) {
+      siteData.residency.roomAddons = structuredClone(defRes.roomAddons);
+    }
+
     renderRoomsEditor();
+    renderBenefitsMasterEditor();
     renderCompEditor();
+    renderAddonsMasterEditor();
     renderFacilitiesEditor();
     renderPackagesEditor();
     renderTemplesEditor();
@@ -100,6 +114,25 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("contactAddr2").value = siteData.contact.addressLine2;
   }
 
+  function renderRoomCheckboxes(selectedIds) {
+    const set = new Set(selectedIds || []);
+    return `
+      <div class="inline-row" style="margin-top:6px; gap:14px;">
+        <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">Assign to Rooms:</span>
+        ${siteData.residency.roomOptions
+          .map(
+            (r) => `
+          <label class="checkbox-inline">
+            <input type="checkbox" data-room-assign="${escapeAttr(r.id)}" ${set.has(r.id) ? "checked" : ""} />
+            <span>${escapeAttr(r.name)}</span>
+          </label>
+        `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
   function renderRoomsEditor() {
     const container = document.getElementById("roomsEditor");
     container.innerHTML = siteData.residency.roomOptions
@@ -107,16 +140,40 @@ document.addEventListener("DOMContentLoaded", () => {
         (r, i) => `
       <div class="item-box" data-room-idx="${i}">
         <div class="item-box-head">
-          <span class="item-box-title">Room Option #${i + 1}</span>
+          <span class="item-box-title">Room Option #${i + 1} (${escapeAttr(r.id)})</span>
           <button type="button" class="btn btn-danger btn-sm" data-del-room="${i}">Remove</button>
         </div>
         <div class="grid-2">
           <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(r.name)}" /></label>
           <label class="field"><span>Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity)}" /></label>
-          <label class="field"><span>AC Price</span><input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" /></label>
-          <label class="field"><span>Non-AC Price</span><input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" /></label>
+          <label class="field"><span>Availability</span>
+            <select data-r-field="availability">
+              <option value="Available" ${(r.availability || "Available") === "Available" ? "selected" : ""}>Available</option>
+              <option value="On Request" ${r.availability === "On Request" ? "selected" : ""}>On Request</option>
+              <option value="Unavailable" ${r.availability === "Unavailable" ? "selected" : ""}>Unavailable</option>
+            </select>
+          </label>
+          <label class="field"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description)}" /></label>
         </div>
-        <label class="field"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description)}" /></label>
+        <div class="grid-2">
+          <div class="field">
+            <label class="checkbox-inline" style="margin-bottom:4px;">
+              <input type="checkbox" data-r-ac-avail ${r.acAvailable !== false ? "checked" : ""} />
+              <span>AC Available</span>
+            </label>
+            <input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" placeholder="₹ 1,800" />
+          </div>
+          <div class="field">
+            <label class="checkbox-inline" style="margin-bottom:4px;">
+              <input type="checkbox" data-r-nonac-avail ${r.nonAcAvailable !== false ? "checked" : ""} />
+              <span>Non-AC Available</span>
+            </label>
+            <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" placeholder="₹ 1,300" />
+          </div>
+        </div>
+        <label class="field"><span>Photo URLs (one per line)</span>
+          <textarea rows="2" data-r-photos>${escapeAttr((r.photos || ["assets/34efc.png"]).join("\n"))}</textarea>
+        </label>
       </div>
     `
       )
@@ -127,25 +184,56 @@ document.addEventListener("DOMContentLoaded", () => {
         collectRooms();
         siteData.residency.roomOptions.splice(Number(btn.dataset.delRoom), 1);
         renderRoomsEditor();
+        renderBenefitsMasterEditor();
+        renderCompEditor();
+        renderAddonsMasterEditor();
+      });
+    });
+  }
+
+  function renderBenefitsMasterEditor() {
+    const container = document.getElementById("benefitsMasterEditor");
+    if (!container) return;
+    container.innerHTML = (siteData.residency.masterBenefits || [])
+      .map(
+        (b, i) => `
+      <div class="item-box" data-ben-idx="${i}">
+        <div class="inline-row">
+          <label class="field" style="flex:1; min-width:220px;">
+            <span>Benefit Name</span>
+            <input type="text" data-b-label value="${escapeAttr(b.label)}" />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-ben="${i}">Remove</button>
+        </div>
+        ${renderRoomCheckboxes(b.roomIds)}
+      </div>
+    `
+      )
+      .join("");
+
+    container.querySelectorAll("[data-del-ben]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectBenefitsMaster();
+        siteData.residency.masterBenefits.splice(Number(btn.dataset.delBen), 1);
+        renderBenefitsMasterEditor();
       });
     });
   }
 
   function renderCompEditor() {
     const container = document.getElementById("compEditor");
-    container.innerHTML = siteData.residency.complimentaryItems
+    container.innerHTML = (siteData.residency.masterComplimentary || [])
       .map(
         (c, i) => `
-      <div class="item-box inline-row" data-comp-idx="${i}">
-        <label class="field" style="flex:1; min-width:200px;">
-          <span>Benefit Name</span>
-          <input type="text" data-c-label value="${escapeAttr(c.label)}" />
-        </label>
-        <label class="checkbox-inline">
-          <input type="checkbox" data-c-inc ${c.included ? "checked" : ""} />
-          <span>Included by default</span>
-        </label>
-        <button type="button" class="btn btn-danger btn-sm" data-del-comp="${i}">Remove</button>
+      <div class="item-box" data-comp-idx="${i}">
+        <div class="inline-row">
+          <label class="field" style="flex:1; min-width:220px;">
+            <span>Complimentary Item Name</span>
+            <input type="text" data-c-label value="${escapeAttr(c.label)}" />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-comp="${i}">Remove</button>
+        </div>
+        ${renderRoomCheckboxes(c.roomIds)}
       </div>
     `
       )
@@ -154,8 +242,60 @@ document.addEventListener("DOMContentLoaded", () => {
     container.querySelectorAll("[data-del-comp]").forEach((btn) => {
       btn.addEventListener("click", () => {
         collectComp();
-        siteData.residency.complimentaryItems.splice(Number(btn.dataset.delComp), 1);
+        siteData.residency.masterComplimentary.splice(Number(btn.dataset.delComp), 1);
         renderCompEditor();
+      });
+    });
+  }
+
+  function renderAddonsMasterEditor() {
+    const container = document.getElementById("addonsMasterEditor");
+    if (!container) return;
+    container.innerHTML = (siteData.residency.roomAddons || [])
+      .map(
+        (a, i) => `
+      <div class="item-box" data-addon-idx="${i}">
+        <div class="inline-row">
+          <label class="field" style="flex:2; min-width:200px;">
+            <span>Add-on Name</span>
+            <input type="text" data-a-label value="${escapeAttr(a.label)}" />
+          </label>
+          <label class="field" style="flex:1; min-width:150px;">
+            <span>Pricing Type</span>
+            <select data-a-type>
+              <option value="fixed" ${a.pricingType !== "variable" ? "selected" : ""}>Fixed Price (₹)</option>
+              <option value="variable" ${a.pricingType === "variable" ? "selected" : ""}>As per order (Variable)</option>
+            </select>
+          </label>
+          <label class="field" style="width:120px;">
+            <span>Amount (₹)</span>
+            <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-addon="${i}">Remove</button>
+        </div>
+        ${renderRoomCheckboxes(a.roomIds)}
+      </div>
+    `
+      )
+      .join("");
+
+    container.querySelectorAll("[data-a-type]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const priceInput = sel.closest(".item-box").querySelector("[data-a-price]");
+        if (sel.value === "variable") {
+          priceInput.disabled = true;
+          priceInput.value = "0";
+        } else {
+          priceInput.disabled = false;
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-del-addon]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectAddonsMaster();
+        siteData.residency.roomAddons.splice(Number(btn.dataset.delAddon), 1);
+        renderAddonsMasterEditor();
       });
     });
   }
@@ -292,21 +432,50 @@ document.addEventListener("DOMContentLoaded", () => {
       id: `room-${Date.now()}`,
       name: `Room ${siteData.residency.roomOptions.length + 1}`,
       capacity: "2 Guests",
+      availability: "Available",
+      acAvailable: true,
+      nonAcAvailable: true,
       acPrice: "₹ 2,000",
       nonAcPrice: "₹ 1,500",
       description: "Comfortable private room.",
+      photos: ["assets/34efc.png"],
     });
     renderRoomsEditor();
+    renderBenefitsMasterEditor();
+    renderCompEditor();
+    renderAddonsMasterEditor();
+  });
+
+  document.getElementById("addBenefitBtn")?.addEventListener("click", () => {
+    collectBenefitsMaster();
+    siteData.residency.masterBenefits.push({
+      id: `ben-${Date.now()}`,
+      label: "New Room Benefit",
+      roomIds: siteData.residency.roomOptions.map((r) => r.id),
+    });
+    renderBenefitsMasterEditor();
   });
 
   document.getElementById("addCompBtn")?.addEventListener("click", () => {
     collectComp();
-    siteData.residency.complimentaryItems.push({
+    siteData.residency.masterComplimentary.push({
       id: `comp-${Date.now()}`,
-      label: "New Complimentary Benefit",
-      included: true,
+      label: "New Complimentary Item",
+      roomIds: siteData.residency.roomOptions.map((r) => r.id),
     });
     renderCompEditor();
+  });
+
+  document.getElementById("addAddonBtn")?.addEventListener("click", () => {
+    collectAddonsMaster();
+    siteData.residency.roomAddons.push({
+      id: `addon-${Date.now()}`,
+      label: "New Add-on",
+      pricingType: "fixed",
+      price: 300,
+      roomIds: siteData.residency.roomOptions.map((r) => r.id),
+    });
+    renderAddonsMasterEditor();
   });
 
   document.getElementById("addFacilityBtn")?.addEventListener("click", () => {
@@ -343,25 +512,63 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Collectors
+  function collectAssignedRooms(box) {
+    return Array.from(box.querySelectorAll("[data-room-assign]:checked")).map((cb) => cb.dataset.roomAssign);
+  }
+
   function collectRooms() {
     const boxes = document.querySelectorAll("#roomsEditor .item-box");
     siteData.residency.roomOptions = Array.from(boxes).map((box, idx) => ({
       id: siteData.residency.roomOptions[idx]?.id || `room-${idx + 1}`,
       name: box.querySelector('[data-r-field="name"]').value.trim(),
       capacity: box.querySelector('[data-r-field="capacity"]').value.trim(),
+      availability: box.querySelector('[data-r-field="availability"]').value,
+      acAvailable: box.querySelector("[data-r-ac-avail]").checked,
+      nonAcAvailable: box.querySelector("[data-r-nonac-avail]").checked,
       acPrice: box.querySelector('[data-r-field="acPrice"]').value.trim(),
       nonAcPrice: box.querySelector('[data-r-field="nonAcPrice"]').value.trim(),
       description: box.querySelector('[data-r-field="description"]').value.trim(),
+      photos: box.querySelector("[data-r-photos]").value.split("\n").map((s) => s.trim()).filter(Boolean),
     }));
+  }
+
+  function collectBenefitsMaster() {
+    const boxes = document.querySelectorAll("#benefitsMasterEditor .item-box");
+    siteData.residency.masterBenefits = Array.from(boxes).map((box, idx) => ({
+      id: siteData.residency.masterBenefits[idx]?.id || `ben-${idx + 1}`,
+      label: box.querySelector("[data-b-label]").value.trim(),
+      roomIds: collectAssignedRooms(box),
+    })).filter((b) => b.label);
   }
 
   function collectComp() {
     const boxes = document.querySelectorAll("#compEditor .item-box");
-    siteData.residency.complimentaryItems = Array.from(boxes).map((box, idx) => ({
-      id: siteData.residency.complimentaryItems[idx]?.id || `comp-${idx + 1}`,
+    siteData.residency.masterComplimentary = Array.from(boxes).map((box, idx) => ({
+      id: siteData.residency.masterComplimentary[idx]?.id || `comp-${idx + 1}`,
       label: box.querySelector("[data-c-label]").value.trim(),
-      included: box.querySelector("[data-c-inc]").checked,
+      roomIds: collectAssignedRooms(box),
+    })).filter((c) => c.label);
+
+    siteData.residency.complimentaryItems = siteData.residency.masterComplimentary.map((c) => ({
+      id: c.id,
+      label: c.label,
+      included: c.roomIds.length > 0,
     }));
+  }
+
+  function collectAddonsMaster() {
+    const boxes = document.querySelectorAll("#addonsMasterEditor .item-box");
+    siteData.residency.roomAddons = Array.from(boxes).map((box, idx) => {
+      const pricingType = box.querySelector("[data-a-type]").value;
+      const price = pricingType === "variable" ? 0 : Number(box.querySelector("[data-a-price]").value || 0);
+      return {
+        id: siteData.residency.roomAddons[idx]?.id || `addon-${idx + 1}`,
+        label: box.querySelector("[data-a-label]").value.trim(),
+        pricingType,
+        price,
+        roomIds: collectAssignedRooms(box),
+      };
+    }).filter((a) => a.label);
   }
 
   function collectFacilities() {
@@ -408,7 +615,9 @@ document.addEventListener("DOMContentLoaded", () => {
       .filter(Boolean);
 
     collectRooms();
+    collectBenefitsMaster();
     collectComp();
+    collectAddonsMaster();
     collectFacilities();
     collectPackages();
     collectTemples();

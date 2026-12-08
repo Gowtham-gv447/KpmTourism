@@ -2071,3 +2071,88 @@ body.intro-running .logo-link .logo-img {
     padding: 20px;
   }
 }
+
+
+/* Unified Split Box Container & Smooth Simultaneous Accordion */
+.split-box-frame {
+  background-color: #fbf3e2;
+  border: 1px solid var(--border-cream);
+  border-radius: 12px;
+  padding: 26px;
+  box-shadow: 0 8px 28px rgba(101, 20, 20, 0.05);
+}
+
+.packages-section {
+  background-color: var(--bg-page);
+  padding: 80px 100px;
+}
+
+.room-accordion-col {
+  max-height: 620px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-gold) transparent;
+}
+
+.room-accordion-col::-webkit-scrollbar {
+  width: 6px;
+}
+
+.room-accordion-col::-webkit-scrollbar-thumb {
+  background-color: var(--border-gold);
+  border-radius: 999px;
+}
+
+/* Smooth CSS grid-row collapse/expand so previous closes while next opens */
+.room-acc-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.room-acc-item.expanded .room-acc-collapse {
+  grid-template-rows: 1fr;
+}
+
+.room-acc-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.tour-covered-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tour-temple-chip {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bg-maroon);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+@media (max-width: 1180px) {
+  .packages-section {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+@media (max-width: 768px) {
+  .split-box-frame {
+    padding: 14px;
+  }
+
+  .packages-section {
+    padding: 48px 24px;
+  }
+
+  .room-accordion-col {
+    max-height: 520px;
+  }
+}

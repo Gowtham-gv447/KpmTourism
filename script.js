@@ -227,12 +227,25 @@ document.addEventListener("DOMContentLoaded", async () => {
   const selectedRoomMetaEl = document.getElementById("selectedRoomMeta");
   const bookResidencyBtn = document.getElementById("bookResidencyBtn");
 
+  const tourAccordionListEl = document.getElementById("tourAccordionList");
+  const tourPhotoImgEl = document.getElementById("tourPhotoImg");
+  const tourPhotoTitleEl = document.getElementById("tourPhotoTitle");
+  const tourPhotoCounterEl = document.getElementById("tourPhotoCounter");
+  const tourPhotoPrevBtn = document.getElementById("tourPhotoPrev");
+  const tourPhotoNextBtn = document.getElementById("tourPhotoNext");
+  const tourDurationBadgeEl = document.getElementById("tourDurationBadge");
+  const tourCoveredTemplesEl = document.getElementById("tourCoveredTemples");
+  const tourBreakdownListEl = document.getElementById("tourBreakdownList");
+  const tourSelectedPriceEl = document.getElementById("tourSelectedPrice");
+  const tourSelectedMetaEl = document.getElementById("tourSelectedMeta");
+  const bookTourBtn = document.getElementById("bookTourBtn");
   const darshanDetailsEl = document.getElementById("darshanDetails");
-  const packagesGridEl = document.getElementById("packagesGrid");
-  const templeChoicesEl = document.getElementById("templeChoices");
-  const customPlaceInput = document.getElementById("customPlaceInput");
   const facilitiesGridEl = document.getElementById("facilitiesGrid");
   const footerContactEl = document.getElementById("footerContact");
+
+  let selectedTourIndex = 0; // 0..packages.length-1 = curated, packages.length = Custom Package
+  let currentTourPhotoIndex = 0;
+  const selectedCustomTemples = new Set();
 
   // Modal elements
   const modal = document.getElementById("bookingModal");
@@ -349,52 +362,56 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <span class="room-acc-chevron" aria-hidden="true">▾</span>
               </div>
             </button>
-            <div class="room-acc-body" ${isExpanded ? "" : "hidden"}>
-              <p class="room-option-desc">${escapeHtml(room.description)}</p>
-              <div class="room-meta-grid">
-                <div class="room-meta-box">
-                  <p class="temples-label">ROOM BENEFITS</p>
-                  <ul class="room-meta-list">
-                    ${(room.benefits || []).map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("")}
-                  </ul>
-                </div>
-                <div class="room-meta-box">
-                  <p class="temples-label">COMPLIMENTARY</p>
-                  <ul class="room-meta-list">
-                    ${(room.complimentary || []).map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("")}
-                  </ul>
-                </div>
-              </div>
+            <div class="room-acc-collapse">
+              <div class="room-acc-collapse-inner">
+                <div class="room-acc-body">
+                  <p class="room-option-desc">${escapeHtml(room.description)}</p>
+                  <div class="room-meta-grid">
+                    <div class="room-meta-box">
+                      <p class="temples-label">ROOM BENEFITS</p>
+                      <ul class="room-meta-list">
+                        ${(room.benefits || []).map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("")}
+                      </ul>
+                    </div>
+                    <div class="room-meta-box">
+                      <p class="temples-label">COMPLIMENTARY</p>
+                      <ul class="room-meta-list">
+                        ${(room.complimentary || []).map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("")}
+                      </ul>
+                    </div>
+                  </div>
 
-              <div class="config-block">
-                <p class="temples-label">CLIMATE PREFERENCE</p>
-                <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-                  <button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">
-                    AC (${escapeHtml(room.acPrice)})
-                  </button>
-                  <button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">
-                    Non-AC (${escapeHtml(room.nonAcPrice)})
-                  </button>
-                </div>
-              </div>
+                  <div class="config-block">
+                    <p class="temples-label">CLIMATE PREFERENCE</p>
+                    <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
+                      <button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">
+                        AC (${escapeHtml(room.acPrice)})
+                      </button>
+                      <button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">
+                        Non-AC (${escapeHtml(room.nonAcPrice)})
+                      </button>
+                    </div>
+                  </div>
 
-              <div class="config-block">
-                <p class="temples-label">ADD-ONS (OPTIONAL)</p>
-                <div class="addons-grid">
-                  ${roomAddons
-                    .map((addon) => {
-                      const checked = selectedAddons.has(addon.id);
-                      return `
-                        <label class="addon-row ${checked ? "selected" : ""}">
-                          <span class="addon-left">
-                            <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
-                            <span>${escapeHtml(addon.label)}</span>
-                          </span>
-                          <span class="addon-price">+ ${formatRupees(addon.price)}</span>
-                        </label>
-                      `;
-                    })
-                    .join("")}
+                  <div class="config-block">
+                    <p class="temples-label">ADD-ONS (OPTIONAL)</p>
+                    <div class="addons-grid">
+                      ${roomAddons
+                        .map((addon) => {
+                          const checked = selectedAddons.has(addon.id);
+                          return `
+                            <label class="addon-row ${checked ? "selected" : ""}">
+                              <span class="addon-left">
+                                <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
+                                <span>${escapeHtml(addon.label)}</span>
+                              </span>
+                              <span class="addon-price">+ ${formatRupees(addon.price)}</span>
+                            </label>
+                          `;
+                        })
+                        .join("")}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -403,16 +420,23 @@ document.addEventListener("DOMContentLoaded", async () => {
       })
       .join("");
 
-    // Bind accordion headers
+    // Bind accordion headers in-place (smooth simultaneous close/open without DOM rebuild!)
     roomAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
       hdr.addEventListener("click", () => {
-        const idx = Number(hdr.closest(".room-acc-item").dataset.roomIdx);
-        if (selectedRoomIndex !== idx) {
-          selectedRoomIndex = idx;
-          currentPhotoIndex = 0;
-          renderRoomAccordion();
-          updateRoomPreview();
-        }
+        const item = hdr.closest(".room-acc-item");
+        const idx = Number(item.dataset.roomIdx);
+        if (selectedRoomIndex === idx) return;
+        selectedRoomIndex = idx;
+        currentPhotoIndex = 0;
+
+        roomAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
+          const isMatch = Number(el.dataset.roomIdx) === idx;
+          el.classList.toggle("expanded", isMatch);
+          el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isMatch));
+        });
+
+        item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        updateRoomPreview();
       });
     });
 
@@ -420,18 +444,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     roomAccordionListEl.querySelectorAll("[data-ac]").forEach((btn) => {
       btn.addEventListener("click", () => {
         selectedAcMode = btn.dataset.ac;
-        renderRoomAccordion();
+        roomAccordionListEl.querySelectorAll("[data-ac]").forEach((b) => {
+          const isAct = b.dataset.ac === selectedAcMode;
+          b.classList.toggle("active", isAct);
+          b.setAttribute("aria-pressed", String(isAct));
+        });
+        const activeRoom = siteData.residency.roomOptions[selectedRoomIndex];
+        const activeItem = roomAccordionListEl.querySelector(`.room-acc-item[data-room-idx="${selectedRoomIndex}"]`);
+        if (activeItem && activeRoom) {
+          const sub = activeItem.querySelector(".room-acc-sub");
+          const price = selectedAcMode === "ac" ? activeRoom.acPrice : activeRoom.nonAcPrice;
+          if (sub) sub.textContent = `${activeRoom.capacity} · From ${price} / night`;
+        }
         updateRoomPreview();
       });
     });
 
-    // Bind Add-on checkboxes inside expanded room
+    // Bind Add-on checkboxes inside expanded room (sync across all room cards)
     roomAccordionListEl.querySelectorAll("[data-addon-id]").forEach((cb) => {
       cb.addEventListener("change", () => {
         const id = cb.dataset.addonId;
         if (cb.checked) selectedAddons.add(id);
         else selectedAddons.delete(id);
-        cb.closest(".addon-row")?.classList.toggle("selected", cb.checked);
+        roomAccordionListEl.querySelectorAll(`[data-addon-id="${id}"]`).forEach((other) => {
+          other.checked = cb.checked;
+          other.closest(".addon-row")?.classList.toggle("selected", cb.checked);
+        });
         updateRoomPreview();
       });
     });
@@ -542,68 +580,264 @@ document.addEventListener("DOMContentLoaded", async () => {
     `;
   }
 
-  // Render Packages
-  function renderPackages() {
-    packagesGridEl.innerHTML = siteData.packages
-      .map(
-        (pkg) => `
-      <article class="package-card">
-        <div class="package-image-wrap">
-          <img src="${escapeHtml(pkg.image || "assets/acea1.png")}" alt="${escapeHtml(pkg.name)}" class="package-image" />
-        </div>
-        <div class="package-body">
-          <p class="package-tag">${escapeHtml(pkg.tag)}</p>
-          <h3 class="package-name">${escapeHtml(pkg.name)}</h3>
-          <p class="package-summary">${escapeHtml(pkg.summary)}</p>
-          <div class="package-duration">
-            <p>${escapeHtml(pkg.duration)}</p>
-          </div>
-          <div class="package-temples">
-            <p class="temples-label">TEMPLES YOU’LL VISIT</p>
-            <div class="temples-list">
-              ${pkg.temples.map((t) => `<p>${escapeHtml(t)}</p>`).join("")}
-            </div>
-            ${pkg.inclusions.map((inc) => `<p class="inclusion-item">✓  ${escapeHtml(inc)}</p>`).join("")}
-          </div>
-          <div class="package-footer">
-            <div class="package-price">
-              <p class="price-label">Starting from</p>
-              <p class="package-price-value">${escapeHtml(pkg.price)}</p>
-              <p class="price-unit">${escapeHtml(pkg.unit)}</p>
-            </div>
-            <button type="button" class="btn ${pkg.buttonStyle === "maroon" ? "btn-maroon" : "btn-gold"} btn-package" data-book="${escapeHtml(pkg.name)} (${escapeHtml(pkg.duration)})">
-              <span>Book Now  ↗</span>
-            </button>
-          </div>
-        </div>
-      </article>
-    `
-      )
-      .join("");
+  // Map temple names to photos for the Tour Photo Carousel
+  function getTemplePhoto(templeName, fallbackImg) {
+    const lower = String(templeName || "").toLowerCase();
+    if (lower.includes("kamakshi")) return "assets/34efc.png";
+    if (lower.includes("ekambareswarar")) return "assets/acea1.png";
+    if (lower.includes("kailasanathar")) return "assets/ac226.png";
+    if (lower.includes("varadharaja")) return "assets/34efc.png";
+    if (lower.includes("kachapeshwarar")) return "assets/acea1.png";
+    if (lower.includes("ulagalantha")) return "assets/ac226.png";
+    if (lower.includes("kumarakottam")) return "assets/34efc.png";
+    return fallbackImg || "assets/acea1.png";
   }
 
-  // Render Custom Temples
-  function renderCustomTemples() {
-    templeChoicesEl.innerHTML = siteData.customTemples
-      .map(
-        (t) => `
-      <button type="button" class="temple-choice ${t.defaultSelected ? "selected" : ""}" data-temple="${escapeHtml(t.name)}" aria-pressed="${Boolean(t.defaultSelected)}">
-        <span class="temple-checkbox" aria-hidden="true">${t.defaultSelected ? "✓" : ""}</span>
-        <span class="temple-label">${escapeHtml(t.name)}</span>
-      </button>
-    `
-      )
-      .join("");
-
-    templeChoicesEl.querySelectorAll(".temple-choice").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const isSelected = btn.classList.toggle("selected");
-        btn.setAttribute("aria-pressed", String(isSelected));
-        const box = btn.querySelector(".temple-checkbox");
-        if (box) box.textContent = isSelected ? "✓" : "";
+  // Deduplicate unique temples across ALL packages + customTemples
+  function getUniqueTemplesList() {
+    const map = new Map();
+    const defaultSelectedNames = new Set(
+      (siteData.customTemples || []).filter((t) => t.defaultSelected).map((t) => t.name.toLowerCase())
+    );
+    (siteData.packages || []).forEach((pkg) => {
+      (pkg.temples || []).forEach((name) => {
+        const key = name.trim().toLowerCase();
+        if (key && !map.has(key)) {
+          map.set(key, { name: name.trim(), defaultSelected: defaultSelectedNames.has(key) });
+        }
       });
     });
+    (siteData.customTemples || []).forEach((t) => {
+      const key = t.name.trim().toLowerCase();
+      if (key && !map.has(key)) {
+        map.set(key, { name: t.name.trim(), defaultSelected: Boolean(t.defaultSelected) });
+      }
+    });
+    return Array.from(map.values());
   }
+
+  // Render Unified Tours Accordion (Curated Packages + Custom Package with deduplicated unique temples)
+  function renderPackages() {
+    if (!tourAccordionListEl) return;
+    const pkgs = siteData.packages || [];
+    const uniqueTemples = getUniqueTemplesList();
+    if (selectedCustomTemples.size === 0) {
+      uniqueTemples.forEach((t) => {
+        if (t.defaultSelected) selectedCustomTemples.add(t.name);
+      });
+    }
+
+    const customIdx = pkgs.length;
+    const curatedHtml = pkgs
+      .map((pkg, idx) => {
+        const isExpanded = selectedTourIndex === idx;
+        return `
+          <div class="room-acc-item ${isExpanded ? "expanded" : ""}" data-tour-idx="${idx}">
+            <button type="button" class="room-acc-header" aria-expanded="${isExpanded}">
+              <div class="room-acc-title-wrap">
+                <span class="room-acc-name">${escapeHtml(pkg.name)}</span>
+                <span class="room-acc-sub">${escapeHtml(pkg.duration)} · ${escapeHtml(pkg.price)} ${escapeHtml(pkg.unit)}</span>
+              </div>
+              <div class="room-acc-right">
+                <span class="availability-badge">${(pkg.temples || []).length} Temples</span>
+                <span class="room-acc-chevron" aria-hidden="true">▾</span>
+              </div>
+            </button>
+            <div class="room-acc-collapse">
+              <div class="room-acc-collapse-inner">
+                <div class="room-acc-body">
+                  <p class="room-option-desc">${escapeHtml(pkg.summary)}</p>
+                  <div class="room-meta-grid">
+                    <div class="room-meta-box">
+                      <p class="temples-label">TEMPLES COVERED</p>
+                      <ul class="room-meta-list">
+                        ${(pkg.temples || []).map((t) => `<li>✓  ${escapeHtml(t)}</li>`).join("")}
+                      </ul>
+                    </div>
+                    <div class="room-meta-box">
+                      <p class="temples-label">PACKAGE INCLUSIONS</p>
+                      <ul class="room-meta-list">
+                        ${(pkg.inclusions || []).map((inc) => `<li>✓  ${escapeHtml(inc)}</li>`).join("")}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const isCustomExp = selectedTourIndex === customIdx;
+    const customHtml = `
+      <div class="room-acc-item ${isCustomExp ? "expanded" : ""}" data-tour-idx="${customIdx}" id="customPackageAcc">
+        <button type="button" class="room-acc-header" aria-expanded="${isCustomExp}">
+          <div class="room-acc-title-wrap">
+            <span class="room-acc-name">Custom Package</span>
+            <span class="room-acc-sub">Build your own path from ${uniqueTemples.length} unique temples</span>
+          </div>
+          <div class="room-acc-right">
+            <span class="availability-badge request">Custom</span>
+            <span class="room-acc-chevron" aria-hidden="true">▾</span>
+          </div>
+        </button>
+        <div class="room-acc-collapse">
+          <div class="room-acc-collapse-inner">
+            <div class="room-acc-body">
+              <p class="room-option-desc">All unique temples across our packages are listed below (no duplicates). Select the ones you wish to visit:</p>
+              <div class="temple-choices" id="templeChoices">
+                ${uniqueTemples
+                  .map((t) => {
+                    const isSel = selectedCustomTemples.has(t.name);
+                    return `
+                      <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-temple="${escapeHtml(t.name)}" aria-pressed="${isSel}">
+                        <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                        <span class="temple-label">${escapeHtml(t.name)}</span>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+              <label class="custom-place-field">
+                <span>Mention the temple or place to visit (optional)</span>
+                <input type="text" id="customPlaceInput" placeholder="e.g., Devarajaswami Temple, Kanchi Kudil, Silk weavers..." />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    tourAccordionListEl.innerHTML = curatedHtml + customHtml;
+
+    // Bind simultaneous smooth open/close for Tours accordion
+    tourAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
+      hdr.addEventListener("click", () => {
+        const item = hdr.closest(".room-acc-item");
+        const idx = Number(item.dataset.tourIdx);
+        if (selectedTourIndex === idx) return;
+        selectedTourIndex = idx;
+        currentTourPhotoIndex = 0;
+
+        tourAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
+          const isMatch = Number(el.dataset.tourIdx) === idx;
+          el.classList.toggle("expanded", isMatch);
+          el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isMatch));
+        });
+
+        item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        updateTourPreview();
+      });
+    });
+
+    // Bind custom temple toggles
+    tourAccordionListEl.querySelectorAll(".temple-choice").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const name = btn.dataset.temple;
+        const isSel = btn.classList.toggle("selected");
+        btn.setAttribute("aria-pressed", String(isSel));
+        const box = btn.querySelector(".temple-checkbox");
+        if (box) box.textContent = isSel ? "✓" : "";
+        if (isSel) selectedCustomTemples.add(name);
+        else selectedCustomTemples.delete(name);
+        currentTourPhotoIndex = 0;
+        updateTourPreview();
+      });
+    });
+
+    document.getElementById("customPlaceInput")?.addEventListener("input", updateTourPreview);
+    updateTourPreview();
+  }
+
+  function renderCustomTemples() {
+    // Handled inside renderPackages() Custom Package accordion item
+  }
+
+  function updateTourPreview() {
+    if (!tourPhotoImgEl) return;
+    const pkgs = siteData.packages || [];
+    const isCustom = selectedTourIndex >= pkgs.length;
+
+    let title = "Custom Package";
+    let duration = "Flexible · Custom Itinerary";
+    let price = "Custom Quote";
+    let meta = "Tailored Kanchipuram temple tour";
+    let temples = [];
+    let inclusions = ["Private transportation & pickup", "Flexible temple timings", "Local assistance"];
+    let fallbackImg = "assets/acea1.png";
+
+    if (!isCustom && pkgs[selectedTourIndex]) {
+      const p = pkgs[selectedTourIndex];
+      title = p.name;
+      duration = p.duration;
+      price = p.price;
+      meta = `${p.name} · ${p.unit}`;
+      temples = p.temples || [];
+      inclusions = p.inclusions || [];
+      fallbackImg = p.image || "assets/acea1.png";
+    } else {
+      temples = Array.from(selectedCustomTemples);
+      const extra = document.getElementById("customPlaceInput")?.value.trim();
+      if (extra) temples.push(extra);
+      duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} Selected`;
+      meta = "Custom Package · Private & flexible";
+    }
+
+    const slides = temples.length
+      ? temples.map((t) => ({ name: t, src: getTemplePhoto(t, fallbackImg) }))
+      : [{ name: title, src: fallbackImg }];
+
+    if (currentTourPhotoIndex >= slides.length) currentTourPhotoIndex = 0;
+    if (currentTourPhotoIndex < 0) currentTourPhotoIndex = slides.length - 1;
+
+    const currentSlide = slides[currentTourPhotoIndex];
+    tourPhotoImgEl.src = currentSlide.src;
+    tourPhotoImgEl.alt = currentSlide.name;
+    tourPhotoTitleEl.textContent = currentSlide.name;
+    tourPhotoCounterEl.textContent = `${currentTourPhotoIndex + 1} / ${slides.length}`;
+
+    tourDurationBadgeEl.textContent = duration;
+    tourCoveredTemplesEl.innerHTML = temples.length
+      ? temples.map((t) => `<span class="tour-temple-chip">${escapeHtml(t)}</span>`).join("")
+      : `<span class="tour-temple-chip">Select temples on the left</span>`;
+
+    tourBreakdownListEl.innerHTML = inclusions
+      .map((inc) => `<div class="price-line muted"><span>✓  ${escapeHtml(inc)}</span><span>Included</span></div>`)
+      .join("");
+
+    tourSelectedPriceEl.textContent = price;
+    tourSelectedMetaEl.textContent = meta;
+  }
+
+  tourPhotoPrevBtn?.addEventListener("click", () => {
+    const pkgs = siteData.packages || [];
+    const isCustom = selectedTourIndex >= pkgs.length;
+    const len = isCustom ? Math.max(selectedCustomTemples.size, 1) : Math.max((pkgs[selectedTourIndex]?.temples || []).length, 1);
+    currentTourPhotoIndex = (currentTourPhotoIndex - 1 + len) % len;
+    updateTourPreview();
+  });
+
+  tourPhotoNextBtn?.addEventListener("click", () => {
+    const pkgs = siteData.packages || [];
+    const isCustom = selectedTourIndex >= pkgs.length;
+    const len = isCustom ? Math.max(selectedCustomTemples.size, 1) : Math.max((pkgs[selectedTourIndex]?.temples || []).length, 1);
+    currentTourPhotoIndex = (currentTourPhotoIndex + 1) % len;
+    updateTourPreview();
+  });
+
+  bookTourBtn?.addEventListener("click", () => {
+    const pkgs = siteData.packages || [];
+    if (selectedTourIndex < pkgs.length && pkgs[selectedTourIndex]) {
+      const p = pkgs[selectedTourIndex];
+      openModal(`${p.name} (${p.duration}) — ${p.price}`);
+    } else {
+      const selected = Array.from(selectedCustomTemples);
+      const extra = document.getElementById("customPlaceInput")?.value.trim();
+      if (extra) selected.push(`Custom: ${extra}`);
+      openModal(selected.length ? `Custom Tour (${selected.join(", ")})` : "Custom Tour — Kanchipuram");
+    }
+  });
 
   // Render Facilities
   function renderFacilities() {

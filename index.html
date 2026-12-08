@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261208" />
+  <link rel="stylesheet" href="styles.css?v=20261208b" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -40,7 +40,7 @@
         <a href="#home" class="nav-link active" data-nav-tab="residency">Home</a>
         <a href="#residency-rooms" class="nav-link" data-nav-tab="residency">Residency</a>
         <a href="#packages" class="nav-link" data-nav-tab="tours">Packages</a>
-        <a href="#custom-tour" class="nav-link" data-nav-tab="tours">Custom Tour</a>
+        <a href="#packages" class="nav-link" data-nav-tab="tours">Custom Tour</a>
         <a href="#contact" class="nav-link">Contact</a>
         <button type="button" class="btn btn-maroon btn-header-desktop" data-book="General Booking">
           <span>Book Now</span>
@@ -136,47 +136,49 @@
               <p class="packages-subtitle">Expand a room on the left to view complimentary benefits, AC options &amp; add-ons.</p>
             </div>
 
-            <div class="residency-split">
-              <!-- LEFT: Expandable Room Accordion + Add-ons -->
-              <div class="room-accordion-col">
-                <div class="room-accordion-list" id="roomAccordionList">
-                  <!-- Rendered dynamically by script.js -->
-                </div>
-              </div>
-
-              <!-- RIGHT: Top (Photo Carousel with full-height Left/Right buttons) + Bottom (Itemized Price & Total) -->
-              <div class="room-preview-card">
-                <div class="room-photo-stage">
-                  <button type="button" class="photo-nav-strip photo-nav-prev" id="roomPhotoPrev" aria-label="Previous room photo">
-                    <span>‹</span>
-                  </button>
-                  <img src="assets/34efc.png" alt="Selected room preview" class="room-photo-img" id="roomPhotoImg" />
-                  <button type="button" class="photo-nav-strip photo-nav-next" id="roomPhotoNext" aria-label="Next room photo">
-                    <span>›</span>
-                  </button>
-                  <div class="room-photo-caption">
-                    <span id="roomPhotoTitle">Room 1 — Classic Stay</span>
-                    <span id="roomPhotoCounter">1 / 3</span>
-                  </div>
-                </div>
-
-                <div class="room-price-panel">
-                  <div class="price-panel-head">
-                    <p class="temples-label">PRICE BREAKDOWN</p>
-                    <span class="availability-badge" id="previewAvailability">Available</span>
-                  </div>
-                  <div class="price-breakdown-list" id="priceBreakdownList">
+            <div class="split-box-frame">
+              <div class="residency-split">
+                <!-- LEFT: Expandable Room Accordion + Add-ons -->
+                <div class="room-accordion-col">
+                  <div class="room-accordion-list" id="roomAccordionList">
                     <!-- Rendered dynamically by script.js -->
                   </div>
-                  <div class="room-booking-footer">
-                    <div>
-                      <p class="price-label">Estimated Total</p>
-                      <p class="package-price-value" id="selectedRoomPrice">₹ 1,800</p>
-                      <p class="price-unit" id="selectedRoomMeta">Room 1 — Classic Stay · AC · per night</p>
-                    </div>
-                    <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
-                      <span>Book Residency  ↗</span>
+                </div>
+
+                <!-- RIGHT: Top (Photo Carousel with full-height Left/Right buttons) + Bottom (Itemized Price & Total) -->
+                <div class="room-preview-card">
+                  <div class="room-photo-stage">
+                    <button type="button" class="photo-nav-strip photo-nav-prev" id="roomPhotoPrev" aria-label="Previous room photo">
+                      <span>‹</span>
                     </button>
+                    <img src="assets/34efc.png" alt="Selected room preview" class="room-photo-img" id="roomPhotoImg" />
+                    <button type="button" class="photo-nav-strip photo-nav-next" id="roomPhotoNext" aria-label="Next room photo">
+                      <span>›</span>
+                    </button>
+                    <div class="room-photo-caption">
+                      <span id="roomPhotoTitle">Room 1 — Classic Stay</span>
+                      <span id="roomPhotoCounter">1 / 3</span>
+                    </div>
+                  </div>
+
+                  <div class="room-price-panel">
+                    <div class="price-panel-head">
+                      <p class="temples-label">PRICE BREAKDOWN</p>
+                      <span class="availability-badge" id="previewAvailability">Available</span>
+                    </div>
+                    <div class="price-breakdown-list" id="priceBreakdownList">
+                      <!-- Rendered dynamically by script.js -->
+                    </div>
+                    <div class="room-booking-footer">
+                      <div>
+                        <p class="price-label">Estimated Total</p>
+                        <p class="package-price-value" id="selectedRoomPrice">₹ 1,800</p>
+                        <p class="price-unit" id="selectedRoomMeta">Room 1 — Classic Stay · AC · per night</p>
+                      </div>
+                      <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
+                        <span>Book Residency  ↗</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -186,6 +188,72 @@
 
         <!-- TAB 2: KANCHI TOURS & TRAVELS -->
         <div id="panel-tours" class="tab-panel" role="tabpanel" aria-labelledby="tab-tours" hidden>
+          <!-- Curated & Custom Tour Packages (Unified 2-Column Split Box) -->
+          <section id="packages" class="packages-section">
+            <div class="packages-header">
+              <div class="packages-heading-group">
+                <p class="eyebrow">KANCHI TOURS &amp; TRAVELS</p>
+                <h2 class="packages-title">Choose your temple tour &amp; custom path.</h2>
+              </div>
+              <p class="packages-subtitle">Expand a package or Custom Package on the left to preview temple photos &amp; pricing.</p>
+            </div>
+
+            <div class="split-box-frame">
+              <div class="residency-split">
+                <!-- LEFT: Expandable Package Accordion + Custom Package -->
+                <div class="room-accordion-col">
+                  <div class="room-accordion-list" id="tourAccordionList">
+                    <!-- Rendered dynamically by script.js -->
+                  </div>
+                </div>
+
+                <!-- RIGHT: Top (Temple Photo Carousel) + Bottom (Covered Temples & Package Amount) -->
+                <div class="room-preview-card">
+                  <div class="room-photo-stage">
+                    <button type="button" class="photo-nav-strip photo-nav-prev" id="tourPhotoPrev" aria-label="Previous temple photo">
+                      <span>‹</span>
+                    </button>
+                    <img src="assets/acea1.png" alt="Temple preview" class="room-photo-img" id="tourPhotoImg" />
+                    <button type="button" class="photo-nav-strip photo-nav-next" id="tourPhotoNext" aria-label="Next temple photo">
+                      <span>›</span>
+                    </button>
+                    <div class="room-photo-caption">
+                      <span id="tourPhotoTitle">Kamakshi Amman Temple</span>
+                      <span id="tourPhotoCounter">1 / 4</span>
+                    </div>
+                  </div>
+
+                  <div class="room-price-panel">
+                    <div class="price-panel-head">
+                      <p class="temples-label">TEMPLES &amp; PACKAGE SUMMARY</p>
+                      <span class="availability-badge" id="tourDurationBadge">1 day · 4 Temples</span>
+                    </div>
+                    <div class="tour-covered-chips" id="tourCoveredTemples">
+                      <!-- Covered temples chips -->
+                    </div>
+                    <div class="price-breakdown-list" id="tourBreakdownList">
+                      <!-- Package inclusions & summary -->
+                    </div>
+                    <div class="room-booking-footer">
+                      <div>
+                        <p class="price-label">Package Amount</p>
+                        <p class="package-price-value" id="tourSelectedPrice">₹ 1,499</p>
+                        <p class="price-unit" id="tourSelectedMeta">The Sacred City Escape · per person</p>
+                      </div>
+                      <button type="button" class="btn btn-maroon" id="bookTourBtn">
+                        <span>Book Package  ↗</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <p class="packages-disclaimer">
+              Prices, temple lists, and saree shopping inclusions are managed via the Admin panel. Final itinerary will be confirmed at booking.
+            </p>
+          </section>
+
           <!-- Special Darshan -->
           <section id="special-darshan" class="darshan-section">
             <div class="darshan-editorial">
@@ -194,66 +262,6 @@
               </div>
               <div class="darshan-details" id="darshanDetails">
                 <!-- Rendered dynamically from store.js -->
-              </div>
-            </div>
-          </section>
-
-          <!-- Current Packages -->
-          <section id="packages" class="packages-section">
-            <div class="packages-header">
-              <div class="packages-heading-group">
-                <p class="eyebrow">CURATED TEMPLE PACKAGES</p>
-                <h2 class="packages-title">Choose a curated temple path.</h2>
-              </div>
-              <p class="packages-subtitle">Default packages managed from Admin, or build your own below.</p>
-            </div>
-
-            <div class="packages-grid" id="packagesGrid">
-              <!-- Rendered dynamically from store.js -->
-            </div>
-
-            <p class="packages-disclaimer">
-              Prices, temple lists, and saree shopping inclusions are managed via the Admin panel. Final itinerary will be confirmed at booking.
-            </p>
-          </section>
-
-          <!-- Custom Tour -->
-          <section id="custom-tour" class="custom-section">
-            <div class="custom-layout">
-              <div class="custom-intro">
-                <p class="hero-eyebrow">CUSTOM PACKAGES · DESIGNED AROUND YOU</p>
-                <h2 class="custom-title">
-                  <span>Your Journey,</span>
-                  <span>Your Choice</span>
-                </h2>
-                <p class="custom-desc">
-                  Follow your own spiritual path. Select any temples you’d love to visit in Kanchipuram, or mention any additional temple or place below.
-                </p>
-                <div class="custom-points">
-                  <p>01   Select from all available temples</p>
-                  <p>02   Mention any extra temple or place to visit</p>
-                  <p>03   Private travel, pickup &amp; comfortable rooms</p>
-                </div>
-                <button type="button" class="btn btn-gold btn-custom" id="planCustomTripBtn">
-                  <span>Plan Your Custom Trip  ↗</span>
-                </button>
-              </div>
-
-              <div class="custom-card">
-                <h3 class="custom-card-title">Your temples. Your itinerary.</h3>
-                <p class="custom-card-subtitle">Select all temples you wish to include in your custom package.</p>
-                <div class="temple-choices" id="templeChoices" role="group" aria-label="Select temples for your custom itinerary">
-                  <!-- Rendered dynamically from store.js -->
-                </div>
-                <label class="custom-place-field">
-                  <span>Mention the temple or place to visit (optional)</span>
-                  <input
-                    type="text"
-                    id="customPlaceInput"
-                    placeholder="e.g., Devarajaswami Temple, Kanchi Kudil, Silk weavers..."
-                  />
-                </label>
-                <p class="custom-card-note">Have a special request? We’re happy to help.</p>
               </div>
             </div>
           </section>
@@ -289,7 +297,7 @@
           <a href="#home" class="footer-link" data-nav-tab="residency">Srineevasa Residency</a>
           <a href="#packages" class="footer-link" data-nav-tab="tours">Kanchi Tours &amp; Travels</a>
           <a href="#special-darshan" class="footer-link" data-nav-tab="tours">Special Darshan</a>
-          <a href="#custom-tour" class="footer-link" data-nav-tab="tours">Custom Tour</a>
+          <a href="#packages" class="footer-link" data-nav-tab="tours">Custom Tour</a>
           <a href="admin" class="footer-link">Admin Login ↗</a>
         </div>
 
@@ -365,7 +373,7 @@
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261208"></script>
-  <script src="script.js?v=20261208"></script>
+  <script src="store.js?v=20261208b"></script>
+  <script src="script.js?v=20261208b"></script>
 </body>
 </html>

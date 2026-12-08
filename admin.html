@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209c" />
+  <link rel="stylesheet" href="admin.css?v=20261209d" />
 </head>
 <body>
   <!-- Login View -->
@@ -64,7 +64,7 @@
             <span class="nav-group-chevron">▾</span>
           </button>
           <div class="nav-group-items">
-            <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Inventory</button>
+            <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Availability &amp; Status</button>
             <button type="button" class="sidebar-item" data-section="sec-media">Room Photos &amp; Videos</button>
             <button type="button" class="sidebar-item" data-section="sec-intro">Website Text &amp; Content</button>
             <button type="button" class="sidebar-item" data-section="sec-rooms">Room Options (AC / Non-AC)</button>
@@ -110,10 +110,10 @@
 
       <!-- RIGHT: Active Section Content (scrolls internally only) -->
       <main class="admin-main-pane">
-        <!-- 1. Inventory -->
+        <!-- 1. Room Availability & Status -->
         <section id="sec-inventory" class="admin-section-pane">
           <div class="panel-card">
-            <h2>Room Inventory (Fixed 3 Rooms)</h2>
+            <h2>Room Availability &amp; Status</h2>
             <p class="helper-text" id="inventorySummary">Total Rooms: 3 | Booked / Locked: 0 | Available: 3</p>
             <div id="inventoryRoomsGrid" class="stack-list"></div>
           </div>
@@ -415,7 +415,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209c"></script>
-  <script src="admin.js?v=20261209c"></script>
+  <script src="store.js?v=20261209d"></script>
+  <script src="admin.js?v=20261209d"></script>
 </body>
 </html>

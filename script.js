@@ -193,11 +193,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         availability: r.availability || fallback.availability || "Available",
       };
     });
-    if (siteData.residency.roomOptions.length <= 3) {
-      siteData.residency.roomOptions.push(
-        structuredClone(defaultRooms[3]),
-        structuredClone(defaultRooms[4])
-      );
+    if (siteData.residency.roomOptions.length <= 3 && defaultRooms[3]) {
+      siteData.residency.roomOptions.push(structuredClone(defaultRooms[3]));
     }
   }
   const roomAddons = Array.isArray(siteData.residency.roomAddons) && siteData.residency.roomAddons.length

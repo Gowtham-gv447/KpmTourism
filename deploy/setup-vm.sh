@@ -37,7 +37,7 @@ server {
     listen 80 default_server;
     server_name _;
 
-    client_max_body_size 15M;
+    client_max_body_size 35M;
     root /opt/kpmtourism/app;
     index index.html;
 

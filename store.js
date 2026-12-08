@@ -22,9 +22,9 @@ const DEFAULT_SITE_DATA = {
     onlineBookedRooms: 0,
     availableRooms: 3,
     roomMedia: [
-      { url: "assets/34efc.png", type: "image", caption: "Srineevasa Residency — Classic Room" },
-      { url: "assets/acea1.png", type: "image", caption: "Calm & Hygienic Interiors" },
-      { url: "assets/ac226.png", type: "image", caption: "Steps from Kanchipuram Temples" },
+      { url: "assets/room-bedroom.jpg", type: "image", caption: "Srineevasa Residency — AC Guest Bedroom" },
+      { url: "assets/room-lounge.jpg", type: "image", caption: "Bright Sitting Lounge & Dining Nook" },
+      { url: "assets/34efc.png", type: "image", caption: "Steps from Kamakshi Amman Temple" },
     ],
     roomOptions: [
       {

@@ -134,9 +134,12 @@ document.addEventListener("DOMContentLoaded", () => {
       .map(
         (m, i) => `
       <div class="item-box" data-media-idx="${i}">
-        <div class="inline-row">
+        <div class="inline-row" style="align-items:center;">
+          ${m.type === "video"
+            ? `<video src="${escapeAttr(m.url)}" style="width:96px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);" muted></video>`
+            : `<img src="${escapeAttr(m.url)}" alt="Preview" style="width:96px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);" />`}
           <label class="field" style="flex:2; min-width:200px;">
-            <span>Image / Video URL or Upload</span>
+            <span>Image / Video URL or Upload New</span>
             <div class="inline-row">
               <input type="text" data-m-url value="${escapeAttr(m.url)}" style="flex:1;" />
               <input type="file" accept="image/*,video/*" data-m-upload="${i}" style="max-width:210px;" />
@@ -183,15 +186,17 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!res.ok) throw new Error("Upload failed");
           const data = await res.json();
           const box = input.closest(".item-box");
-          box.querySelector("[data-m-url]").value = `${API_BASE_URL}${data.url}`;
-          if (data.contentType && data.contentType.startsWith("video/")) {
-            box.querySelector("[data-m-type]").value = "video";
-          } else {
-            box.querySelector("[data-m-type]").value = "image";
-          }
-          toast.textContent = "Media uploaded to Oracle DB!";
+          const idx = Number(box.dataset.mediaIdx);
+          const isVid = data.contentType && data.contentType.startsWith("video/");
+          siteData.residency.roomMedia[idx] = {
+            url: `${API_BASE_URL}${data.url}`,
+            type: isVid ? "video" : "image",
+            caption: box.querySelector("[data-m-caption]").value.trim() || file.name,
+          };
+          renderRoomMediaEditor();
+          toast.textContent = "Media uploaded! Click Save Changes to publish to the website.";
           toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 2500);
+          setTimeout(() => { toast.hidden = true; }, 3500);
         } catch {
           alert("Media upload requires the Java + Oracle backend to be running.");
         }

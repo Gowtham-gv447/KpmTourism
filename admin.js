@@ -100,14 +100,19 @@ document.addEventListener("DOMContentLoaded", () => {
       summaryEl.textContent = `Total Rooms: ${totalR} | Booked / Locked: ${bookedCount} | Available: ${availCount}`;
     }
 
+    if (!siteData.residency.bookedDatesByRoom || typeof siteData.residency.bookedDatesByRoom !== "object") {
+      siteData.residency.bookedDatesByRoom = {};
+    }
     const grid = document.getElementById("inventoryRoomsGrid");
     if (!grid) return;
     grid.innerHTML = rooms
       .map((r, idx) => {
         const isLocked = r.availability === "Unavailable";
-        const activeBooking = (bookingsList || []).find(
+        const activeBookings = (bookingsList || []).filter(
           (b) => b.bookingType === "RESIDENCY" && b.roomId === r.id && b.status !== "Cancelled" && b.status !== "Completed"
         );
+        const onlineDates = new Set(activeBookings.map((b) => b.preferredDate).filter(Boolean));
+        const allDates = Array.from(new Set([...(siteData.residency.bookedDatesByRoom[r.id] || []), ...onlineDates])).sort();
         return `
           <div class="item-box" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"};">
             <div class="inline-row" style="justify-content:space-between; align-items:center;">
@@ -122,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   AC: ${escapeAttr(r.acPrice || "—")} · Non-AC: ${r.nonAcAvailable !== false ? escapeAttr(r.nonAcPrice || "—") : "Disabled"}
                   ${r.offer ? ` · Offer: ${escapeAttr(r.offer)}` : ""}
                 </p>
-                ${activeBooking ? `<p class="helper-text" style="margin-top:2px; color:#991b1b;">Booked by: <strong>${escapeAttr(activeBooking.customerName || "Guest")}</strong> (${escapeAttr(activeBooking.phone || "")}) · Date: ${escapeAttr(activeBooking.preferredDate || "")}</p>` : ""}
+                ${activeBookings.length ? `<p class="helper-text" style="margin-top:2px; color:#991b1b;">Online Booked: ${activeBookings.map((b) => `<strong>${escapeAttr(b.customerName || "Guest")}</strong> (${escapeAttr(b.preferredDate || "")})`).join(", ")}</p>` : ""}
               </div>
               <button
                 type="button"
@@ -130,13 +135,53 @@ document.addEventListener("DOMContentLoaded", () => {
                 data-toggle-lock="${escapeAttr(r.id)}"
                 data-next-avail="${isLocked ? "Available" : "Unavailable"}"
               >
-                ${isLocked ? "Unlock (Make Available)" : "Lock as Booked"}
+                ${isLocked ? "Unlock (Make Available)" : "Lock All Dates"}
               </button>
+            </div>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-cream);">
+              <div class="inline-row" style="align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:600; color:var(--bg-maroon);">Booked Dates:</span>
+                ${allDates.length
+                  ? allDates.map((d) => `
+                    <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; background:#fee2e2; color:#991b1b; font-size:12px; font-weight:600;">
+                      ${escapeAttr(d)}${onlineDates.has(d) ? " (Online)" : `<button type="button" data-del-date="${escapeAttr(d)}" data-del-date-room="${escapeAttr(r.id)}" style="border:none; background:transparent; color:#991b1b; font-weight:700; cursor:pointer; padding:0 2px;">×</button>`}
+                    </span>
+                  `).join("")
+                  : `<span class="helper-text">No dates booked</span>`}
+              </div>
+              <div class="inline-row" style="margin-top:8px; align-items:center; gap:8px;">
+                <input type="date" data-add-date-input="${escapeAttr(r.id)}" style="padding:5px 8px; border:1px solid var(--border-cream); border-radius:4px; font-size:12px;" />
+                <button type="button" class="btn btn-outline btn-sm" data-add-date-btn="${escapeAttr(r.id)}">+ Mark Date Booked</button>
+              </div>
             </div>
           </div>
         `;
       })
       .join("");
+
+    grid.querySelectorAll("[data-add-date-btn]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const roomId = btn.dataset.addDateBtn;
+        const input = grid.querySelector(`[data-add-date-input="${roomId}"]`);
+        const dateVal = input?.value;
+        if (!dateVal) return;
+        const list = siteData.residency.bookedDatesByRoom[roomId] || [];
+        if (!list.includes(dateVal)) list.push(dateVal);
+        siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+        renderInventoryEditor(bookingsList);
+        await persistAllToServer("Successfully saved!");
+      });
+    });
+
+    grid.querySelectorAll("[data-del-date]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const roomId = btn.dataset.delDateRoom;
+        const dateVal = btn.dataset.delDate;
+        siteData.residency.bookedDatesByRoom[roomId] = (siteData.residency.bookedDatesByRoom[roomId] || []).filter((d) => d !== dateVal);
+        renderInventoryEditor(bookingsList);
+        await persistAllToServer("Successfully saved!");
+      });
+    });
 
     grid.querySelectorAll("[data-toggle-lock]").forEach((btn) => {
       btn.addEventListener("click", async () => {

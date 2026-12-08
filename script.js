@@ -202,6 +202,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   let selectedRoomIndex = 0;
   let selectedRoomCount = 1;
   let selectedGuestCount = 2;
+  let selectedCheckDate = (() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  })();
   let selectedAcMode = "ac";
   let currentMediaIndex = 0;
   let pendingBookingType = "TOUR";
@@ -267,6 +274,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     bookingExperience.value = experienceLabel;
     const guestsInput = bookingForm?.querySelector('input[name="guests"]');
     if (guestsInput && meta?.guests) guestsInput.value = meta.guests;
+    const dateInput = bookingForm?.querySelector('input[name="date"]');
+    if (dateInput && (meta?.date || selectedCheckDate)) dateInput.value = meta?.date || selectedCheckDate;
     bookingForm.hidden = false;
     const confirmView = document.getElementById("bookingConfirmView");
     if (confirmView) confirmView.hidden = true;
@@ -503,6 +512,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     return `Room ${idx + 1}`;
   }
 
+  function formatDisplayDate(iso) {
+    if (!iso) return "";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return iso;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  }
+
   function renderResidencyForm() {
     if (!residencyFormCardEl) return;
     const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length
@@ -511,29 +528,42 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (selectedRoomIndex >= rooms.length) selectedRoomIndex = 0;
     if (selectedRoomIndex < 0) selectedRoomIndex = 0;
 
+    const bookedDatesByRoom = siteData.residency.bookedDatesByRoom || {};
     const totalRooms = Number(siteData.residency.totalRooms ?? rooms.length ?? 3);
-    const availableRooms = Math.max(0, Number(siteData.residency.availableRooms ?? totalRooms));
+    const availableRooms = rooms.filter((r) => {
+      if (r.availability === "Unavailable") return false;
+      const dates = bookedDatesByRoom[r.id] || [];
+      return !dates.includes(selectedCheckDate);
+    }).length;
     const room = rooms[selectedRoomIndex] || rooms[0];
     if (!room) return;
 
     const roomTitle = getCleanRoomName(selectedRoomIndex);
     const roomTabsHtml = `
-      <div class="room-tabs-bar" role="tablist" aria-label="Select Room">
-        ${rooms
-          .map(
-            (r, idx) => `
-          <button
-            type="button"
-            class="room-tab-btn ${idx === selectedRoomIndex ? "active" : ""}"
-            role="tab"
-            aria-selected="${idx === selectedRoomIndex}"
-            data-room-tab="${idx}"
-          >
-            ${escapeHtml(getCleanRoomName(idx))}
-          </button>
-        `
-          )
-          .join("")}
+      <div class="room-tabs-bar">
+        <div class="room-tabs-scroll" role="tablist" aria-label="Select Room">
+          ${rooms
+            .map(
+              (r, idx) => `
+            <button
+              type="button"
+              class="room-tab-btn ${idx === selectedRoomIndex ? "active" : ""}"
+              role="tab"
+              aria-selected="${idx === selectedRoomIndex}"
+              data-room-tab="${idx}"
+              style="flex-shrink:0;"
+            >
+              ${escapeHtml(getCleanRoomName(idx))}
+            </button>
+          `
+            )
+            .join("")}
+        </div>
+        <label class="room-date-picker" title="Select Check-in Date">
+          <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
+          <span aria-hidden="true">📅</span>
+          <input type="date" id="roomCheckDateInput" class="room-date-native" value="${escapeHtml(selectedCheckDate)}" />
+        </label>
       </div>
     `;
 
@@ -543,7 +573,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
     const hasClimate = acOk || nonAcOk;
-    const isRoomUnavailable = availableRooms === 0 || room.availability === "Unavailable";
+    const isDateBooked = Array.isArray(bookedDatesByRoom[room.id]) && bookedDatesByRoom[room.id].includes(selectedCheckDate);
+    const isRoomUnavailable = room.availability === "Unavailable" || isDateBooked;
     const benefitsList = getRoomBenefits(room);
     const compList = getRoomComplimentary(room);
     const metaBoxesHtml = [
@@ -637,6 +668,12 @@ document.addEventListener("DOMContentLoaded", async () => {
           renderResidencyForm();
           updateRoomMedia();
         });
+      });
+      document.getElementById("roomCheckDateInput")?.addEventListener("change", (e) => {
+        if (e.target.value) {
+          selectedCheckDate = e.target.value;
+          renderResidencyForm();
+        }
       });
       return;
     }
@@ -754,6 +791,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         renderResidencyForm();
         updateRoomMedia();
       });
+    });
+
+    document.getElementById("roomCheckDateInput")?.addEventListener("change", (e) => {
+      if (e.target.value) {
+        selectedCheckDate = e.target.value;
+        renderResidencyForm();
+      }
     });
 
     residencyFormCardEl.querySelectorAll("[data-room-count]").forEach((btn) => {
@@ -1359,6 +1403,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (pendingBookingType === "RESIDENCY") {
       const fresh = await fetchSiteDataFromApi();
       siteData.residency.availableRooms = fresh.residency?.availableRooms ?? Math.max(0, (siteData.residency.availableRooms ?? 3) - pendingRoomCount);
+      if (fresh.residency?.bookedDatesByRoom) {
+        siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom;
+      }
       if (Array.isArray(fresh.residency?.roomOptions)) {
         siteData.residency.roomOptions = fresh.residency.roomOptions;
       }

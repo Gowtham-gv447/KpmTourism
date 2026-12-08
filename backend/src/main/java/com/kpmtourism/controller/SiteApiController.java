@@ -161,6 +161,7 @@ public class SiteApiController {
         residency.put("complimentaryItems", comps);
         residency.put("facilities", facilities);
         Map<String, Object> siteTexts = new LinkedHashMap<>();
+        Map<String, List<String>> bookedDatesByRoom = new LinkedHashMap<>();
         if (s.getResidencyExtrasJson() != null) {
             Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
             if (extras.containsKey("masterBenefits")) residency.put("masterBenefits", extras.get("masterBenefits"));
@@ -168,10 +169,28 @@ public class SiteApiController {
             if (extras.containsKey("roomAddons")) residency.put("roomAddons", extras.get("roomAddons"));
             if (extras.containsKey("roomMedia")) residency.put("roomMedia", extras.get("roomMedia"));
             if (extras.containsKey("roomMediaByRoom")) residency.put("roomMediaByRoom", extras.get("roomMediaByRoom"));
+            if (extras.get("bookedDatesByRoom") instanceof Map<?, ?> bd) {
+                bd.forEach((k, v) -> {
+                    if (v instanceof List<?> list) {
+                        List<String> dates = list.stream().map(String::valueOf).filter(d -> !d.isBlank()).distinct().collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+                        bookedDatesByRoom.put(String.valueOf(k), dates);
+                    }
+                });
+            }
             if (extras.get("siteTexts") instanceof Map<?, ?> st) {
                 st.forEach((k, v) -> siteTexts.put(String.valueOf(k), v));
             }
         }
+        // Merge active online bookings' preferredDate into bookedDatesByRoom automatically
+        bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
+                .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
+                .filter(b -> b.getRoomId() != null && !b.getRoomId().isBlank() && b.getPreferredDate() != null && !b.getPreferredDate().isBlank())
+                .forEach(b -> bookedDatesByRoom
+                        .computeIfAbsent(b.getRoomId(), k -> new ArrayList<>())
+                        .add(b.getPreferredDate().trim()));
+        bookedDatesByRoom.replaceAll((k, v) -> v.stream().distinct().sorted().toList());
+        residency.put("bookedDatesByRoom", bookedDatesByRoom);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("residency", residency);
@@ -193,6 +212,7 @@ public class SiteApiController {
         String bookingType = String.valueOf(body.getOrDefault("bookingType", "TOUR"));
         int requestedRooms = body.get("roomCount") != null ? Integer.parseInt(String.valueOf(body.get("roomCount"))) : 1;
         String roomId = body.get("roomId") != null ? String.valueOf(body.get("roomId")).trim() : "";
+        String preferredDate = strVal(body.get("date"));
 
         if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
             final String requestedRoomId = roomId;
@@ -214,9 +234,16 @@ public class SiteApiController {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body(Map.of("error", "Selected room is already booked"));
             }
-            targetRoom.setAvailability("Unavailable");
-            roomRepo.save(targetRoom);
-            roomId = targetRoom.getCode();
+            final String finalRoomCode = targetRoom.getCode();
+            boolean dateAlreadyBooked = !preferredDate.isBlank() && bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                    .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
+                    .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
+                    .anyMatch(b -> finalRoomCode.equalsIgnoreCase(b.getRoomId()) && preferredDate.equals(b.getPreferredDate()));
+            if (dateAlreadyBooked) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Selected room is already booked on " + preferredDate));
+            }
+            roomId = finalRoomCode;
         }
 
         BookingRequest req = new BookingRequest();
@@ -284,6 +311,7 @@ public class SiteApiController {
             if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
             if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
             if (res.containsKey("roomMediaByRoom")) extras.put("roomMediaByRoom", res.get("roomMediaByRoom"));
+            if (res.containsKey("bookedDatesByRoom")) extras.put("bookedDatesByRoom", res.get("bookedDatesByRoom"));
             if (payload.containsKey("siteTexts")) extras.put("siteTexts", payload.get("siteTexts"));
             s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);

@@ -205,6 +205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let currentMediaIndex = 0;
   let pendingBookingType = "TOUR";
   let pendingRoomCount = 1;
+  let pendingRoomId = "";
   const selectedAddons = new Set();
 
   // Elements
@@ -256,9 +257,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const modalSuccess = document.getElementById("modalSuccess");
   const planCustomTripBtn = document.getElementById("planCustomTripBtn");
 
-  function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1) {
+  function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1, roomId = "") {
     pendingBookingType = bookingType;
     pendingRoomCount = roomCount;
+    pendingRoomId = roomId;
     bookingExperience.value = experienceLabel;
     bookingForm.hidden = false;
     modalSuccess.hidden = true;
@@ -743,7 +745,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       openModal(
         `Srineevasa Residency — ${roomTitle} (${modeLabel})${addonText} — Est. ${totalDisplay}`,
         "RESIDENCY",
-        1
+        1,
+        room.id
       );
     });
   }
@@ -782,6 +785,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (emptyTextEl) emptyTextEl.textContent = `No photos or videos added for ${getCleanRoomName(selectedRoomIndex)} yet.`;
       roomPhotoTitleEl.textContent = getCleanRoomName(selectedRoomIndex);
       roomPhotoCounterEl.textContent = "0 / 0";
+      const dlBtnEmpty = document.getElementById("roomMediaDownloadBtn");
+      if (dlBtnEmpty) dlBtnEmpty.hidden = true;
       return;
     }
 
@@ -820,6 +825,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     roomPhotoTitleEl.textContent = item.caption || "Srineevasa Residency";
     roomPhotoCounterEl.textContent = `${currentMediaIndex + 1} / ${mediaList.length}`;
+    const dlBtn = document.getElementById("roomMediaDownloadBtn");
+    if (dlBtn) {
+      dlBtn.href = item.url;
+      const ext = isVideo ? "mp4" : "jpg";
+      const cleanCaption = (item.caption || `${getCleanRoomName(selectedRoomIndex)}-${currentMediaIndex + 1}`).replace(/[^a-z0-9._-]+/gi, "-");
+      dlBtn.setAttribute("download", `${cleanCaption}.${ext}`);
+      dlBtn.hidden = false;
+    }
     resetRoomAutoTimer();
   }
 
@@ -1236,6 +1249,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await submitBookingToApi({
       bookingType: pendingBookingType,
       roomCount: pendingRoomCount,
+      roomId: pendingRoomId,
       experience: formData.get("experience"),
       name: formData.get("name"),
       phone: formData.get("phone"),
@@ -1246,6 +1260,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (pendingBookingType === "RESIDENCY") {
       const fresh = await fetchSiteDataFromApi();
       siteData.residency.availableRooms = fresh.residency?.availableRooms ?? Math.max(0, (siteData.residency.availableRooms ?? 3) - pendingRoomCount);
+      if (Array.isArray(fresh.residency?.roomOptions)) {
+        siteData.residency.roomOptions = fresh.residency.roomOptions;
+      }
       renderResidencyForm();
     }
     bookingForm.hidden = true;

@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209a" />
+  <link rel="stylesheet" href="admin.css?v=20261209c" />
 </head>
 <body>
   <!-- Login View -->
@@ -64,7 +64,7 @@
             <span class="nav-group-chevron">▾</span>
           </button>
           <div class="nav-group-items">
-            <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Inventory &amp; Offline</button>
+            <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Inventory</button>
             <button type="button" class="sidebar-item" data-section="sec-media">Room Photos &amp; Videos</button>
             <button type="button" class="sidebar-item" data-section="sec-intro">Website Text &amp; Content</button>
             <button type="button" class="sidebar-item" data-section="sec-rooms">Room Options (AC / Non-AC)</button>
@@ -113,18 +113,9 @@
         <!-- 1. Inventory -->
         <section id="sec-inventory" class="admin-section-pane">
           <div class="panel-card">
-            <h2>Room Inventory &amp; Offline Bookings</h2>
-            <p class="helper-text" id="inventorySummary">Total: 3 | Online Booked: 0 | Offline Booked: 0 | Live Available: 3</p>
-            <div class="grid-2">
-              <label class="field">
-                <span>Total Rooms</span>
-                <input type="number" id="resTotalRooms" min="1" max="50" value="3" />
-              </label>
-              <label class="field">
-                <span>Offline Booked Rooms (Walk-in / Phone)</span>
-                <input type="number" id="resOfflineBooked" min="0" max="50" value="0" />
-              </label>
-            </div>
+            <h2>Room Inventory (Fixed 3 Rooms)</h2>
+            <p class="helper-text" id="inventorySummary">Total Rooms: 3 | Booked / Locked: 0 | Available: 3</p>
+            <div id="inventoryRoomsGrid" class="stack-list"></div>
           </div>
         </section>
 
@@ -424,7 +415,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209a"></script>
-  <script src="admin.js?v=20261209a"></script>
+  <script src="store.js?v=20261209c"></script>
+  <script src="admin.js?v=20261209c"></script>
 </body>
 </html>

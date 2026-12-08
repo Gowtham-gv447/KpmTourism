@@ -142,14 +142,11 @@ public class SiteApiController {
             return m;
         }).toList();
 
-        int totalRooms = s.getTotalRooms() != null ? s.getTotalRooms() : 3;
-        int offlineBooked = s.getOfflineBookedRooms() != null ? s.getOfflineBookedRooms() : 0;
-        int onlineBooked = bookingRepo.findAllByOrderByCreatedAtDesc().stream()
-                .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
-                .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
-                .mapToInt(b -> b.getRoomCount() != null ? b.getRoomCount() : 1)
-                .sum();
-        int availableRooms = Math.max(0, totalRooms - onlineBooked - offlineBooked);
+        int totalRooms = Math.max(1, rooms.size());
+        int bookedRooms = (int) rooms.stream()
+                .filter(m -> "Unavailable".equalsIgnoreCase(String.valueOf(m.get("availability"))))
+                .count();
+        int availableRooms = Math.max(0, totalRooms - bookedRooms);
 
         Map<String, Object> residency = new LinkedHashMap<>();
         residency.put("eyebrow", s.getResidencyEyebrow());
@@ -157,8 +154,8 @@ public class SiteApiController {
         residency.put("villaTitle", s.getVillaTitle());
         residency.put("villaSpecs", villaSpecs);
         residency.put("totalRooms", totalRooms);
-        residency.put("onlineBookedRooms", onlineBooked);
-        residency.put("offlineBookedRooms", offlineBooked);
+        residency.put("onlineBookedRooms", bookedRooms);
+        residency.put("offlineBookedRooms", 0);
         residency.put("availableRooms", availableRooms);
         residency.put("roomOptions", rooms);
         residency.put("complimentaryItems", comps);
@@ -191,29 +188,40 @@ public class SiteApiController {
     }
 
     @PostMapping("/bookings")
+    @Transactional
     public ResponseEntity<?> createBooking(@RequestBody Map<String, Object> body) {
         String bookingType = String.valueOf(body.getOrDefault("bookingType", "TOUR"));
         int requestedRooms = body.get("roomCount") != null ? Integer.parseInt(String.valueOf(body.get("roomCount"))) : 1;
+        String roomId = body.get("roomId") != null ? String.valueOf(body.get("roomId")).trim() : "";
 
         if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
-            SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
-            int totalRooms = s.getTotalRooms() != null ? s.getTotalRooms() : 3;
-            int offlineBooked = s.getOfflineBookedRooms() != null ? s.getOfflineBookedRooms() : 0;
-            int onlineBooked = bookingRepo.findAllByOrderByCreatedAtDesc().stream()
-                    .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
-                    .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
-                    .mapToInt(b -> b.getRoomCount() != null ? b.getRoomCount() : 1)
-                    .sum();
-            int availableRooms = Math.max(0, totalRooms - onlineBooked - offlineBooked);
-            if (requestedRooms > availableRooms) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "Requested rooms exceed current availability", "availableRooms", availableRooms));
+            List<RoomOption> allRooms = roomRepo.findAllByOrderBySortOrderAsc();
+            RoomOption targetRoom = null;
+            if (!roomId.isBlank()) {
+                targetRoom = allRooms.stream()
+                        .filter(r -> roomId.equalsIgnoreCase(r.getCode()))
+                        .findFirst()
+                        .orElse(null);
             }
+            if (targetRoom == null) {
+                targetRoom = allRooms.stream()
+                        .filter(r -> !"Unavailable".equalsIgnoreCase(r.getAvailability()))
+                        .findFirst()
+                        .orElse(null);
+            }
+            if (targetRoom == null || "Unavailable".equalsIgnoreCase(targetRoom.getAvailability())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Selected room is already booked"));
+            }
+            targetRoom.setAvailability("Unavailable");
+            roomRepo.save(targetRoom);
+            roomId = targetRoom.getCode();
         }
 
         BookingRequest req = new BookingRequest();
         req.setBookingType(bookingType);
         req.setRoomCount(requestedRooms);
+        req.setRoomId(roomId.isBlank() ? null : roomId);
         req.setExperience(String.valueOf(body.getOrDefault("experience", "General Booking")));
         req.setCustomerName(String.valueOf(body.getOrDefault("name", "")));
         req.setPhone(String.valueOf(body.getOrDefault("phone", "")));
@@ -360,7 +368,28 @@ public class SiteApiController {
             }
         }
 
-        return ResponseEntity.ok(getSiteData());
+        return getSiteData();
+    }
+
+    @PatchMapping("/admin/rooms/{code}/availability")
+    @Transactional
+    public ResponseEntity<?> updateRoomAvailability(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable String code,
+            @RequestBody Map<String, String> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        String newAvailability = "Unavailable".equalsIgnoreCase(body.get("availability")) ? "Unavailable" : "Available";
+        return roomRepo.findAllByOrderBySortOrderAsc().stream()
+                .filter(r -> code.equalsIgnoreCase(r.getCode()))
+                .findFirst()
+                .map(r -> {
+                    r.setAvailability(newAvailability);
+                    roomRepo.save(r);
+                    return ResponseEntity.ok(Map.of("code", r.getCode(), "availability", r.getAvailability()));
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/admin/bookings")
@@ -380,8 +409,20 @@ public class SiteApiController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
         return bookingRepo.findById(id).map(b -> {
-            b.setStatus(body.getOrDefault("status", b.getStatus()));
-            return ResponseEntity.ok(bookingRepo.save(b));
+            String newStatus = body.getOrDefault("status", b.getStatus());
+            b.setStatus(newStatus);
+            BookingRequest saved = bookingRepo.save(b);
+            if ("RESIDENCY".equalsIgnoreCase(b.getBookingType()) && b.getRoomId() != null
+                    && ("Cancelled".equalsIgnoreCase(newStatus) || "Completed".equalsIgnoreCase(newStatus))) {
+                roomRepo.findAllByOrderBySortOrderAsc().stream()
+                        .filter(r -> b.getRoomId().equalsIgnoreCase(r.getCode()))
+                        .findFirst()
+                        .ifPresent(r -> {
+                            r.setAvailability("Available");
+                            roomRepo.save(r);
+                        });
+            }
+            return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
     }
 

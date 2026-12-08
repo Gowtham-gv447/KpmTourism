@@ -90,16 +90,87 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  function renderInventoryEditor(bookingsList = []) {
+    const rooms = (siteData.residency.roomOptions || []).slice(0, 3);
+    const totalR = rooms.length || 3;
+    const bookedCount = rooms.filter((r) => r.availability === "Unavailable").length;
+    const availCount = Math.max(0, totalR - bookedCount);
+    const summaryEl = document.getElementById("inventorySummary");
+    if (summaryEl) {
+      summaryEl.textContent = `Total Rooms: ${totalR} | Booked / Locked: ${bookedCount} | Available: ${availCount}`;
+    }
+
+    const grid = document.getElementById("inventoryRoomsGrid");
+    if (!grid) return;
+    grid.innerHTML = rooms
+      .map((r, idx) => {
+        const isLocked = r.availability === "Unavailable";
+        const activeBooking = (bookingsList || []).find(
+          (b) => b.bookingType === "RESIDENCY" && b.roomId === r.id && b.status !== "Cancelled" && b.status !== "Completed"
+        );
+        return `
+          <div class="item-box" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"};">
+            <div class="inline-row" style="justify-content:space-between; align-items:center;">
+              <div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <strong style="font-size:16px; color:var(--bg-maroon);">Room ${idx + 1}</strong>
+                  <span style="padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${isLocked ? "#fee2e2" : "#dcfce7"}; color:${isLocked ? "#991b1b" : "#166534"};">
+                    ${isLocked ? "Booked / Locked" : "Available"}
+                  </span>
+                </div>
+                <p class="helper-text" style="margin-top:4px;">
+                  AC: ${escapeAttr(r.acPrice || "—")} · Non-AC: ${r.nonAcAvailable !== false ? escapeAttr(r.nonAcPrice || "—") : "Disabled"}
+                  ${r.offer ? ` · Offer: ${escapeAttr(r.offer)}` : ""}
+                </p>
+                ${activeBooking ? `<p class="helper-text" style="margin-top:2px; color:#991b1b;">Booked by: <strong>${escapeAttr(activeBooking.customerName || "Guest")}</strong> (${escapeAttr(activeBooking.phone || "")}) · Date: ${escapeAttr(activeBooking.preferredDate || "")}</p>` : ""}
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm ${isLocked ? "btn-maroon" : "btn-danger"}"
+                data-toggle-lock="${escapeAttr(r.id)}"
+                data-next-avail="${isLocked ? "Available" : "Unavailable"}"
+              >
+                ${isLocked ? "Unlock (Make Available)" : "Lock as Booked"}
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll("[data-toggle-lock]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const roomId = btn.dataset.toggleLock;
+        const nextAvail = btn.dataset.nextAvail;
+        const room = (siteData.residency.roomOptions || []).find((rm) => rm.id === roomId);
+        if (room) room.availability = nextAvail;
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/rooms/${encodeURIComponent(roomId)}/availability`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify({ availability: nextAvail }),
+          });
+          if (!res.ok) throw new Error("Failed");
+          toast.textContent = "Successfully saved!";
+          toast.hidden = false;
+          setTimeout(() => { toast.hidden = true; }, 2500);
+        } catch {
+          await persistAllToServer("Successfully saved!");
+        }
+        renderInventoryEditor(bookingsList);
+        renderRoomsEditor();
+      });
+    });
+  }
+
   function populateForm() {
     // Residency Inventory & Media
-    const totalR = Number(siteData.residency.totalRooms ?? 3);
-    const offlineR = Number(siteData.residency.offlineBookedRooms ?? 0);
-    const onlineR = Number(siteData.residency.onlineBookedRooms ?? 0);
-    const availR = Math.max(0, totalR - offlineR - onlineR);
-    document.getElementById("resTotalRooms").value = totalR;
-    document.getElementById("resOfflineBooked").value = offlineR;
-    document.getElementById("inventorySummary").textContent =
-      `Total: ${totalR} | Online Booked: ${onlineR} | Offline Booked: ${offlineR} | Live Available: ${availR}`;
+    siteData.residency.totalRooms = 3;
+    siteData.residency.offlineBookedRooms = 0;
+    renderInventoryEditor();
 
     document.getElementById("resEyebrow").value = siteData.residency.eyebrow;
     document.getElementById("resVillaTitle").value = siteData.residency.villaTitle;
@@ -368,6 +439,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Caption</span>
             <input type="text" data-m-caption value="${escapeAttr(m.caption || "")}" />
           </label>
+          ${m.url ? `<a href="${escapeAttr(m.url)}" download class="btn btn-sm" style="background:var(--bg-page); border:1px solid var(--border-cream); color:var(--bg-maroon); text-decoration:none;" title="Download">⬇</a>` : ""}
           <button type="button" class="btn btn-danger btn-sm" data-del-media="${i}">Remove</button>
         </div>
       </div>
@@ -1141,8 +1213,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function collectAll() {
-    siteData.residency.totalRooms = Math.max(1, Number(document.getElementById("resTotalRooms").value || 3));
-    siteData.residency.offlineBookedRooms = Math.max(0, Number(document.getElementById("resOfflineBooked").value || 0));
+    siteData.residency.totalRooms = 3;
+    siteData.residency.offlineBookedRooms = 0;
     siteData.residency.eyebrow = document.getElementById("resEyebrow").value.trim();
     siteData.residency.villaTitle = document.getElementById("resVillaTitle").value.trim();
     siteData.residency.subtitle = document.getElementById("resSubtitle").value.trim();
@@ -1241,6 +1313,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       if (!res.ok) throw new Error("Unavailable");
       const list = await res.json();
+      renderInventoryEditor(list);
       if (!list.length) {
         container.innerHTML = `<p class="helper-text">No customer booking requests yet.</p>`;
         return;

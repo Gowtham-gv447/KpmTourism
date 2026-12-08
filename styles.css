@@ -2497,6 +2497,29 @@ body.intro-running .logo-link .logo-img {
   margin-top: 2px;
 }
 
+.room-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.room-download-btn:hover {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+.room-download-btn[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 768px) {
   .footer-map-wrap {
     width: 100%;

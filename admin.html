@@ -67,7 +67,31 @@
       <!-- Tab 1: Residency & Rooms -->
       <section id="admin-tab-residency" class="admin-panel active">
         <div class="panel-card">
-          <h2>Villa Specifications &amp; Intro</h2>
+          <h2>Room Inventory &amp; Offline Bookings</h2>
+          <p class="helper-text" id="inventorySummary">Total: 3 | Online Booked: 0 | Offline Booked: 0 | Live Available: 3</p>
+          <div class="grid-2">
+            <label class="field">
+              <span>Total Rooms</span>
+              <input type="number" id="resTotalRooms" min="1" max="50" value="3" />
+            </label>
+            <label class="field">
+              <span>Offline Booked Rooms (Walk-in / Phone)</span>
+              <input type="number" id="resOfflineBooked" min="0" max="50" value="0" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2>Room Photos &amp; Videos (Right Gallery)</h2>
+            <button type="button" id="addMediaBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
+          </div>
+          <p class="helper-text">Upload room images or videos (or paste URLs). These display on the right side of the Residency tab.</p>
+          <div id="roomMediaEditor" class="stack-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Residency Intro &amp; Details</h2>
           <div class="grid-2">
             <label class="field">
               <span>Residency Eyebrow</span>
@@ -228,7 +252,7 @@
     </main>
   </div>
 
-  <script src="store.js?v=20261208g"></script>
-  <script src="admin.js?v=20261208g"></script>
+  <script src="store.js?v=20261208h"></script>
+  <script src="admin.js?v=20261208h"></script>
 </body>
 </html>

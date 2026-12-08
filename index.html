@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261208g" />
+  <link rel="stylesheet" href="styles.css?v=20261208h" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -131,53 +131,32 @@
             <div class="packages-header">
               <div class="packages-heading-group">
                 <p class="eyebrow">SRINEEVASA RESIDENCY</p>
-                <h2 class="packages-title">Choose your room &amp; stay comforts.</h2>
+                <h2 class="packages-title">Book your peaceful stay.</h2>
               </div>
-              <p class="packages-subtitle">Expand a room on the left to view complimentary benefits, AC options &amp; add-ons.</p>
+              <p class="packages-subtitle">All 3 rooms offer identical comfort, complimentary care, and transparent pricing.</p>
             </div>
 
             <div class="split-box-frame">
-              <div class="residency-split">
-                <!-- LEFT: Expandable Room Accordion + Add-ons -->
-                <div class="room-accordion-col">
-                  <div class="room-accordion-list" id="roomAccordionList">
-                    <!-- Rendered dynamically by script.js -->
-                  </div>
+              <div class="residency-split residency-split-equal">
+                <!-- LEFT: Direct Room Booking Form + Price Breakdown + Estimate -->
+                <div class="residency-form-card" id="residencyFormCard">
+                  <!-- Rendered dynamically by script.js -->
                 </div>
 
-                <!-- RIGHT: Top (Photo Carousel with full-height Left/Right buttons) + Bottom (Itemized Price & Total) -->
-                <div class="room-preview-card">
-                  <div class="room-photo-stage">
-                    <button type="button" class="photo-nav-strip photo-nav-prev" id="roomPhotoPrev" aria-label="Previous room photo">
+                <!-- RIGHT: Full-height Room Photos & Videos Gallery ONLY -->
+                <div class="residency-media-card">
+                  <div class="room-photo-stage room-media-full">
+                    <button type="button" class="photo-nav-strip photo-nav-prev" id="roomPhotoPrev" aria-label="Previous room media">
                       <span>‹</span>
                     </button>
-                    <img src="assets/34efc.png" alt="Selected room preview" class="room-photo-img" id="roomPhotoImg" />
-                    <button type="button" class="photo-nav-strip photo-nav-next" id="roomPhotoNext" aria-label="Next room photo">
+                    <img src="assets/34efc.png" alt="Srineevasa Residency Room" class="room-photo-img" id="roomPhotoImg" />
+                    <video class="room-photo-img" id="roomVideoEl" controls playsinline muted hidden></video>
+                    <button type="button" class="photo-nav-strip photo-nav-next" id="roomPhotoNext" aria-label="Next room media">
                       <span>›</span>
                     </button>
                     <div class="room-photo-caption">
-                      <span id="roomPhotoTitle">Room 1 — Classic Stay</span>
+                      <span id="roomPhotoTitle">Srineevasa Residency</span>
                       <span id="roomPhotoCounter">1 / 3</span>
-                    </div>
-                  </div>
-
-                  <div class="room-price-panel">
-                    <div class="price-panel-head">
-                      <p class="temples-label">PRICE BREAKDOWN</p>
-                      <span class="availability-badge" id="previewAvailability">Available</span>
-                    </div>
-                    <div class="price-breakdown-list" id="priceBreakdownList">
-                      <!-- Rendered dynamically by script.js -->
-                    </div>
-                    <div class="room-booking-footer">
-                      <div>
-                        <p class="price-label">Estimated Total</p>
-                        <p class="package-price-value" id="selectedRoomPrice">₹ 1,800</p>
-                        <p class="price-unit" id="selectedRoomMeta">Room 1 — Classic Stay · AC · per night</p>
-                      </div>
-                      <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
-                        <span>Book Residency  ↗</span>
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -373,7 +352,7 @@
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261208g"></script>
-  <script src="script.js?v=20261208g"></script>
+  <script src="store.js?v=20261208h"></script>
+  <script src="script.js?v=20261208h"></script>
 </body>
 </html>

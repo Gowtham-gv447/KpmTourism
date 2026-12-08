@@ -130,11 +130,24 @@ public class SiteApiController {
             return m;
         }).toList();
 
+        int totalRooms = s.getTotalRooms() != null ? s.getTotalRooms() : 3;
+        int offlineBooked = s.getOfflineBookedRooms() != null ? s.getOfflineBookedRooms() : 0;
+        int onlineBooked = bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
+                .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
+                .mapToInt(b -> b.getRoomCount() != null ? b.getRoomCount() : 1)
+                .sum();
+        int availableRooms = Math.max(0, totalRooms - onlineBooked - offlineBooked);
+
         Map<String, Object> residency = new LinkedHashMap<>();
         residency.put("eyebrow", s.getResidencyEyebrow());
         residency.put("subtitle", s.getResidencySubtitle());
         residency.put("villaTitle", s.getVillaTitle());
         residency.put("villaSpecs", villaSpecs);
+        residency.put("totalRooms", totalRooms);
+        residency.put("onlineBookedRooms", onlineBooked);
+        residency.put("offlineBookedRooms", offlineBooked);
+        residency.put("availableRooms", availableRooms);
         residency.put("roomOptions", rooms);
         residency.put("complimentaryItems", comps);
         residency.put("facilities", facilities);
@@ -143,6 +156,7 @@ public class SiteApiController {
             if (extras.containsKey("masterBenefits")) residency.put("masterBenefits", extras.get("masterBenefits"));
             if (extras.containsKey("masterComplimentary")) residency.put("masterComplimentary", extras.get("masterComplimentary"));
             if (extras.containsKey("roomAddons")) residency.put("roomAddons", extras.get("roomAddons"));
+            if (extras.containsKey("roomMedia")) residency.put("roomMedia", extras.get("roomMedia"));
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -155,8 +169,29 @@ public class SiteApiController {
     }
 
     @PostMapping("/bookings")
-    public ResponseEntity<BookingRequest> createBooking(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> createBooking(@RequestBody Map<String, Object> body) {
+        String bookingType = String.valueOf(body.getOrDefault("bookingType", "TOUR"));
+        int requestedRooms = body.get("roomCount") != null ? Integer.parseInt(String.valueOf(body.get("roomCount"))) : 1;
+
+        if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
+            SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+            int totalRooms = s.getTotalRooms() != null ? s.getTotalRooms() : 3;
+            int offlineBooked = s.getOfflineBookedRooms() != null ? s.getOfflineBookedRooms() : 0;
+            int onlineBooked = bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                    .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
+                    .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
+                    .mapToInt(b -> b.getRoomCount() != null ? b.getRoomCount() : 1)
+                    .sum();
+            int availableRooms = Math.max(0, totalRooms - onlineBooked - offlineBooked);
+            if (requestedRooms > availableRooms) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("error", "Requested rooms exceed current availability", "availableRooms", availableRooms));
+            }
+        }
+
         BookingRequest req = new BookingRequest();
+        req.setBookingType(bookingType);
+        req.setRoomCount(requestedRooms);
         req.setExperience(String.valueOf(body.getOrDefault("experience", "General Booking")));
         req.setCustomerName(String.valueOf(body.getOrDefault("name", "")));
         req.setPhone(String.valueOf(body.getOrDefault("phone", "")));
@@ -198,10 +233,17 @@ public class SiteApiController {
             s.setVillaSpecsJson(mapper.writeValueAsString(res.getOrDefault("villaSpecs", List.of())));
             s.setDarshanJson(mapper.writeValueAsString(payload.getOrDefault("darshan", Map.of())));
             s.setContactJson(mapper.writeValueAsString(payload.getOrDefault("contact", Map.of())));
+            if (res.containsKey("totalRooms")) {
+                s.setTotalRooms(Integer.parseInt(String.valueOf(res.get("totalRooms"))));
+            }
+            if (res.containsKey("offlineBookedRooms")) {
+                s.setOfflineBookedRooms(Integer.parseInt(String.valueOf(res.get("offlineBookedRooms"))));
+            }
             Map<String, Object> extras = new LinkedHashMap<>();
             if (res.containsKey("masterBenefits")) extras.put("masterBenefits", res.get("masterBenefits"));
             if (res.containsKey("masterComplimentary")) extras.put("masterComplimentary", res.get("masterComplimentary"));
             if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
+            if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
             s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);
 
@@ -337,7 +379,11 @@ public class SiteApiController {
         asset.setContentType(file.getContentType() != null ? file.getContentType() : "image/jpeg");
         asset.setData(file.getBytes());
         MediaAsset saved = mediaRepo.save(asset);
-        return ResponseEntity.ok(Map.of("id", saved.getId(), "url", "/api/media/" + saved.getId()));
+        return ResponseEntity.ok(Map.of(
+                "id", saved.getId(),
+                "url", "/api/media/" + saved.getId(),
+                "contentType", saved.getContentType()
+        ));
     }
 
     @GetMapping("/media/{id}")

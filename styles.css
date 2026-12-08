@@ -2184,3 +2184,76 @@ body.intro-running .logo-link .logo-img {
   cursor: not-allowed;
   opacity: 0.85;
 }
+
+
+/* New Single Residency Form (Left) + Full Media Gallery (Right) */
+.residency-split-equal {
+  align-items: stretch;
+}
+
+.residency-form-card {
+  background-color: var(--bg-white);
+  border: 1px solid var(--border-cream);
+  border-radius: 8px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.residency-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.residency-form-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--bg-maroon);
+}
+
+.availability-badge.unavailable {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.room-count-pills {
+  display: flex;
+  gap: 10px;
+}
+
+.unavailable-notice {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 16px;
+  color: #991b1b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.residency-media-card {
+  background-color: var(--bg-maroon-dark);
+  border: 1px solid var(--border-cream);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+}
+
+.room-media-full {
+  height: 100%;
+  min-height: 480px;
+  flex: 1;
+}
+
+@media (max-width: 1024px) {
+  .room-media-full {
+    min-height: 300px;
+    height: 300px;
+  }
+}

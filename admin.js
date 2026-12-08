@@ -75,7 +75,16 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function populateForm() {
-    // Residency
+    // Residency Inventory & Media
+    const totalR = Number(siteData.residency.totalRooms ?? 3);
+    const offlineR = Number(siteData.residency.offlineBookedRooms ?? 0);
+    const onlineR = Number(siteData.residency.onlineBookedRooms ?? 0);
+    const availR = Math.max(0, totalR - offlineR - onlineR);
+    document.getElementById("resTotalRooms").value = totalR;
+    document.getElementById("resOfflineBooked").value = offlineR;
+    document.getElementById("inventorySummary").textContent =
+      `Total: ${totalR} | Online Booked: ${onlineR} | Offline Booked: ${offlineR} | Live Available: ${availR}`;
+
     document.getElementById("resEyebrow").value = siteData.residency.eyebrow;
     document.getElementById("resVillaTitle").value = siteData.residency.villaTitle;
     document.getElementById("resSubtitle").value = siteData.residency.subtitle;
@@ -83,6 +92,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Ensure master lists & room availability defaults exist
     const defRes = DEFAULT_SITE_DATA.residency;
+    if (!Array.isArray(siteData.residency.roomMedia) || !siteData.residency.roomMedia.length) {
+      siteData.residency.roomMedia = structuredClone(defRes.roomMedia);
+    }
     if (!Array.isArray(siteData.residency.masterBenefits) || !siteData.residency.masterBenefits.length) {
       siteData.residency.masterBenefits = structuredClone(defRes.masterBenefits);
     }
@@ -93,6 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
       siteData.residency.roomAddons = structuredClone(defRes.roomAddons);
     }
 
+    renderRoomMediaEditor();
     renderRoomsEditor();
     renderBenefitsMasterEditor();
     renderCompEditor();
@@ -112,6 +125,78 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("contactEmail").value = siteData.contact.email;
     document.getElementById("contactAddr1").value = siteData.contact.addressLine1;
     document.getElementById("contactAddr2").value = siteData.contact.addressLine2;
+  }
+
+  function renderRoomMediaEditor() {
+    const container = document.getElementById("roomMediaEditor");
+    if (!container) return;
+    container.innerHTML = (siteData.residency.roomMedia || [])
+      .map(
+        (m, i) => `
+      <div class="item-box" data-media-idx="${i}">
+        <div class="inline-row">
+          <label class="field" style="flex:2; min-width:200px;">
+            <span>Image / Video URL or Upload</span>
+            <div class="inline-row">
+              <input type="text" data-m-url value="${escapeAttr(m.url)}" style="flex:1;" />
+              <input type="file" accept="image/*,video/*" data-m-upload="${i}" style="max-width:210px;" />
+            </div>
+          </label>
+          <label class="field" style="width:120px;">
+            <span>Type</span>
+            <select data-m-type>
+              <option value="image" ${m.type !== "video" ? "selected" : ""}>Image</option>
+              <option value="video" ${m.type === "video" ? "selected" : ""}>Video</option>
+            </select>
+          </label>
+          <label class="field" style="flex:1; min-width:160px;">
+            <span>Caption</span>
+            <input type="text" data-m-caption value="${escapeAttr(m.caption || "")}" />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-media="${i}">Remove</button>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+    container.querySelectorAll("[data-del-media]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectRoomMedia();
+        siteData.residency.roomMedia.splice(Number(btn.dataset.delMedia), 1);
+        renderRoomMediaEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-m-upload]").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append("file", file);
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
+            method: "POST",
+            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+            body: formData,
+          });
+          if (!res.ok) throw new Error("Upload failed");
+          const data = await res.json();
+          const box = input.closest(".item-box");
+          box.querySelector("[data-m-url]").value = `${API_BASE_URL}${data.url}`;
+          if (data.contentType && data.contentType.startsWith("video/")) {
+            box.querySelector("[data-m-type]").value = "video";
+          } else {
+            box.querySelector("[data-m-type]").value = "image";
+          }
+          toast.textContent = "Media uploaded to Oracle DB!";
+          toast.hidden = false;
+          setTimeout(() => { toast.hidden = true; }, 2500);
+        } catch {
+          alert("Media upload requires the Java + Oracle backend to be running.");
+        }
+      });
+    });
   }
 
   function renderRoomCheckboxes(selectedIds) {
@@ -425,6 +510,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  document.getElementById("addMediaBtn")?.addEventListener("click", () => {
+    collectRoomMedia();
+    siteData.residency.roomMedia.push({
+      url: "assets/34efc.png",
+      type: "image",
+      caption: "Srineevasa Residency",
+    });
+    renderRoomMediaEditor();
+  });
+
   // Add item buttons
   document.getElementById("addRoomBtn")?.addEventListener("click", () => {
     collectRooms();
@@ -510,6 +605,15 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.customTemples.push({ name: "New Temple", defaultSelected: false });
     renderTemplesEditor();
   });
+
+  function collectRoomMedia() {
+    const boxes = document.querySelectorAll("#roomMediaEditor .item-box");
+    siteData.residency.roomMedia = Array.from(boxes).map((box) => ({
+      url: box.querySelector("[data-m-url]").value.trim(),
+      type: box.querySelector("[data-m-type]").value,
+      caption: box.querySelector("[data-m-caption]").value.trim(),
+    })).filter((m) => m.url);
+  }
 
   // Collectors
   function collectAssignedRooms(box) {
@@ -605,6 +709,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function collectAll() {
+    siteData.residency.totalRooms = Math.max(1, Number(document.getElementById("resTotalRooms").value || 3));
+    siteData.residency.offlineBookedRooms = Math.max(0, Number(document.getElementById("resOfflineBooked").value || 0));
     siteData.residency.eyebrow = document.getElementById("resEyebrow").value.trim();
     siteData.residency.villaTitle = document.getElementById("resVillaTitle").value.trim();
     siteData.residency.subtitle = document.getElementById("resSubtitle").value.trim();
@@ -614,6 +720,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    collectRoomMedia();
     collectRooms();
     collectBenefitsMaster();
     collectComp();

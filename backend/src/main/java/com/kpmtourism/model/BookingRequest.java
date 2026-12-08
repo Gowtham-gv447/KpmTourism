@@ -17,6 +17,8 @@ public class BookingRequest {
     private String phone;
     private String preferredDate;
     private Integer guestCount;
+    private Integer roomCount = 1;
+    private String bookingType = "RESIDENCY";
 
     @Lob
     private String notes;
@@ -36,6 +38,10 @@ public class BookingRequest {
     public void setPreferredDate(String preferredDate) { this.preferredDate = preferredDate; }
     public Integer getGuestCount() { return guestCount; }
     public void setGuestCount(Integer guestCount) { this.guestCount = guestCount; }
+    public Integer getRoomCount() { return roomCount; }
+    public void setRoomCount(Integer roomCount) { this.roomCount = roomCount; }
+    public String getBookingType() { return bookingType; }
+    public void setBookingType(String bookingType) { this.bookingType = bookingType; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
     public String getStatus() { return status; }

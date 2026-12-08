@@ -29,6 +29,9 @@ public class SiteSettings {
     @Lob
     private String residencyExtrasJson;
 
+    private Integer totalRooms = 3;
+    private Integer offlineBookedRooms = 0;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getResidencyEyebrow() { return residencyEyebrow; }
@@ -45,4 +48,8 @@ public class SiteSettings {
     public void setContactJson(String contactJson) { this.contactJson = contactJson; }
     public String getResidencyExtrasJson() { return residencyExtrasJson; }
     public void setResidencyExtrasJson(String residencyExtrasJson) { this.residencyExtrasJson = residencyExtrasJson; }
+    public Integer getTotalRooms() { return totalRooms; }
+    public void setTotalRooms(Integer totalRooms) { this.totalRooms = totalRooms; }
+    public Integer getOfflineBookedRooms() { return offlineBookedRooms; }
+    public void setOfflineBookedRooms(Integer offlineBookedRooms) { this.offlineBookedRooms = offlineBookedRooms; }
 }

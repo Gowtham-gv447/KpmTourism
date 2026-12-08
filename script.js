@@ -193,19 +193,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         availability: r.availability || fallback.availability || "Available",
       };
     });
-    if (siteData.residency.roomOptions.length <= 3 && defaultRooms[3]) {
-      siteData.residency.roomOptions.push(structuredClone(defaultRooms[3]));
-    }
   }
   const roomAddons = Array.isArray(siteData.residency.roomAddons) && siteData.residency.roomAddons.length
     ? siteData.residency.roomAddons
     : DEFAULT_SITE_DATA.residency.roomAddons;
 
   let activeCategory = "residency";
-  let selectedRoomIndex = 0; // tracks last selected room for Right preview
-  let expandedRoomIndex = -1; // -1 = all collapsed by default
+  let selectedRoomCount = 1;
   let selectedAcMode = "ac";
-  let currentPhotoIndex = 0;
+  let currentMediaIndex = 0;
+  let pendingBookingType = "TOUR";
+  let pendingRoomCount = 1;
   const selectedAddons = new Set();
 
   // Elements
@@ -219,17 +217,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const heroCtaBtn = document.getElementById("heroCtaBtn");
   const heroCtaText = document.getElementById("heroCtaText");
 
-  const roomAccordionListEl = document.getElementById("roomAccordionList");
+  const residencyFormCardEl = document.getElementById("residencyFormCard");
   const roomPhotoImgEl = document.getElementById("roomPhotoImg");
+  const roomVideoEl = document.getElementById("roomVideoEl");
   const roomPhotoTitleEl = document.getElementById("roomPhotoTitle");
   const roomPhotoCounterEl = document.getElementById("roomPhotoCounter");
   const roomPhotoPrevBtn = document.getElementById("roomPhotoPrev");
   const roomPhotoNextBtn = document.getElementById("roomPhotoNext");
-  const previewAvailabilityEl = document.getElementById("previewAvailability");
-  const priceBreakdownListEl = document.getElementById("priceBreakdownList");
-  const selectedRoomPriceEl = document.getElementById("selectedRoomPrice");
-  const selectedRoomMetaEl = document.getElementById("selectedRoomMeta");
-  const bookResidencyBtn = document.getElementById("bookResidencyBtn");
 
   const tourAccordionListEl = document.getElementById("tourAccordionList");
   const tourPhotoImgEl = document.getElementById("tourPhotoImg");
@@ -261,7 +255,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const modalSuccess = document.getElementById("modalSuccess");
   const planCustomTripBtn = document.getElementById("planCustomTripBtn");
 
-  function openModal(experienceLabel) {
+  function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1) {
+    pendingBookingType = bookingType;
+    pendingRoomCount = roomCount;
     bookingExperience.value = experienceLabel;
     bookingForm.hidden = false;
     modalSuccess.hidden = true;
@@ -367,255 +363,271 @@ document.addEventListener("DOMContentLoaded", async () => {
     else if (selectedAcMode === "non-ac" && !nonAcOk && acOk) selectedAcMode = "ac";
   }
 
-  // Render Residency Section (Left: Expandable Room Accordion, Right: Photo Carousel + Price Breakdown)
+  function getActiveAvailableRoom() {
+    const rooms = siteData.residency.roomOptions || DEFAULT_SITE_DATA.residency.roomOptions;
+    const total = Number(siteData.residency.totalRooms ?? rooms.length ?? 3);
+    const avail = Number(siteData.residency.availableRooms ?? total);
+    const bookedCount = Math.max(0, total - avail);
+    return rooms[Math.min(bookedCount, rooms.length - 1)] || rooms[0];
+  }
+
+  function getRoomMediaList() {
+    const media = siteData.residency.roomMedia;
+    if (Array.isArray(media) && media.length) return media;
+    const firstRoom = (siteData.residency.roomOptions || [])[0];
+    const photos = firstRoom?.photos?.length ? firstRoom.photos : ["assets/34efc.png", "assets/acea1.png", "assets/ac226.png"];
+    return photos.map((url, idx) => ({
+      url,
+      type: /\.(mp4|webm|ogg)(\?|$)/i.test(url) ? "video" : "image",
+      caption: `Srineevasa Residency · View ${idx + 1}`,
+    }));
+  }
+
+  // Render Residency Section (Left: Single Direct Booking Form + Price Breakdown + Estimate, Right: Full Media Gallery)
   function renderResidency() {
-    renderRoomAccordion();
-    updateRoomPreview();
+    renderResidencyForm();
+    updateRoomMedia();
   }
 
-  function renderRoomAccordion() {
-    const rooms = siteData.residency.roomOptions;
-    if (selectedRoomIndex >= rooms.length) selectedRoomIndex = 0;
-
-    roomAccordionListEl.innerHTML = rooms
-      .map((room, idx) => {
-        const isExpanded = idx === expandedRoomIndex;
-        const isSelected = idx === selectedRoomIndex;
-        const isRequest = String(room.availability).toLowerCase().includes("request");
-        const acOk = room.acAvailable !== false;
-        const nonAcOk = room.nonAcAvailable !== false;
-        const activeModeForCard = selectedAcMode === "ac" && !acOk && nonAcOk ? "non-ac" : selectedAcMode === "non-ac" && !nonAcOk && acOk ? "ac" : selectedAcMode;
-        const basePrice = activeModeForCard === "ac" ? room.acPrice : room.nonAcPrice;
-        const benefitsList = getRoomBenefits(room);
-        const compList = getRoomComplimentary(room);
-        const applicableAddons = getRoomAddonsFor(room);
-
-        return `
-          <div class="room-acc-item ${isExpanded ? "expanded" : ""} ${isSelected ? "selected" : ""}" data-room-idx="${idx}">
-            <button type="button" class="room-acc-header" aria-expanded="${isExpanded}">
-              <div class="room-acc-title-wrap">
-                <span class="room-acc-name">${escapeHtml(room.name)}</span>
-                <span class="room-acc-sub">${escapeHtml(room.capacity)} · From ${escapeHtml(basePrice)} / night</span>
-              </div>
-              <div class="room-acc-right">
-                <span class="availability-badge ${isRequest ? "request" : ""}">${escapeHtml(room.availability)}</span>
-                <span class="room-acc-chevron" aria-hidden="true">▾</span>
-              </div>
-            </button>
-            <div class="room-acc-collapse">
-              <div class="room-acc-collapse-inner">
-                <div class="room-acc-body">
-                  <p class="room-option-desc">${escapeHtml(room.description)}</p>
-                  <div class="room-meta-grid">
-                    <div class="room-meta-box">
-                      <p class="temples-label">ROOM BENEFITS</p>
-                      <ul class="room-meta-list">
-                        ${benefitsList.length ? benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("") : `<li>—</li>`}
-                      </ul>
-                    </div>
-                    <div class="room-meta-box">
-                      <p class="temples-label">COMPLIMENTARY</p>
-                      <ul class="room-meta-list">
-                        ${compList.length ? compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("") : `<li>—</li>`}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div class="config-block">
-                    <p class="temples-label">CLIMATE PREFERENCE</p>
-                    <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-                      <button type="button" class="toggle-pill ${acOk ? (activeModeForCard === "ac" ? "active" : "") : "unavailable"}" data-ac="ac" ${acOk ? "" : "disabled"} aria-pressed="${acOk && activeModeForCard === "ac"}">
-                        ${acOk ? `AC (${escapeHtml(room.acPrice)})` : "AC (Unavailable)"}
-                      </button>
-                      <button type="button" class="toggle-pill ${nonAcOk ? (activeModeForCard === "non-ac" ? "active" : "") : "unavailable"}" data-ac="non-ac" ${nonAcOk ? "" : "disabled"} aria-pressed="${nonAcOk && activeModeForCard === "non-ac"}">
-                        ${nonAcOk ? `Non-AC (${escapeHtml(room.nonAcPrice)})` : "Non-AC (Unavailable)"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="config-block">
-                    <p class="temples-label">ADD-ONS (OPTIONAL)</p>
-                    <div class="addons-grid">
-                      ${applicableAddons.length ? applicableAddons
-                        .map((addon) => {
-                          const checked = selectedAddons.has(addon.id);
-                          const isVar = addon.pricingType === "variable";
-                          const priceLabel = isVar ? "As per order" : `+ ${formatRupees(addon.price || 0)}`;
-                          return `
-                            <label class="addon-row ${checked ? "selected" : ""}">
-                              <span class="addon-left">
-                                <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
-                                <span>${escapeHtml(addon.label)}</span>
-                              </span>
-                              <span class="addon-price">${priceLabel}</span>
-                            </label>
-                          `;
-                        })
-                        .join("") : `<p class="room-option-desc">No add-ons configured for this room.</p>`}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
-    // Bind accordion headers in-place (click same item again to collapse; right preview keeps last selected)
-    roomAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
-      hdr.addEventListener("click", () => {
-        const item = hdr.closest(".room-acc-item");
-        const idx = Number(item.dataset.roomIdx);
-        const willExpand = expandedRoomIndex !== idx;
-        expandedRoomIndex = willExpand ? idx : -1;
-
-        if (selectedRoomIndex !== idx) {
-          selectedRoomIndex = idx;
-          currentPhotoIndex = 0;
-        }
-        const room = siteData.residency.roomOptions[selectedRoomIndex];
-        if (room) ensureValidAcMode(room);
-
-        roomAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
-          const itemIdx = Number(el.dataset.roomIdx);
-          const isExp = itemIdx === expandedRoomIndex;
-          const isSel = itemIdx === selectedRoomIndex;
-          el.classList.toggle("expanded", isExp);
-          el.classList.toggle("selected", isSel);
-          el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", String(isExp));
-        });
-
-        if (willExpand) {
-          item.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        }
-        updateRoomPreview();
-      });
-    });
-
-    // Bind AC/Non-AC toggles inside expanded room
-    roomAccordionListEl.querySelectorAll("[data-ac]:not(:disabled)").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedAcMode = btn.dataset.ac;
-        roomAccordionListEl.querySelectorAll("[data-ac]:not(:disabled)").forEach((b) => {
-          const isAct = b.dataset.ac === selectedAcMode;
-          b.classList.toggle("active", isAct);
-          b.setAttribute("aria-pressed", String(isAct));
-        });
-        const activeRoom = siteData.residency.roomOptions[selectedRoomIndex];
-        const activeItem = roomAccordionListEl.querySelector(`.room-acc-item[data-room-idx="${selectedRoomIndex}"]`);
-        if (activeItem && activeRoom) {
-          const sub = activeItem.querySelector(".room-acc-sub");
-          const price = selectedAcMode === "ac" ? activeRoom.acPrice : activeRoom.nonAcPrice;
-          if (sub) sub.textContent = `${activeRoom.capacity} · From ${price} / night`;
-        }
-        updateRoomPreview();
-      });
-    });
-
-    // Bind Add-on checkboxes inside expanded room (sync across all room cards)
-    roomAccordionListEl.querySelectorAll("[data-addon-id]").forEach((cb) => {
-      cb.addEventListener("change", () => {
-        const id = cb.dataset.addonId;
-        if (cb.checked) selectedAddons.add(id);
-        else selectedAddons.delete(id);
-        roomAccordionListEl.querySelectorAll(`[data-addon-id="${id}"]`).forEach((other) => {
-          other.checked = cb.checked;
-          other.closest(".addon-row")?.classList.toggle("selected", cb.checked);
-        });
-        updateRoomPreview();
-      });
-    });
-  }
-
-  function updateRoomPreview() {
-    const room = siteData.residency.roomOptions[selectedRoomIndex];
+  function renderResidencyForm() {
+    if (!residencyFormCardEl) return;
+    const totalRooms = Number(siteData.residency.totalRooms ?? 3);
+    const availableRooms = Math.max(0, Number(siteData.residency.availableRooms ?? totalRooms));
+    const room = getActiveAvailableRoom();
     if (!room) return;
+
     ensureValidAcMode(room);
+    if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
 
-    // Top half: Photo carousel for selected room
-    const photos = room.photos && room.photos.length ? room.photos : ["assets/34efc.png"];
-    if (currentPhotoIndex >= photos.length) currentPhotoIndex = 0;
-    if (currentPhotoIndex < 0) currentPhotoIndex = photos.length - 1;
-
-    roomPhotoImgEl.src = photos[currentPhotoIndex];
-    roomPhotoImgEl.alt = `${room.name} photo ${currentPhotoIndex + 1}`;
-    roomPhotoTitleEl.textContent = room.name;
-    roomPhotoCounterEl.textContent = `${currentPhotoIndex + 1} / ${photos.length}`;
-
-    // Availability badge
-    const isRequest = String(room.availability).toLowerCase().includes("request");
-    previewAvailabilityEl.textContent = room.availability || "Available";
-    previewAvailabilityEl.classList.toggle("request", isRequest);
-
-    // Bottom half: Itemized price breakdown & estimated total
+    const acOk = room.acAvailable !== false;
+    const nonAcOk = room.nonAcAvailable !== false;
+    const benefitsList = getRoomBenefits(room);
+    const compList = getRoomComplimentary(room);
+    const applicableAddons = getRoomAddonsFor(room);
     const modeLabel = selectedAcMode === "ac" ? "AC" : "Non-AC";
     const basePriceStr = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
     const baseNum = parsePriceNumber(basePriceStr);
 
+    if (availableRooms === 0) {
+      residencyFormCardEl.innerHTML = `
+        <div class="residency-form-head">
+          <h3 class="residency-form-title">Srineevasa Residency Stay</h3>
+          <span class="availability-badge unavailable">Currently Not Available</span>
+        </div>
+        <div class="unavailable-notice">
+          <strong>All ${totalRooms} rooms are currently booked.</strong><br/>
+          Please check back shortly or contact our desk directly via Phone/WhatsApp for upcoming availability.
+        </div>
+        <div class="room-meta-grid">
+          <div class="room-meta-box">
+            <p class="temples-label">ROOM BENEFITS</p>
+            <ul class="room-meta-list">
+              ${benefitsList.length ? benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("") : `<li>—</li>`}
+            </ul>
+          </div>
+          <div class="room-meta-box">
+            <p class="temples-label">COMPLIMENTARY</p>
+            <ul class="room-meta-list">
+              ${compList.length ? compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("") : `<li>—</li>`}
+            </ul>
+          </div>
+        </div>
+        <div class="room-booking-footer">
+          <div>
+            <p class="price-label">Availability</p>
+            <p class="package-price-value">0 / ${totalRooms} Available</p>
+          </div>
+          <button type="button" class="btn btn-maroon" disabled style="opacity:0.5; cursor:not-allowed;">
+            <span>Currently Not Available</span>
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    const roomCountButtons = Array.from({ length: availableRooms }, (_, i) => i + 1)
+      .map(
+        (n) => `
+        <button type="button" class="toggle-pill ${selectedRoomCount === n ? "active" : ""}" data-room-count="${n}" aria-pressed="${selectedRoomCount === n}">
+          ${n} ${n === 1 ? "Room" : "Rooms"}
+        </button>
+      `
+      )
+      .join("");
+
     const lines = [
-      `<div class="price-line"><span>${escapeHtml(room.name)} (${modeLabel})</span><span>${escapeHtml(basePriceStr)}</span></div>`,
+      `<div class="price-line"><span>${selectedRoomCount} × Room (${modeLabel})</span><span>${baseNum > 0 ? formatRupees(baseNum * selectedRoomCount) : escapeHtml(basePriceStr)}</span></div>`,
     ];
 
-    let addonTotal = 0;
+    let fixedAddonTotal = 0;
     const variableAddonNames = [];
-    getRoomAddonsFor(room).forEach((addon) => {
+    applicableAddons.forEach((addon) => {
       if (selectedAddons.has(addon.id)) {
         if (addon.pricingType === "variable") {
           variableAddonNames.push(addon.label);
-          lines.push(
-            `<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>As per order</span></div>`
-          );
+          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>As per order</span></div>`);
         } else {
-          const p = Number(addon.price || 0);
-          addonTotal += p;
-          lines.push(
-            `<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>${formatRupees(p)}</span></div>`
-          );
+          const p = Number(addon.price || 0) * selectedRoomCount;
+          fixedAddonTotal += p;
+          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)} (${selectedRoomCount}×)</span><span>${formatRupees(p)}</span></div>`);
         }
       }
     });
 
-    const compList = getRoomComplimentary(room);
     if (compList.length) {
-      lines.push(
-        `<div class="price-line muted"><span>Complimentary (${escapeHtml(compList.join(", "))})</span><span>Included</span></div>`
-      );
+      lines.push(`<div class="price-line muted"><span>Complimentary (${escapeHtml(compList.join(", "))})</span><span>Included</span></div>`);
     }
 
-    priceBreakdownListEl.innerHTML = lines.join("");
-    const grandTotal = baseNum + addonTotal;
+    const grandTotal = baseNum * selectedRoomCount + fixedAddonTotal;
     const baseTotalStr = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
-    const varSuffix = variableAddonNames.length
-      ? ` + ${variableAddonNames.join(" & ")} (as per order)`
-      : "";
-    selectedRoomPriceEl.textContent = `${baseTotalStr}${varSuffix}`;
-    selectedRoomMetaEl.textContent = `${room.name} · ${modeLabel} · per night`;
+    const varSuffix = variableAddonNames.length ? ` + ${variableAddonNames.join(" & ")} (as per order)` : "";
+    const totalDisplay = `${baseTotalStr}${varSuffix}`;
+
+    residencyFormCardEl.innerHTML = `
+      <div class="residency-form-head">
+        <h3 class="residency-form-title">Srineevasa Residency Stay</h3>
+        <span class="availability-badge">${availableRooms} of ${totalRooms} Rooms Available</span>
+      </div>
+
+      <div class="config-block">
+        <p class="temples-label">HOW MANY ROOMS?</p>
+        <div class="room-count-pills" role="group" aria-label="Number of rooms">
+          ${roomCountButtons}
+        </div>
+      </div>
+
+      <div class="room-meta-grid">
+        <div class="room-meta-box">
+          <p class="temples-label">ROOM BENEFITS</p>
+          <ul class="room-meta-list">
+            ${benefitsList.length ? benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("") : `<li>—</li>`}
+          </ul>
+        </div>
+        <div class="room-meta-box">
+          <p class="temples-label">COMPLIMENTARY</p>
+          <ul class="room-meta-list">
+            ${compList.length ? compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("") : `<li>—</li>`}
+          </ul>
+        </div>
+      </div>
+
+      <div class="config-block">
+        <p class="temples-label">CLIMATE PREFERENCE</p>
+        <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
+          <button type="button" class="toggle-pill ${acOk ? (selectedAcMode === "ac" ? "active" : "") : "unavailable"}" data-ac="ac" ${acOk ? "" : "disabled"} aria-pressed="${acOk && selectedAcMode === "ac"}">
+            ${acOk ? `AC (${escapeHtml(room.acPrice)})` : "AC (Unavailable)"}
+          </button>
+          <button type="button" class="toggle-pill ${nonAcOk ? (selectedAcMode === "non-ac" ? "active" : "") : "unavailable"}" data-ac="non-ac" ${nonAcOk ? "" : "disabled"} aria-pressed="${nonAcOk && selectedAcMode === "non-ac"}">
+            ${nonAcOk ? `Non-AC (${escapeHtml(room.nonAcPrice)})` : "Non-AC (Unavailable)"}
+          </button>
+        </div>
+      </div>
+
+      <div class="config-block">
+        <p class="temples-label">ADD-ONS (OPTIONAL)</p>
+        <div class="addons-grid">
+          ${applicableAddons.length ? applicableAddons.map((addon) => {
+            const checked = selectedAddons.has(addon.id);
+            const isVar = addon.pricingType === "variable";
+            const priceLabel = isVar ? "As per order" : `+ ${formatRupees(addon.price || 0)}`;
+            return `
+              <label class="addon-row ${checked ? "selected" : ""}">
+                <span class="addon-left">
+                  <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
+                  <span>${escapeHtml(addon.label)}</span>
+                </span>
+                <span class="addon-price">${priceLabel}</span>
+              </label>
+            `;
+          }).join("") : `<p class="room-option-desc">No add-ons available.</p>`}
+        </div>
+      </div>
+
+      <div class="price-breakdown-list" style="flex:none; min-height:0;">
+        ${lines.join("")}
+      </div>
+
+      <div class="room-booking-footer">
+        <div>
+          <p class="price-label">Estimated Total</p>
+          <p class="package-price-value">${escapeHtml(totalDisplay)}</p>
+          <p class="price-unit">${selectedRoomCount} ${selectedRoomCount === 1 ? "Room" : "Rooms"} · ${modeLabel} · per night</p>
+        </div>
+        <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
+          <span>Book Residency  ↗</span>
+        </button>
+      </div>
+    `;
+
+    residencyFormCardEl.querySelectorAll("[data-room-count]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedRoomCount = Number(btn.dataset.roomCount);
+        renderResidencyForm();
+      });
+    });
+
+    residencyFormCardEl.querySelectorAll("[data-ac]:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedAcMode = btn.dataset.ac;
+        renderResidencyForm();
+      });
+    });
+
+    residencyFormCardEl.querySelectorAll("[data-addon-id]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const id = cb.dataset.addonId;
+        if (cb.checked) selectedAddons.add(id);
+        else selectedAddons.delete(id);
+        renderResidencyForm();
+      });
+    });
+
+    document.getElementById("bookResidencyBtn")?.addEventListener("click", () => {
+      const addonLabels = applicableAddons.filter((a) => selectedAddons.has(a.id)).map((a) => a.label);
+      const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
+      openModal(
+        `Srineevasa Residency — ${selectedRoomCount} ${selectedRoomCount === 1 ? "Room" : "Rooms"} (${modeLabel})${addonText} — Est. ${totalDisplay}`,
+        "RESIDENCY",
+        selectedRoomCount
+      );
+    });
+  }
+
+  function updateRoomMedia() {
+    if (!roomPhotoImgEl || !roomVideoEl) return;
+    const mediaList = getRoomMediaList();
+    if (currentMediaIndex >= mediaList.length) currentMediaIndex = 0;
+    if (currentMediaIndex < 0) currentMediaIndex = mediaList.length - 1;
+
+    const item = mediaList[currentMediaIndex];
+    const isVideo = item.type === "video" || /\.(mp4|webm|ogg)(\?|$)/i.test(item.url);
+
+    if (isVideo) {
+      roomPhotoImgEl.hidden = true;
+      roomVideoEl.hidden = false;
+      roomVideoEl.src = item.url;
+    } else {
+      roomVideoEl.hidden = true;
+      roomVideoEl.pause?.();
+      roomPhotoImgEl.hidden = false;
+      roomPhotoImgEl.src = item.url;
+      roomPhotoImgEl.alt = item.caption || "Srineevasa Residency";
+    }
+
+    roomPhotoTitleEl.textContent = item.caption || "Srineevasa Residency";
+    roomPhotoCounterEl.textContent = `${currentMediaIndex + 1} / ${mediaList.length}`;
   }
 
   roomPhotoPrevBtn?.addEventListener("click", () => {
-    const room = siteData.residency.roomOptions[selectedRoomIndex];
-    const len = room?.photos?.length || 1;
-    currentPhotoIndex = (currentPhotoIndex - 1 + len) % len;
-    updateRoomPreview();
+    const len = getRoomMediaList().length;
+    currentMediaIndex = (currentMediaIndex - 1 + len) % len;
+    updateRoomMedia();
   });
 
   roomPhotoNextBtn?.addEventListener("click", () => {
-    const room = siteData.residency.roomOptions[selectedRoomIndex];
-    const len = room?.photos?.length || 1;
-    currentPhotoIndex = (currentPhotoIndex + 1) % len;
-    updateRoomPreview();
-  });
-
-  bookResidencyBtn?.addEventListener("click", () => {
-    const room = siteData.residency.roomOptions[selectedRoomIndex];
-    const modeLabel = selectedAcMode === "ac" ? "AC" : "Non-AC";
-    const addonLabels = roomAddons
-      .filter((a) => selectedAddons.has(a.id))
-      .map((a) => a.label);
-    const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
-    const totalText = selectedRoomPriceEl.textContent;
-    openModal(`${room ? room.name : "Residency Stay"} (${modeLabel})${addonText} — Est. ${totalText}`);
+    const len = getRoomMediaList().length;
+    currentMediaIndex = (currentMediaIndex + 1) % len;
+    updateRoomMedia();
   });
 
   // Render Special Darshan
@@ -984,6 +996,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.preventDefault();
     const formData = new FormData(bookingForm);
     await submitBookingToApi({
+      bookingType: pendingBookingType,
+      roomCount: pendingRoomCount,
       experience: formData.get("experience"),
       name: formData.get("name"),
       phone: formData.get("phone"),
@@ -991,6 +1005,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       guests: Number(formData.get("guests") || 1),
       notes: formData.get("notes") || "",
     });
+    if (pendingBookingType === "RESIDENCY") {
+      const fresh = await fetchSiteDataFromApi();
+      siteData.residency.availableRooms = fresh.residency?.availableRooms ?? Math.max(0, (siteData.residency.availableRooms ?? 3) - pendingRoomCount);
+      renderResidencyForm();
+    }
     bookingForm.hidden = true;
     modalSuccess.hidden = false;
   });

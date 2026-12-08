@@ -194,9 +194,7 @@ document.addEventListener("DOMContentLoaded", () => {
             caption: box.querySelector("[data-m-caption]").value.trim() || file.name,
           };
           renderRoomMediaEditor();
-          toast.textContent = "Media uploaded! Click Save Changes to publish to the website.";
-          toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 3500);
+          await persistAllToServer("Uploaded & saved to Oracle DB!");
         } catch {
           alert("Media upload requires the Java + Oracle backend to be running.");
         }
@@ -750,7 +748,7 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.addressLine2 = document.getElementById("contactAddr2").value.trim();
   }
 
-  saveAllBtn?.addEventListener("click", async () => {
+  async function persistAllToServer(successMsg = "Saved to Oracle Cloud DB!") {
     collectAll();
     saveSiteData(siteData);
     try {
@@ -763,7 +761,7 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify(siteData),
       });
       toast.textContent = res.ok
-        ? "Saved to Oracle Cloud DB!"
+        ? successMsg
         : "Saved locally (Oracle backend unreachable).";
     } catch {
       toast.textContent = "Saved locally (Oracle backend unreachable).";
@@ -772,7 +770,9 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => {
       toast.hidden = true;
     }, 3500);
-  });
+  }
+
+  saveAllBtn?.addEventListener("click", () => persistAllToServer());
 
   async function loadBookings() {
     const container = document.getElementById("bookingsEditor");

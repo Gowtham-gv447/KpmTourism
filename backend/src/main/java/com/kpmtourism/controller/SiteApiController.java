@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.ResourceRegion;
 import org.springframework.http.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -387,11 +390,36 @@ public class SiteApiController {
     }
 
     @GetMapping("/media/{id}")
-    public ResponseEntity<byte[]> getMedia(@PathVariable Long id) {
-        return mediaRepo.findById(id).map(asset -> ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(asset.getContentType()))
-                .body(asset.getData()))
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<?> getMedia(
+            @PathVariable Long id,
+            @RequestHeader HttpHeaders headers) {
+        return mediaRepo.findById(id).map(asset -> {
+            byte[] bytes = asset.getData();
+            MediaType mediaType = MediaType.parseMediaType(
+                    asset.getContentType() != null ? asset.getContentType() : "application/octet-stream");
+            Resource resource = new ByteArrayResource(bytes);
+            List<HttpRange> ranges = headers.getRange();
+
+            if (ranges.isEmpty()) {
+                return ResponseEntity.ok()
+                        .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                        .contentLength(bytes.length)
+                        .contentType(mediaType)
+                        .body((Object) resource);
+            }
+
+            HttpRange range = ranges.get(0);
+            long contentLength = bytes.length;
+            long start = range.getRangeStart(contentLength);
+            long end = range.getRangeEnd(contentLength);
+            long rangeLength = Math.min(1024L * 1024L, end - start + 1);
+            ResourceRegion region = new ResourceRegion(resource, start, rangeLength);
+
+            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                    .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .contentType(mediaType)
+                    .body((Object) region);
+        }).orElse(ResponseEntity.notFound().build());
     }
 
     private boolean isAuthorized(String authHeader) {

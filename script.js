@@ -588,11 +588,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const item = mediaList[currentMediaIndex];
     const isVideo = item.type === "video" || /\.(mp4|webm|ogg)(\?|$)/i.test(item.url);
+    const stageEl = roomPhotoImgEl.closest(".room-photo-stage");
+    stageEl?.classList.toggle("is-video", isVideo);
 
     if (isVideo) {
       roomPhotoImgEl.hidden = true;
       roomVideoEl.hidden = false;
       roomVideoEl.src = item.url;
+      roomVideoEl.load();
+      roomVideoEl.play().catch(() => {});
     } else {
       roomVideoEl.hidden = true;
       roomVideoEl.pause?.();

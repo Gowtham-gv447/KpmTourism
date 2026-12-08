@@ -2257,3 +2257,15 @@ body.intro-running .logo-link .logo-img {
     height: 300px;
   }
 }
+
+
+/* Keep bottom native video controls clickable without overlapping nav strips or caption */
+.room-photo-stage.is-video .photo-nav-strip {
+  bottom: 54px;
+}
+
+.room-photo-stage.is-video .room-photo-caption {
+  top: 0;
+  bottom: auto;
+  background: linear-gradient(180deg, rgba(30, 5, 5, 0.78) 0%, transparent 100%);
+}

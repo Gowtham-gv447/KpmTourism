@@ -195,11 +195,12 @@ public class SiteApiController {
         String roomId = body.get("roomId") != null ? String.valueOf(body.get("roomId")).trim() : "";
 
         if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
+            final String requestedRoomId = roomId;
             List<RoomOption> allRooms = roomRepo.findAllByOrderBySortOrderAsc();
             RoomOption targetRoom = null;
-            if (!roomId.isBlank()) {
+            if (!requestedRoomId.isBlank()) {
                 targetRoom = allRooms.stream()
-                        .filter(r -> roomId.equalsIgnoreCase(r.getCode()))
+                        .filter(r -> requestedRoomId.equalsIgnoreCase(r.getCode()))
                         .findFirst()
                         .orElse(null);
             }

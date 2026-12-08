@@ -886,8 +886,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (emptyTextEl) emptyTextEl.textContent = `No photos or videos added for ${getCleanRoomName(selectedRoomIndex)} yet.`;
       roomPhotoTitleEl.textContent = getCleanRoomName(selectedRoomIndex);
       roomPhotoCounterEl.textContent = "0 / 0";
-      const dlBtnEmpty = document.getElementById("roomMediaDownloadBtn");
-      if (dlBtnEmpty) dlBtnEmpty.hidden = true;
       return;
     }
 
@@ -926,14 +924,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     roomPhotoTitleEl.textContent = item.caption || "Srineevasa Residency";
     roomPhotoCounterEl.textContent = `${currentMediaIndex + 1} / ${mediaList.length}`;
-    const dlBtn = document.getElementById("roomMediaDownloadBtn");
-    if (dlBtn) {
-      dlBtn.href = item.url;
-      const ext = isVideo ? "mp4" : "jpg";
-      const cleanCaption = (item.caption || `${getCleanRoomName(selectedRoomIndex)}-${currentMediaIndex + 1}`).replace(/[^a-z0-9._-]+/gi, "-");
-      dlBtn.setAttribute("download", `${cleanCaption}.${ext}`);
-      dlBtn.hidden = false;
-    }
     resetRoomAutoTimer();
   }
 

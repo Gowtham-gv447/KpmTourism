@@ -1940,7 +1940,7 @@ body.intro-running .logo-link .logo-img {
   border: 1px solid var(--border-cream);
   border-radius: 8px;
   overflow: hidden;
-  height: 520px;
+  height: 580px;
   display: flex;
   flex-direction: column;
 }
@@ -1948,8 +1948,8 @@ body.intro-running .logo-link .logo-img {
 .room-photo-stage {
   position: relative;
   width: 100%;
-  flex: 1 1 0;
-  min-height: 220px;
+  height: 260px;
+  flex: 0 0 260px;
   background-color: var(--bg-maroon-dark);
   overflow: hidden;
 }
@@ -2006,10 +2006,12 @@ body.intro-running .logo-link .logo-img {
 }
 
 .room-price-panel {
-  padding: 24px 26px;
+  padding: 20px 26px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .price-panel-head {
@@ -2021,9 +2023,12 @@ body.intro-running .logo-link .logo-img {
 .price-breakdown-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   border-top: 1px solid var(--border-cream);
-  padding-top: 12px;
+  padding-top: 10px;
+  flex: 1 1 0;
+  min-height: 112px;
+  overflow-y: auto;
 }
 
 .price-line {
@@ -2099,7 +2104,7 @@ body.intro-running .logo-link .logo-img {
 }
 
 .room-accordion-col {
-  height: 520px;
+  height: 580px;
   overflow-y: auto;
   padding-right: 6px;
   scrollbar-width: thin;

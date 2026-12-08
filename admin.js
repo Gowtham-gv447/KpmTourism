@@ -421,10 +421,10 @@ document.addEventListener("DOMContentLoaded", () => {
         <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">Assign to Rooms:</span>
         ${siteData.residency.roomOptions
           .map(
-            (r) => `
+            (r, idx) => `
           <label class="checkbox-inline">
             <input type="checkbox" data-room-assign="${escapeAttr(r.id)}" ${set.has(r.id) ? "checked" : ""} />
-            <span>${escapeAttr(r.name)}</span>
+            <span>Room ${idx + 1}</span>
           </label>
         `
           )

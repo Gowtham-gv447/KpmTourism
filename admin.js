@@ -175,32 +175,223 @@ document.addEventListener("DOMContentLoaded", () => {
       input.addEventListener("change", async () => {
         const file = input.files?.[0];
         if (!file) return;
-        const formData = new FormData();
-        formData.append("file", file);
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
-            method: "POST",
-            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
-            body: formData,
-          });
-          if (!res.ok) throw new Error("Upload failed");
-          const data = await res.json();
-          const box = input.closest(".item-box");
-          const idx = Number(box.dataset.mediaIdx);
-          const isVid = data.contentType && data.contentType.startsWith("video/");
-          siteData.residency.roomMedia[idx] = {
-            url: `${API_BASE_URL}${data.url}`,
-            type: isVid ? "video" : "image",
-            caption: box.querySelector("[data-m-caption]").value.trim() || file.name,
-          };
-          renderRoomMediaEditor();
-          await persistAllToServer("Uploaded & saved to Oracle DB!");
-        } catch {
-          alert("Media upload requires the Java + Oracle backend to be running.");
+        const box = input.closest(".item-box");
+        const idx = Number(box.dataset.mediaIdx);
+
+        const uploadBlob = async (blobToUpload, fileName) => {
+          const formData = new FormData();
+          formData.append("file", blobToUpload, fileName);
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
+              method: "POST",
+              headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+              body: formData,
+            });
+            if (!res.ok) throw new Error("Upload failed");
+            const data = await res.json();
+            const isVid = data.contentType && data.contentType.startsWith("video/");
+            siteData.residency.roomMedia[idx] = {
+              url: `${API_BASE_URL}${data.url}`,
+              type: isVid ? "video" : "image",
+              caption: box.querySelector("[data-m-caption]").value.trim() || fileName,
+            };
+            renderRoomMediaEditor();
+            await persistAllToServer("Uploaded & saved to Oracle DB!");
+          } catch {
+            alert("Media upload requires the Java + Oracle backend to be running.");
+          }
+        };
+
+        if (file.type.startsWith("video/")) {
+          await uploadBlob(file, file.name);
+        } else {
+          handleImageWithCropCheck(file, (finalBlob, finalName) => uploadBlob(finalBlob, finalName));
         }
       });
     });
   }
+
+  // Smart Image Cropper (Target website gallery aspect ratio ~1.21)
+  const TARGET_RATIO = 1.21;
+  const cropModal = document.getElementById("cropModal");
+  const cropCanvas = document.getElementById("cropCanvas");
+  const cropCtx = cropCanvas?.getContext("2d");
+  const cropWidthSlider = document.getElementById("cropWidthSlider");
+  const cropHeightSlider = document.getElementById("cropHeightSlider");
+  const cropStatusBadge = document.getElementById("cropStatusBadge");
+  const cropSnapBtn = document.getElementById("cropSnapBtn");
+  const cropCancelBtn = document.getElementById("cropCancelBtn");
+  const cropUploadBtn = document.getElementById("cropUploadBtn");
+
+  let cropState = null;
+
+  function handleImageWithCropCheck(file, onReady) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const ratio = img.width / img.height;
+        if (Math.abs(ratio - TARGET_RATIO) <= 0.12) {
+          // Exact match — upload directly!
+          onReady(file, file.name);
+          return;
+        }
+        openCropper(img, file.name, onReady);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openCropper(img, fileName, onReady) {
+    const maxW = 620;
+    const maxH = 360;
+    const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+    const cw = Math.round(img.width * scale);
+    const ch = Math.round(img.height * scale);
+
+    cropCanvas.width = cw;
+    cropCanvas.height = ch;
+
+    const initW = Math.round(cw * 0.8);
+    const initH = Math.round(ch * 0.8);
+    cropState = {
+      img,
+      fileName,
+      onReady,
+      cw,
+      ch,
+      x: Math.round((cw - initW) / 2),
+      y: Math.round((ch - initH) / 2),
+      w: initW,
+      h: initH,
+      dragging: false,
+      dragOffsetX: 0,
+      dragOffsetY: 0,
+    };
+
+    cropWidthSlider.value = "80";
+    cropHeightSlider.value = "80";
+    cropModal.hidden = false;
+    drawCropper();
+  }
+
+  function isCropRatioGreen() {
+    if (!cropState) return false;
+    const r = cropState.w / cropState.h;
+    return Math.abs(r - TARGET_RATIO) <= 0.08;
+  }
+
+  function drawCropper() {
+    if (!cropState || !cropCtx) return;
+    const { img, cw, ch, x, y, w, h } = cropState;
+    cropCtx.clearRect(0, 0, cw, ch);
+    cropCtx.drawImage(img, 0, 0, cw, ch);
+
+    // Darken outside crop box
+    cropCtx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    cropCtx.fillRect(0, 0, cw, y);
+    cropCtx.fillRect(0, y + h, cw, ch - (y + h));
+    cropCtx.fillRect(0, y, x, h);
+    cropCtx.fillRect(x + w, y, cw - (x + w), h);
+
+    const matched = isCropRatioGreen();
+    const color = matched ? "#16a34a" : "#dc2626";
+
+    cropCtx.strokeStyle = color;
+    cropCtx.lineWidth = 3;
+    cropCtx.strokeRect(x, y, w, h);
+
+    // Highlight bottom guide line clearly
+    cropCtx.fillStyle = color;
+    cropCtx.fillRect(x, y + h - 4, w, 5);
+
+    cropStatusBadge.textContent = matched
+      ? "Perfect website size! Ready to upload"
+      : "Adjust crop to match website size";
+    cropStatusBadge.classList.toggle("green", matched);
+    cropStatusBadge.classList.toggle("red", !matched);
+  }
+
+  cropWidthSlider?.addEventListener("input", () => {
+    if (!cropState) return;
+    cropState.w = Math.max(40, Math.round((cropState.cw * Number(cropWidthSlider.value)) / 100));
+    cropState.x = Math.min(cropState.x, cropState.cw - cropState.w);
+    drawCropper();
+  });
+
+  cropHeightSlider?.addEventListener("input", () => {
+    if (!cropState) return;
+    cropState.h = Math.max(40, Math.round((cropState.ch * Number(cropHeightSlider.value)) / 100));
+    cropState.y = Math.min(cropState.y, cropState.ch - cropState.h);
+    drawCropper();
+  });
+
+  cropSnapBtn?.addEventListener("click", () => {
+    if (!cropState) return;
+    let w = Math.round(cropState.cw * 0.9);
+    let h = Math.round(w / TARGET_RATIO);
+    if (h > cropState.ch * 0.9) {
+      h = Math.round(cropState.ch * 0.9);
+      w = Math.round(h * TARGET_RATIO);
+    }
+    cropState.w = w;
+    cropState.h = h;
+    cropState.x = Math.round((cropState.cw - w) / 2);
+    cropState.y = Math.round((cropState.ch - h) / 2);
+    cropWidthSlider.value = String(Math.round((w / cropState.cw) * 100));
+    cropHeightSlider.value = String(Math.round((h / cropState.ch) * 100));
+    drawCropper();
+  });
+
+  cropCanvas?.addEventListener("pointerdown", (e) => {
+    if (!cropState) return;
+    const rect = cropCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) * cropCanvas.width) / rect.width;
+    const py = ((e.clientY - rect.top) * cropCanvas.height) / rect.height;
+    if (px >= cropState.x && px <= cropState.x + cropState.w && py >= cropState.y && py <= cropState.y + cropState.h) {
+      cropState.dragging = true;
+      cropState.dragOffsetX = px - cropState.x;
+      cropState.dragOffsetY = py - cropState.y;
+      cropCanvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  cropCanvas?.addEventListener("pointermove", (e) => {
+    if (!cropState || !cropState.dragging) return;
+    const rect = cropCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) * cropCanvas.width) / rect.width;
+    const py = ((e.clientY - rect.top) * cropCanvas.height) / rect.height;
+    cropState.x = Math.max(0, Math.min(cropState.cw - cropState.w, Math.round(px - cropState.dragOffsetX)));
+    cropState.y = Math.max(0, Math.min(cropState.ch - cropState.h, Math.round(py - cropState.dragOffsetY)));
+    drawCropper();
+  });
+
+  cropCanvas?.addEventListener("pointerup", () => {
+    if (cropState) cropState.dragging = false;
+  });
+
+  cropCancelBtn?.addEventListener("click", () => {
+    cropModal.hidden = true;
+    cropState = null;
+  });
+
+  cropUploadBtn?.addEventListener("click", () => {
+    if (!cropState) return;
+    const { img, fileName, onReady, cw, ch, x, y, w, h } = cropState;
+    const scaleX = img.width / cw;
+    const scaleY = img.height / ch;
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = 1200;
+    outCanvas.height = Math.round(1200 / (w / h));
+    const octx = outCanvas.getContext("2d");
+    octx.drawImage(img, x * scaleX, y * scaleY, w * scaleX, h * scaleY, 0, 0, outCanvas.width, outCanvas.height);
+    outCanvas.toBlob((blob) => {
+      cropModal.hidden = true;
+      cropState = null;
+      if (blob) onReady(blob, fileName.replace(/\.[^.]+$/, ".jpg"));
+    }, "image/jpeg", 0.9);
+  });
 
   function renderRoomCheckboxes(selectedIds) {
     const set = new Set(selectedIds || []);

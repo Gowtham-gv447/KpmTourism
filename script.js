@@ -594,8 +594,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (isVideo) {
       roomPhotoImgEl.hidden = true;
       roomVideoEl.hidden = false;
-      roomVideoEl.src = item.url;
-      roomVideoEl.load();
+      roomVideoEl.muted = true;
+      if (roomVideoEl.getAttribute("src") !== item.url) {
+        roomVideoEl.setAttribute("src", item.url);
+        roomVideoEl.load();
+      }
       roomVideoEl.play().catch(() => {});
     } else {
       roomVideoEl.hidden = true;

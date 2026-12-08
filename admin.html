@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261208" />
+  <link rel="stylesheet" href="admin.css?v=20261208n" />
 </head>
 <body>
   <!-- Login View -->
@@ -252,7 +252,41 @@
     </main>
   </div>
 
-  <script src="store.js?v=20261208m"></script>
-  <script src="admin.js?v=20261208m"></script>
+  <!-- Smart Image Cropper Modal -->
+  <div id="cropModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">IMAGE SIZE CHECK</p>
+          <h2 id="cropTitle">Crop Photo for Website</h2>
+        </div>
+        <span id="cropStatusBadge" class="crop-status red">Adjust crop to match website size</span>
+      </div>
+      <p class="helper-text">Drag the box or adjust Width/Height below. Border &amp; bottom line turn <strong>Green</strong> when the crop matches the website gallery size.</p>
+      <div class="crop-stage">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="crop-controls">
+        <label class="field">
+          <span>Crop Width (%)</span>
+          <input type="range" id="cropWidthSlider" min="25" max="100" value="80" />
+        </label>
+        <label class="field">
+          <span>Crop Height (%)</span>
+          <input type="range" id="cropHeightSlider" min="25" max="100" value="80" />
+        </label>
+      </div>
+      <div class="crop-actions">
+        <button type="button" id="cropSnapBtn" class="btn btn-outline btn-sm">Fit Website Size (Green)</button>
+        <div class="inline-row">
+          <button type="button" id="cropCancelBtn" class="btn btn-outline">Cancel</button>
+          <button type="button" id="cropUploadBtn" class="btn btn-maroon">Crop &amp; Upload ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="store.js?v=20261208n"></script>
+  <script src="admin.js?v=20261208n"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261208x" />
+  <link rel="stylesheet" href="admin.css?v=20261209a" />
 </head>
 <body>
   <!-- Login View -->
@@ -137,6 +137,10 @@
               <button type="button" id="addMediaBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
             </div>
             <p class="helper-text">Select a room tab above and upload photos (1264×848 cropper) or videos for that specific room.</p>
+            <label class="field" style="max-width:260px;">
+              <span>Auto-Swipe Interval (Seconds)</span>
+              <input type="number" id="roomSlideSeconds" min="1" max="60" value="5" />
+            </label>
             <div id="roomMediaEditor" class="stack-list"></div>
           </div>
         </section>
@@ -170,8 +174,25 @@
               <label class="field">
                 <span>Hero Button Text</span>
                 <input type="text" id="txtHeroCta" />
+                <label class="checkbox-inline" style="margin-top:4px;">
+                  <input type="checkbox" id="txtShowHeroCta" checked />
+                  <span>Show Hero Button (Explore Rooms &amp; Villa)</span>
+                </label>
               </label>
             </div>
+            <div class="panel-head" style="margin-top:6px;">
+              <div>
+                <span style="font-size:13px; font-weight:700; color:var(--bg-maroon);">Hero Background Photos (Auto-Swipe Left → Right)</span>
+              </div>
+              <div class="inline-row" style="align-items:center;">
+                <label class="field" style="width:150px;">
+                  <span>Slide Seconds</span>
+                  <input type="number" id="heroSlideSeconds" min="1" max="60" value="3" />
+                </label>
+                <button type="button" id="addHeroImgBtn" class="btn btn-maroon btn-sm">+ Add Hero Photo</button>
+              </div>
+            </div>
+            <div id="heroImagesEditor" class="stack-list"></div>
             <label class="field">
               <span>Hero Main Title</span>
               <input type="text" id="txtHeroTitle" />
@@ -403,7 +424,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261208x"></script>
-  <script src="admin.js?v=20261208x"></script>
+  <script src="store.js?v=20261209a"></script>
+  <script src="admin.js?v=20261209a"></script>
 </body>
 </html>

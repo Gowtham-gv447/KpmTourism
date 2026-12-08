@@ -114,6 +114,12 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("txtTab2Title").value = st.tab2Title || "";
     document.getElementById("txtHeroTitle").value = st.heroTitle || "";
     document.getElementById("txtHeroCta").value = st.heroCtaText || "";
+    document.getElementById("txtShowHeroCta").checked = st.showHeroCta !== false;
+    document.getElementById("heroSlideSeconds").value = Math.max(1, Number(st.heroSlideSeconds || 3));
+    document.getElementById("roomSlideSeconds").value = Math.max(1, Number(st.roomSlideSeconds || 5));
+    if (!Array.isArray(st.heroImages) || !st.heroImages.length) {
+      st.heroImages = ["assets/acea1.png"];
+    }
     document.getElementById("txtResSecEyebrow").value = st.resSecEyebrow || "";
     document.getElementById("txtResSecTitle").value = st.resSecTitle || "";
     document.getElementById("txtResSecSubtitle").value = st.resSecSubtitle || "";
@@ -137,6 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     renderRoomMediaEditor();
+    renderHeroImagesEditor();
     renderRoomsEditor();
     renderBenefitsMasterEditor();
     renderCompEditor();
@@ -189,6 +196,81 @@ document.addEventListener("DOMContentLoaded", () => {
     return rooms[selectedAdminMediaRoomIdx] || rooms[0] || { id: "room-1", name: "Room 1" };
   }
 
+  function renderHeroImagesEditor() {
+    const container = document.getElementById("heroImagesEditor");
+    if (!container) return;
+    const list = siteData.siteTexts?.heroImages || ["assets/acea1.png"];
+    container.innerHTML = list
+      .map(
+        (url, i) => `
+      <div class="item-box" data-hero-idx="${i}">
+        <div class="inline-row" style="align-items:center;">
+          ${url
+            ? `<img src="${escapeAttr(url)}" alt="Hero slide" style="width:96px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);flex-shrink:0;" />`
+            : `<div style="width:96px;height:56px;border-radius:4px;border:1.5px dashed var(--border-gold);background:var(--bg-page);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gold-muted);flex-shrink:0;">Empty</div>`}
+          <label class="field" style="flex:1; min-width:200px;">
+            <span>Hero Background Image URL or Upload New</span>
+            <div class="inline-row">
+              <input type="text" data-h-url value="${escapeAttr(url)}" style="flex:1;" />
+              <input type="file" accept="image/*" data-h-upload="${i}" style="max-width:210px;" />
+            </div>
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-hero="${i}">Remove</button>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+    container.querySelectorAll("[data-del-hero]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectHeroImages();
+        siteData.siteTexts.heroImages.splice(Number(btn.dataset.delHero), 1);
+        renderHeroImagesEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-h-upload]").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const box = input.closest(".item-box");
+        const idx = Number(box.dataset.heroIdx);
+        const formData = new FormData();
+        formData.append("file", file, file.name);
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
+            method: "POST",
+            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+            body: formData,
+          });
+          if (!res.ok) throw new Error("Upload failed");
+          const data = await res.json();
+          siteData.siteTexts.heroImages[idx] = `${API_BASE_URL}${data.url}`;
+          renderHeroImagesEditor();
+          await persistAllToServer("Successfully saved!");
+        } catch {
+          alert("Upload failed. Please check server connection.");
+        }
+      });
+    });
+  }
+
+  function collectHeroImages() {
+    const boxes = document.querySelectorAll("#heroImagesEditor .item-box");
+    if (!boxes.length) return;
+    siteData.siteTexts.heroImages = Array.from(boxes)
+      .map((box) => box.querySelector("[data-h-url]")?.value.trim() || "")
+      .filter(Boolean);
+  }
+
+  document.getElementById("addHeroImgBtn")?.addEventListener("click", () => {
+    collectHeroImages();
+    if (!Array.isArray(siteData.siteTexts.heroImages)) siteData.siteTexts.heroImages = [];
+    siteData.siteTexts.heroImages.push("");
+    renderHeroImagesEditor();
+  });
+
   function renderRoomMediaEditor() {
     const tabsEl = document.getElementById("adminMediaRoomTabs");
     const container = document.getElementById("roomMediaEditor");
@@ -225,6 +307,15 @@ document.addEventListener("DOMContentLoaded", () => {
       tab2Title: document.getElementById("txtTab2Title").value.trim(),
       heroTitle: document.getElementById("txtHeroTitle").value.trim(),
       heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      showHeroCta: document.getElementById("txtShowHeroCta").checked,
+      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
+      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
+      heroImages: (() => {
+        collectHeroImages();
+        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
+          ? siteData.siteTexts.heroImages
+          : ["assets/acea1.png"];
+      })(),
       resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
       resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
       resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
@@ -294,6 +385,15 @@ document.addEventListener("DOMContentLoaded", () => {
       tab2Title: document.getElementById("txtTab2Title").value.trim(),
       heroTitle: document.getElementById("txtHeroTitle").value.trim(),
       heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      showHeroCta: document.getElementById("txtShowHeroCta").checked,
+      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
+      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
+      heroImages: (() => {
+        collectHeroImages();
+        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
+          ? siteData.siteTexts.heroImages
+          : ["assets/acea1.png"];
+      })(),
       resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
       resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
       resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
@@ -827,6 +927,15 @@ document.addEventListener("DOMContentLoaded", () => {
       tab2Title: document.getElementById("txtTab2Title").value.trim(),
       heroTitle: document.getElementById("txtHeroTitle").value.trim(),
       heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      showHeroCta: document.getElementById("txtShowHeroCta").checked,
+      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
+      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
+      heroImages: (() => {
+        collectHeroImages();
+        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
+          ? siteData.siteTexts.heroImages
+          : ["assets/acea1.png"];
+      })(),
       resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
       resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
       resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
@@ -1051,6 +1160,15 @@ document.addEventListener("DOMContentLoaded", () => {
       tab2Title: document.getElementById("txtTab2Title").value.trim(),
       heroTitle: document.getElementById("txtHeroTitle").value.trim(),
       heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      showHeroCta: document.getElementById("txtShowHeroCta").checked,
+      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
+      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
+      heroImages: (() => {
+        collectHeroImages();
+        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
+          ? siteData.siteTexts.heroImages
+          : ["assets/acea1.png"];
+      })(),
       resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
       resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
       resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),

@@ -303,8 +303,53 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (footerAboutEl && st.footerDesc) {
       footerAboutEl.innerHTML = `<p>${escapeHtml(st.footerDesc)}</p>`;
     }
+    if (heroCtaBtn) {
+      const showCta = st.showHeroCta !== false;
+      heroCtaBtn.hidden = !showCta;
+      heroCtaBtn.style.display = showCta ? "" : "none";
+    }
   }
   applySiteTexts();
+
+  // Hero Background Auto-Swipe (Left -> Right)
+  let heroSlideTimer = null;
+  function initHeroSlideshow() {
+    const slidesWrap = document.getElementById("heroBgSlides");
+    if (!slidesWrap) return;
+    const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+    const images = Array.isArray(st.heroImages) && st.heroImages.length ? st.heroImages : ["assets/acea1.png"];
+    const intervalMs = Math.max(1, Number(st.heroSlideSeconds || 3)) * 1000;
+
+    slidesWrap.innerHTML = images
+      .map((url, idx) => `<img src="${escapeHtml(url)}" alt="" class="hero-bg-slide ${idx === 0 ? "is-active" : ""}" />`)
+      .join("");
+
+    if (heroSlideTimer) clearInterval(heroSlideTimer);
+    if (images.length <= 1) return;
+
+    let activeIdx = 0;
+    const slideEls = Array.from(slidesWrap.querySelectorAll(".hero-bg-slide"));
+    heroSlideTimer = setInterval(() => {
+      const prevIdx = activeIdx;
+      activeIdx = (activeIdx + 1) % slideEls.length;
+      const prevEl = slideEls[prevIdx];
+      const nextEl = slideEls[activeIdx];
+
+      slideEls.forEach((el) => el.classList.remove("is-exit"));
+      // Position incoming slide on the left (-100%) with no transition, then animate to 0 while previous exits right (+100%)
+      nextEl.style.transition = "none";
+      nextEl.classList.remove("is-active");
+      nextEl.style.transform = "translateX(-100%)";
+      void nextEl.offsetWidth;
+      nextEl.style.transition = "";
+      nextEl.style.transform = "";
+
+      prevEl.classList.remove("is-active");
+      prevEl.classList.add("is-exit");
+      nextEl.classList.add("is-active");
+    }, intervalMs);
+  }
+  initHeroSlideshow();
 
   if (category === "residency") {
       panelResidency.hidden = false;
@@ -314,6 +359,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle || "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
       heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle)}</span>`;
       heroCtaText.textContent = st.heroCtaText || "Explore Rooms & Villa";
+      if (heroCtaBtn) {
+        const showCta = st.showHeroCta !== false;
+        heroCtaBtn.hidden = !showCta;
+        heroCtaBtn.style.display = showCta ? "" : "none";
+      }
     } else {
       panelResidency.hidden = true;
       panelTours.hidden = false;
@@ -321,6 +371,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       heroTitle.innerHTML = `<span>Explore the Spiritual</span><span>Heritage of</span><span>Kanchipuram</span>`;
       heroSubtitle.innerHTML = `<span>A sacred city. A thousand stories. Discover timeless temples</span><span>with thoughtfully planned tours and a welcoming stay.</span>`;
       heroCtaText.textContent = "Explore Packages";
+      if (heroCtaBtn) {
+        heroCtaBtn.hidden = false;
+        heroCtaBtn.style.display = "";
+      }
     }
 
     if (scrollTargetId) {
@@ -694,7 +748,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  function updateRoomMedia() {
+  let roomAutoTimer = null;
+  function resetRoomAutoTimer() {
+    if (roomAutoTimer) clearInterval(roomAutoTimer);
+    const mediaList = getRoomMediaList();
+    if (mediaList.length <= 1) return;
+    const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+    const intervalMs = Math.max(1, Number(st.roomSlideSeconds || 5)) * 1000;
+    roomAutoTimer = setInterval(() => {
+      if (roomVideoEl && !roomVideoEl.hidden && !roomVideoEl.paused && !roomVideoEl.ended) return;
+      const len = getRoomMediaList().length;
+      if (len <= 1) return;
+      currentMediaIndex = (currentMediaIndex + 1) % len;
+      updateRoomMedia(true);
+    }, intervalMs);
+  }
+
+  function updateRoomMedia(animateSwipe = false) {
     if (!roomPhotoImgEl || !roomVideoEl) return;
     const mediaList = getRoomMediaList();
     const emptyEl = document.getElementById("roomMediaEmpty");
@@ -739,24 +809,32 @@ document.addEventListener("DOMContentLoaded", async () => {
       roomVideoEl.hidden = true;
       roomVideoEl.pause?.();
       roomPhotoImgEl.hidden = false;
+      roomPhotoImgEl.classList.remove("swipe-lr");
+      if (animateSwipe) {
+        void roomPhotoImgEl.offsetWidth;
+        roomPhotoImgEl.classList.add("swipe-lr");
+      }
       roomPhotoImgEl.src = item.url;
       roomPhotoImgEl.alt = item.caption || "Srineevasa Residency";
     }
 
     roomPhotoTitleEl.textContent = item.caption || "Srineevasa Residency";
     roomPhotoCounterEl.textContent = `${currentMediaIndex + 1} / ${mediaList.length}`;
+    resetRoomAutoTimer();
   }
 
   roomPhotoPrevBtn?.addEventListener("click", () => {
     const len = getRoomMediaList().length;
+    if (!len) return;
     currentMediaIndex = (currentMediaIndex - 1 + len) % len;
-    updateRoomMedia();
+    updateRoomMedia(true);
   });
 
   roomPhotoNextBtn?.addEventListener("click", () => {
     const len = getRoomMediaList().length;
+    if (!len) return;
     currentMediaIndex = (currentMediaIndex + 1) % len;
-    updateRoomMedia();
+    updateRoomMedia(true);
   });
 
   // Render Special Darshan

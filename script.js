@@ -337,19 +337,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getRoomBenefits(room) {
-    const master = siteData.residency.masterBenefits;
-    if (Array.isArray(master) && master.length) {
-      return master.filter((b) => Array.isArray(b.roomIds) && b.roomIds.includes(room.id)).map((b) => b.label);
-    }
-    return room.benefits || [];
+    const master = (Array.isArray(siteData.residency.masterBenefits) && siteData.residency.masterBenefits.length)
+      ? siteData.residency.masterBenefits
+      : DEFAULT_SITE_DATA.residency.masterBenefits;
+    return master.filter((b) => Array.isArray(b.roomIds) && b.roomIds.includes(room.id)).map((b) => b.label);
   }
 
   function getRoomComplimentary(room) {
-    const master = siteData.residency.masterComplimentary;
-    if (Array.isArray(master) && master.length) {
-      return master.filter((c) => Array.isArray(c.roomIds) && c.roomIds.includes(room.id)).map((c) => c.label);
-    }
-    return room.complimentary || [];
+    const master = (Array.isArray(siteData.residency.masterComplimentary) && siteData.residency.masterComplimentary.length)
+      ? siteData.residency.masterComplimentary
+      : DEFAULT_SITE_DATA.residency.masterComplimentary;
+    return master.filter((c) => Array.isArray(c.roomIds) && c.roomIds.includes(room.id)).map((c) => c.label);
   }
 
   function getRoomAddonsFor(room) {

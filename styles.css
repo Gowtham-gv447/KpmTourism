@@ -2346,6 +2346,45 @@ body.intro-running .logo-link .logo-img {
   background-color: #2b0608;
 }
 
+.room-offer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background-color: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.room-media-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background-color: #f8f2e8;
+  color: #6b4e3d;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.room-media-empty[hidden] {
+  display: none !important;
+}
+
+.room-media-empty-icon {
+  font-size: 36px;
+  opacity: 0.75;
+}
+
 @media (max-width: 768px) {
   .footer-map-wrap {
     width: 100%;

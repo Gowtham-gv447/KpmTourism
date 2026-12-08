@@ -371,15 +371,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getRoomMediaList() {
-    const media = siteData.residency.roomMedia;
-    if (Array.isArray(media) && media.length) return media;
-    const firstRoom = (siteData.residency.roomOptions || [])[0];
-    const photos = firstRoom?.photos?.length ? firstRoom.photos : ["assets/34efc.png", "assets/acea1.png", "assets/ac226.png"];
-    return photos.map((url, idx) => ({
-      url,
-      type: /\.(mp4|webm|ogg)(\?|$)/i.test(url) ? "video" : "image",
-      caption: `Srineevasa Residency · View ${idx + 1}`,
-    }));
+    const rooms = siteData.residency.roomOptions || DEFAULT_SITE_DATA.residency.roomOptions;
+    const room = rooms[selectedRoomIndex] || rooms[0];
+    const byRoom = siteData.residency.roomMediaByRoom;
+    if (byRoom && typeof byRoom === "object" && room && Array.isArray(byRoom[room.id])) {
+      return byRoom[room.id];
+    }
+    if (selectedRoomIndex === 0 && Array.isArray(siteData.residency.roomMedia) && siteData.residency.roomMedia.length) {
+      return siteData.residency.roomMedia;
+    }
+    return [];
   }
 
   // Render Residency Section (Left: Single Direct Booking Form + Price Breakdown + Estimate, Right: Full Media Gallery)
@@ -431,9 +432,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
+    const hasClimate = acOk || nonAcOk;
     const isRoomUnavailable = availableRooms === 0 || room.availability === "Unavailable";
     const benefitsList = getRoomBenefits(room);
     const compList = getRoomComplimentary(room);
+    const metaBoxesHtml = [
+      benefitsList.length
+        ? `<div class="room-meta-box">
+            <p class="temples-label">ROOM BENEFITS</p>
+            <ul class="room-meta-list">
+              ${benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("")}
+            </ul>
+          </div>`
+        : "",
+      compList.length
+        ? `<div class="room-meta-box">
+            <p class="temples-label">COMPLIMENTARY</p>
+            <ul class="room-meta-list">
+              ${compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("")}
+            </ul>
+          </div>`
+        : "",
+    ].filter(Boolean).join("");
+    const metaGridHtml = metaBoxesHtml ? `<div class="room-meta-grid">${metaBoxesHtml}</div>` : "";
+    const offerText = (room.offer || "").trim();
+    const offerBadgeHtml = offerText ? `<span class="room-offer-badge">🏷️ ${escapeHtml(offerText)}</span>` : "";
+
     const applicableAddons = getRoomAddonsFor(room);
     const modeLabel = selectedAcMode === "ac" ? "AC" : "Non-AC";
     const basePriceStr = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
@@ -443,27 +467,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       residencyFormCardEl.innerHTML = `
         ${roomTabsHtml}
         <div class="residency-form-head">
-          <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
+            ${offerBadgeHtml}
+          </div>
           <span class="availability-badge unavailable">Currently Not Available</span>
         </div>
         <div class="unavailable-notice">
           <strong>${availableRooms === 0 ? `All ${totalRooms} rooms are currently booked.` : `${escapeHtml(roomTitle)} is currently unavailable.`}</strong><br/>
           Please check another room tab or contact our desk directly via Phone/WhatsApp for upcoming availability.
         </div>
-        <div class="room-meta-grid">
-          <div class="room-meta-box">
-            <p class="temples-label">ROOM BENEFITS</p>
-            <ul class="room-meta-list">
-              ${benefitsList.length ? benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("") : `<li>—</li>`}
-            </ul>
-          </div>
-          <div class="room-meta-box">
-            <p class="temples-label">COMPLIMENTARY</p>
-            <ul class="room-meta-list">
-              ${compList.length ? compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("") : `<li>—</li>`}
-            </ul>
-          </div>
-        </div>
+        ${metaGridHtml}
         <div class="room-booking-footer">
           <div>
             <p class="price-label">Availability</p>
@@ -477,6 +491,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedRoomIndex = Number(btn.dataset.roomTab);
+          currentMediaIndex = 0;
           renderResidencyForm();
           updateRoomMedia();
         });
@@ -525,36 +540,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     residencyFormCardEl.innerHTML = `
       ${roomTabsHtml}
       <div class="residency-form-head">
-        <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
+          ${offerBadgeHtml}
+        </div>
         <span class="availability-badge">${availableRooms} of ${totalRooms} Rooms Available</span>
       </div>
 
-      <div class="room-meta-grid">
-        <div class="room-meta-box">
-          <p class="temples-label">ROOM BENEFITS</p>
-          <ul class="room-meta-list">
-            ${benefitsList.length ? benefitsList.map((b) => `<li>✓  ${escapeHtml(b)}</li>`).join("") : `<li>—</li>`}
-          </ul>
-        </div>
-        <div class="room-meta-box">
-          <p class="temples-label">COMPLIMENTARY</p>
-          <ul class="room-meta-list">
-            ${compList.length ? compList.map((c) => `<li>✓  ${escapeHtml(c)}</li>`).join("") : `<li>—</li>`}
-          </ul>
-        </div>
-      </div>
+      ${metaGridHtml}
 
+      ${hasClimate ? `
       <div class="config-block">
         <p class="temples-label">CLIMATE PREFERENCE</p>
         <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-          <button type="button" class="toggle-pill ${acOk ? (selectedAcMode === "ac" ? "active" : "") : "unavailable"}" data-ac="ac" ${acOk ? "" : "disabled"} aria-pressed="${acOk && selectedAcMode === "ac"}">
-            ${acOk ? `AC (${escapeHtml(room.acPrice)})` : "AC (Unavailable)"}
-          </button>
-          <button type="button" class="toggle-pill ${nonAcOk ? (selectedAcMode === "non-ac" ? "active" : "") : "unavailable"}" data-ac="non-ac" ${nonAcOk ? "" : "disabled"} aria-pressed="${nonAcOk && selectedAcMode === "non-ac"}">
-            ${nonAcOk ? `Non-AC (${escapeHtml(room.nonAcPrice)})` : "Non-AC (Unavailable)"}
-          </button>
+          ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">AC (${escapeHtml(room.acPrice)})</button>` : ""}
+          ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">Non-AC (${escapeHtml(room.nonAcPrice)})</button>` : ""}
         </div>
-      </div>
+      </div>` : ""}
 
       <div class="config-block">
         <p class="temples-label">ADD-ONS (OPTIONAL)</p>
@@ -591,6 +593,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         selectedRoomIndex = Number(btn.dataset.roomTab);
+        currentMediaIndex = 0;
         renderResidencyForm();
         updateRoomMedia();
       });
@@ -633,12 +636,33 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateRoomMedia() {
     if (!roomPhotoImgEl || !roomVideoEl) return;
     const mediaList = getRoomMediaList();
+    const emptyEl = document.getElementById("roomMediaEmpty");
+    const emptyTextEl = document.getElementById("roomMediaEmptyText");
+    const stageEl = roomPhotoImgEl.closest(".room-photo-stage");
+
+    if (!mediaList.length) {
+      roomPhotoImgEl.hidden = true;
+      roomVideoEl.hidden = true;
+      roomVideoEl.pause?.();
+      if (roomPhotoPrevBtn) roomPhotoPrevBtn.hidden = true;
+      if (roomPhotoNextBtn) roomPhotoNextBtn.hidden = true;
+      stageEl?.classList.remove("is-video");
+      if (emptyEl) emptyEl.hidden = false;
+      if (emptyTextEl) emptyTextEl.textContent = `No photos or videos added for ${getCleanRoomName(selectedRoomIndex)} yet.`;
+      roomPhotoTitleEl.textContent = getCleanRoomName(selectedRoomIndex);
+      roomPhotoCounterEl.textContent = "0 / 0";
+      return;
+    }
+
+    if (emptyEl) emptyEl.hidden = true;
+    if (roomPhotoPrevBtn) roomPhotoPrevBtn.hidden = mediaList.length <= 1;
+    if (roomPhotoNextBtn) roomPhotoNextBtn.hidden = mediaList.length <= 1;
+
     if (currentMediaIndex >= mediaList.length) currentMediaIndex = 0;
     if (currentMediaIndex < 0) currentMediaIndex = mediaList.length - 1;
 
     const item = mediaList[currentMediaIndex];
     const isVideo = item.type === "video" || /\.(mp4|webm|ogg)(\?|$)/i.test(item.url);
-    const stageEl = roomPhotoImgEl.closest(".room-photo-stage");
     stageEl?.classList.toggle("is-video", isVideo);
 
     if (isVideo) {

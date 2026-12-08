@@ -17,6 +17,7 @@ public class RoomOption {
     private Boolean acAvailable = true;
     private Boolean nonAcAvailable = true;
     private String availability = "Available";
+    private String offer;
 
     @Column(length = 500)
     private String description;
@@ -44,6 +45,8 @@ public class RoomOption {
     public void setNonAcAvailable(Boolean nonAcAvailable) { this.nonAcAvailable = nonAcAvailable; }
     public String getAvailability() { return availability; }
     public void setAvailability(String availability) { this.availability = availability; }
+    public String getOffer() { return offer; }
+    public void setOffer(String offer) { this.offer = offer; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     public String getPhotosJson() { return photosJson; }

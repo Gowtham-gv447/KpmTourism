@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261208u" />
+  <link rel="stylesheet" href="styles.css?v=20261208v" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -151,6 +151,10 @@
                     </button>
                     <img src="assets/34efc.png" alt="Srineevasa Residency Room" class="room-photo-img" id="roomPhotoImg" />
                     <video class="room-photo-img" id="roomVideoEl" controls autoplay muted loop playsinline preload="metadata" hidden></video>
+                    <div id="roomMediaEmpty" class="room-media-empty" hidden>
+                      <span class="room-media-empty-icon">📷</span>
+                      <p id="roomMediaEmptyText">No photos or videos added for this room yet.</p>
+                    </div>
                     <button type="button" class="photo-nav-strip photo-nav-next" id="roomPhotoNext" aria-label="Next room media">
                       <span>›</span>
                     </button>
@@ -349,7 +353,7 @@
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261208u"></script>
-  <script src="script.js?v=20261208u"></script>
+  <script src="store.js?v=20261208v"></script>
+  <script src="script.js?v=20261208v"></script>
 </body>
 </html>

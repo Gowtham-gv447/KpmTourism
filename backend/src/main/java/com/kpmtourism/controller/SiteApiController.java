@@ -95,6 +95,7 @@ public class SiteApiController {
             m.put("availability", r.getAvailability() != null ? r.getAvailability() : "Available");
             m.put("acPrice", r.getAcPrice());
             m.put("nonAcPrice", r.getNonAcPrice());
+            m.put("offer", r.getOffer() != null ? r.getOffer() : "");
             m.put("description", r.getDescription());
             if (r.getPhotosJson() != null) {
                 m.put("photos", mapper.readValue(r.getPhotosJson(), new TypeReference<List<String>>() {}));
@@ -168,6 +169,7 @@ public class SiteApiController {
             if (extras.containsKey("masterComplimentary")) residency.put("masterComplimentary", extras.get("masterComplimentary"));
             if (extras.containsKey("roomAddons")) residency.put("roomAddons", extras.get("roomAddons"));
             if (extras.containsKey("roomMedia")) residency.put("roomMedia", extras.get("roomMedia"));
+            if (extras.containsKey("roomMediaByRoom")) residency.put("roomMediaByRoom", extras.get("roomMediaByRoom"));
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -259,6 +261,7 @@ public class SiteApiController {
             if (res.containsKey("masterComplimentary")) extras.put("masterComplimentary", res.get("masterComplimentary"));
             if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
             if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
+            if (res.containsKey("roomMediaByRoom")) extras.put("roomMediaByRoom", res.get("roomMediaByRoom"));
             s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);
 
@@ -276,6 +279,7 @@ public class SiteApiController {
                     r.setAvailability(String.valueOf(rm.getOrDefault("availability", "Available")));
                     r.setAcPrice(String.valueOf(rm.getOrDefault("acPrice", "")));
                     r.setNonAcPrice(String.valueOf(rm.getOrDefault("nonAcPrice", "")));
+                    r.setOffer(String.valueOf(rm.getOrDefault("offer", "")));
                     r.setDescription(String.valueOf(rm.getOrDefault("description", "")));
                     if (rm.containsKey("photos")) {
                         r.setPhotosJson(mapper.writeValueAsString(rm.get("photos")));

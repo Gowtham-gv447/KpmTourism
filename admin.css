@@ -550,6 +550,38 @@ button {
   display: none !important;
 }
 
+.admin-room-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-cream);
+}
+
+.admin-room-tab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-cream);
+  color: var(--bg-maroon);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-room-tab:hover {
+  border-color: var(--bg-maroon);
+}
+
+.admin-room-tab.active {
+  background-color: var(--bg-maroon);
+  border-color: var(--bg-maroon);
+  color: #ffffff;
+}
+
 @media (max-width: 900px) {
   .admin-shell {
     height: auto;

@@ -144,10 +144,81 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("contactMapLink").value = siteData.contact.mapLink || "";
   }
 
+  let selectedAdminMediaRoomIdx = 0;
+
+  function ensureRoomMediaByRoom() {
+    if (!siteData.residency.roomMediaByRoom || typeof siteData.residency.roomMediaByRoom !== "object") {
+      siteData.residency.roomMediaByRoom = {};
+    }
+    const rooms = siteData.residency.roomOptions || [];
+    if (
+      rooms[0] &&
+      !Array.isArray(siteData.residency.roomMediaByRoom[rooms[0].id]) &&
+      Array.isArray(siteData.residency.roomMedia) &&
+      siteData.residency.roomMedia.length
+    ) {
+      siteData.residency.roomMediaByRoom[rooms[0].id] = structuredClone(siteData.residency.roomMedia);
+    }
+    rooms.forEach((r) => {
+      if (!Array.isArray(siteData.residency.roomMediaByRoom[r.id])) {
+        siteData.residency.roomMediaByRoom[r.id] = [];
+      }
+    });
+    if (selectedAdminMediaRoomIdx >= rooms.length) selectedAdminMediaRoomIdx = 0;
+    if (selectedAdminMediaRoomIdx < 0) selectedAdminMediaRoomIdx = 0;
+  }
+
+  function getActiveAdminMediaRoom() {
+    ensureRoomMediaByRoom();
+    const rooms = siteData.residency.roomOptions || [];
+    return rooms[selectedAdminMediaRoomIdx] || rooms[0] || { id: "room-1", name: "Room 1" };
+  }
+
   function renderRoomMediaEditor() {
+    const tabsEl = document.getElementById("adminMediaRoomTabs");
     const container = document.getElementById("roomMediaEditor");
     if (!container) return;
-    container.innerHTML = (siteData.residency.roomMedia || [])
+    ensureRoomMediaByRoom();
+    const rooms = siteData.residency.roomOptions || [];
+    const activeRoom = getActiveAdminMediaRoom();
+    const mediaList = siteData.residency.roomMediaByRoom[activeRoom.id] || [];
+
+    if (tabsEl) {
+      tabsEl.innerHTML = rooms
+        .map(
+          (r, idx) => `
+        <button
+          type="button"
+          class="admin-room-tab ${idx === selectedAdminMediaRoomIdx ? "active" : ""}"
+          role="tab"
+          aria-selected="${idx === selectedAdminMediaRoomIdx}"
+          data-admin-media-tab="${idx}"
+        >
+          Room ${idx + 1} (${(siteData.residency.roomMediaByRoom[r.id] || []).length})
+        </button>
+      `
+        )
+        .join("");
+
+      tabsEl.querySelectorAll("[data-admin-media-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          collectRoomMedia();
+          selectedAdminMediaRoomIdx = Number(btn.dataset.adminMediaTab);
+          renderRoomMediaEditor();
+        });
+      });
+    }
+
+    if (!mediaList.length) {
+      container.innerHTML = `
+        <div class="item-box" style="text-align:center; padding:28px; color:var(--brown);">
+          No photos or videos added for <strong>Room ${selectedAdminMediaRoomIdx + 1}</strong> yet. Click <strong>+ Add Photo / Video</strong> above to upload.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = mediaList
       .map(
         (m, i) => `
       <div class="item-box" data-media-idx="${i}">
@@ -185,7 +256,8 @@ document.addEventListener("DOMContentLoaded", () => {
     container.querySelectorAll("[data-del-media]").forEach((btn) => {
       btn.addEventListener("click", () => {
         collectRoomMedia();
-        siteData.residency.roomMedia.splice(Number(btn.dataset.delMedia), 1);
+        const r = getActiveAdminMediaRoom();
+        siteData.residency.roomMediaByRoom[r.id].splice(Number(btn.dataset.delMedia), 1);
         renderRoomMediaEditor();
       });
     });
@@ -196,6 +268,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!file) return;
         const box = input.closest(".item-box");
         const idx = Number(box.dataset.mediaIdx);
+        const r = getActiveAdminMediaRoom();
 
         const uploadBlob = async (blobToUpload, fileName) => {
           const formData = new FormData();
@@ -209,7 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!res.ok) throw new Error("Upload failed");
             const data = await res.json();
             const isVid = data.contentType && data.contentType.startsWith("video/");
-            siteData.residency.roomMedia[idx] = {
+            siteData.residency.roomMediaByRoom[r.id][idx] = {
               url: `${API_BASE_URL}${data.url}`,
               type: isVid ? "video" : "image",
               caption: box.querySelector("[data-m-caption]").value.trim() || fileName,
@@ -454,6 +527,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </select>
           </label>
           <label class="field"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description)}" /></label>
+          <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off Today" /></label>
         </div>
         <div class="grid-2">
           <div class="field">
@@ -484,6 +558,7 @@ document.addEventListener("DOMContentLoaded", () => {
         collectRooms();
         siteData.residency.roomOptions.splice(Number(btn.dataset.delRoom), 1);
         renderRoomsEditor();
+        renderRoomMediaEditor();
         renderBenefitsMasterEditor();
         renderCompEditor();
         renderAddonsMasterEditor();
@@ -698,7 +773,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("addMediaBtn")?.addEventListener("click", () => {
     collectRoomMedia();
-    siteData.residency.roomMedia.push({
+    const r = getActiveAdminMediaRoom();
+    siteData.residency.roomMediaByRoom[r.id].push({
       url: "",
       type: "image",
       caption: "",
@@ -718,10 +794,12 @@ document.addEventListener("DOMContentLoaded", () => {
       nonAcAvailable: true,
       acPrice: "₹ 2,000",
       nonAcPrice: "₹ 1,500",
+      offer: "",
       description: "Comfortable private room.",
       photos: ["assets/34efc.png"],
     });
     renderRoomsEditor();
+    renderRoomMediaEditor();
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
@@ -784,12 +862,24 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function collectRoomMedia() {
+    ensureRoomMediaByRoom();
+    const r = getActiveAdminMediaRoom();
     const boxes = document.querySelectorAll("#roomMediaEditor .item-box");
-    siteData.residency.roomMedia = Array.from(boxes).map((box) => ({
-      url: box.querySelector("[data-m-url]").value.trim(),
-      type: box.querySelector("[data-m-type]").value,
-      caption: box.querySelector("[data-m-caption]").value.trim(),
-    })).filter((m) => m.url);
+    if (boxes.length) {
+      siteData.residency.roomMediaByRoom[r.id] = Array.from(boxes)
+        .map((box) => ({
+          url: box.querySelector("[data-m-url]").value.trim(),
+          type: box.querySelector("[data-m-type]").value,
+          caption: box.querySelector("[data-m-caption]").value.trim(),
+        }))
+        .filter((m) => m.url);
+    } else if (document.querySelector("#roomMediaEditor")) {
+      siteData.residency.roomMediaByRoom[r.id] = [];
+    }
+    const firstRoom = (siteData.residency.roomOptions || [])[0];
+    if (firstRoom) {
+      siteData.residency.roomMedia = siteData.residency.roomMediaByRoom[firstRoom.id] || [];
+    }
   }
 
   // Collectors
@@ -808,6 +898,7 @@ document.addEventListener("DOMContentLoaded", () => {
       nonAcAvailable: box.querySelector("[data-r-nonac-avail]").checked,
       acPrice: box.querySelector('[data-r-field="acPrice"]').value.trim(),
       nonAcPrice: box.querySelector('[data-r-field="nonAcPrice"]').value.trim(),
+      offer: box.querySelector('[data-r-field="offer"]')?.value.trim() || "",
       description: box.querySelector('[data-r-field="description"]').value.trim(),
       photos: box.querySelector("[data-r-photos]").value.split("\n").map((s) => s.trim()).filter(Boolean),
     }));

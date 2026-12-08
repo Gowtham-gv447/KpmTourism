@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261208u" />
+  <link rel="stylesheet" href="admin.css?v=20261208v" />
 </head>
 <body>
   <!-- Login View -->
@@ -131,11 +131,12 @@
         <!-- 2. Photos & Videos -->
         <section id="sec-media" class="admin-section-pane" hidden>
           <div class="panel-card">
+            <div id="adminMediaRoomTabs" class="admin-room-tabs" role="tablist" aria-label="Room Photos & Videos Tabs"></div>
             <div class="panel-head">
-              <h2>Room Photos &amp; Videos (Right Gallery)</h2>
+              <h2>Room Photos &amp; Videos</h2>
               <button type="button" id="addMediaBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
             </div>
-            <p class="helper-text">Upload room images (with smart 1264×848 cropper) or videos. These display automatically on the website.</p>
+            <p class="helper-text">Select a room tab above and upload photos (1264×848 cropper) or videos for that specific room.</p>
             <div id="roomMediaEditor" class="stack-list"></div>
           </div>
         </section>
@@ -359,7 +360,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261208u"></script>
-  <script src="admin.js?v=20261208u"></script>
+  <script src="store.js?v=20261208v"></script>
+  <script src="admin.js?v=20261208v"></script>
 </body>
 </html>

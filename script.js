@@ -951,12 +951,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const mapWrap = document.getElementById("footerMapWrap");
     if (mapWrap) {
-      const query = (c.mapLocation || `${c.addressLine1 || ""}, ${c.addressLine2 || "Kanchipuram"}`).trim();
+      const cleanLine1 = (c.addressLine1 && !c.addressLine1.includes("[Street address]")) ? c.addressLine1 : "";
+      const fallbackAddr = [cleanLine1, c.addressLine2].filter(Boolean).join(", ") || "Kanchipuram";
+      const query = (c.mapEmbedQuery || c.mapLocation || fallbackAddr).trim();
       const encoded = encodeURIComponent(query);
       const embedSrc =
         c.mapLink && c.mapLink.includes("/maps/embed")
           ? c.mapLink
-          : `https://maps.google.com/maps?q=${encoded}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+          : `https://maps.google.com/maps?q=${encoded}&t=&z=17&ie=UTF8&iwloc=&output=embed`;
       const directHref =
         c.mapLink && !c.mapLink.includes("/maps/embed")
           ? c.mapLink

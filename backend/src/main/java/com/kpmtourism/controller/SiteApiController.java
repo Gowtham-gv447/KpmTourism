@@ -10,8 +10,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URI;
+import java.net.URLDecoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api")
@@ -70,8 +78,9 @@ public class SiteApiController {
                 ? mapper.readValue(s.getDarshanJson(), new TypeReference<>() {})
                 : Map.of();
         Map<String, Object> contact = s.getContactJson() != null
-                ? mapper.readValue(s.getContactJson(), new TypeReference<>() {})
-                : Map.of();
+                ? new LinkedHashMap<>(mapper.readValue(s.getContactJson(), new TypeReference<Map<String, Object>>() {}))
+                : new LinkedHashMap<>();
+        ensureMapEmbedQuery(contact);
 
         List<Map<String, Object>> rooms = new ArrayList<>();
         for (RoomOption r : roomRepo.findAllByOrderBySortOrderAsc()) {
@@ -232,7 +241,11 @@ public class SiteApiController {
             s.setVillaTitle(String.valueOf(res.getOrDefault("villaTitle", "")));
             s.setVillaSpecsJson(mapper.writeValueAsString(res.getOrDefault("villaSpecs", List.of())));
             s.setDarshanJson(mapper.writeValueAsString(payload.getOrDefault("darshan", Map.of())));
-            s.setContactJson(mapper.writeValueAsString(payload.getOrDefault("contact", Map.of())));
+            Map<String, Object> contactPayload = payload.get("contact") instanceof Map<?, ?>
+                    ? new LinkedHashMap<>((Map<String, Object>) payload.get("contact"))
+                    : new LinkedHashMap<>();
+            resolveAndStoreMapEmbedQuery(contactPayload);
+            s.setContactJson(mapper.writeValueAsString(contactPayload));
             if (res.containsKey("totalRooms")) {
                 s.setTotalRooms(Integer.parseInt(String.valueOf(res.get("totalRooms"))));
             }
@@ -421,6 +434,87 @@ public class SiteApiController {
                     .contentType(mediaType)
                     .body(slice);
         }).orElse(ResponseEntity.notFound().build());
+    }
+
+    private void ensureMapEmbedQuery(Map<String, Object> contact) {
+        if (contact == null) return;
+        String existing = strVal(contact.get("mapEmbedQuery"));
+        if (!existing.isBlank()) return;
+        resolveAndStoreMapEmbedQuery(contact);
+    }
+
+    private void resolveAndStoreMapEmbedQuery(Map<String, Object> contact) {
+        if (contact == null) return;
+        String mapLink = strVal(contact.get("mapLink"));
+        String mapLocation = strVal(contact.get("mapLocation"));
+        String resolved = resolveGoogleMapQuery(mapLink, mapLocation);
+        if (!resolved.isBlank()) {
+            contact.put("mapEmbedQuery", resolved);
+        } else {
+            contact.remove("mapEmbedQuery");
+        }
+    }
+
+    private String resolveGoogleMapQuery(String mapLink, String mapLocation) {
+        if (mapLink != null && !mapLink.isBlank()) {
+            String targetUrl = mapLink.trim();
+            if (targetUrl.contains("maps.app.goo.gl") || targetUrl.contains("goo.gl/maps")) {
+                targetUrl = followRedirects(targetUrl);
+            }
+            String extracted = extractQueryFromGoogleMapsUrl(targetUrl);
+            if (!extracted.isBlank()) {
+                return extracted;
+            }
+        }
+        return mapLocation != null ? mapLocation.trim() : "";
+    }
+
+    private String followRedirects(String url) {
+        try {
+            HttpClient client = HttpClient.newBuilder()
+                    .followRedirects(HttpClient.Redirect.ALWAYS)
+                    .connectTimeout(Duration.ofSeconds(5))
+                    .build();
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(6))
+                    .header("User-Agent", "Mozilla/5.0")
+                    .GET()
+                    .build();
+            HttpResponse<Void> resp = client.send(req, HttpResponse.BodyHandlers.discarding());
+            return resp.uri() != null ? resp.uri().toString() : url;
+        } catch (Exception ignored) {
+            return url;
+        }
+    }
+
+    private String extractQueryFromGoogleMapsUrl(String url) {
+        if (url == null || url.isBlank()) return "";
+        // Prefer exact pin coordinates (!3d<lat>!4d<lng>)
+        Matcher pinMatcher = Pattern.compile("!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)").matcher(url);
+        if (pinMatcher.find()) {
+            return pinMatcher.group(1) + "," + pinMatcher.group(2);
+        }
+        // Fallback to @lat,lng viewport center
+        Matcher atMatcher = Pattern.compile("@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)").matcher(url);
+        if (atMatcher.find()) {
+            return atMatcher.group(1) + "," + atMatcher.group(2);
+        }
+        // Fallback to ?q=... or ?query=... or ?ll=...
+        Matcher qMatcher = Pattern.compile("[?&](?:q|query|ll)=([^&]+)").matcher(url);
+        if (qMatcher.find()) {
+            return URLDecoder.decode(qMatcher.group(1), StandardCharsets.UTF_8).replace('+', ' ').trim();
+        }
+        // Fallback to /place/<name>/
+        Matcher placeMatcher = Pattern.compile("/place/([^/@?]+)").matcher(url);
+        if (placeMatcher.find()) {
+            return URLDecoder.decode(placeMatcher.group(1), StandardCharsets.UTF_8).replace('+', ' ').trim();
+        }
+        return "";
+    }
+
+    private String strVal(Object v) {
+        return v == null ? "" : String.valueOf(v).trim();
     }
 
     private boolean isAuthorized(String authHeader) {

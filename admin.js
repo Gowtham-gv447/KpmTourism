@@ -126,7 +126,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
-    renderFacilitiesEditor();
     renderPackagesEditor();
     renderTemplesEditor();
 
@@ -601,35 +600,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function renderFacilitiesEditor() {
-    const container = document.getElementById("facilitiesEditor");
-    container.innerHTML = siteData.residency.facilities
-      .map(
-        (f, i) => `
-      <div class="item-box inline-row" data-fac-idx="${i}">
-        <label class="field" style="flex:1; min-width:200px;">
-          <span>Facility Name</span>
-          <input type="text" data-f-name value="${escapeAttr(f.name)}" />
-        </label>
-        <label class="field" style="flex:1; min-width:180px;">
-          <span>Icon Path</span>
-          <input type="text" data-f-icon value="${escapeAttr(f.icon)}" />
-        </label>
-        <button type="button" class="btn btn-danger btn-sm" data-del-fac="${i}">Remove</button>
-      </div>
-    `
-      )
-      .join("");
-
-    container.querySelectorAll("[data-del-fac]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        collectFacilities();
-        siteData.residency.facilities.splice(Number(btn.dataset.delFac), 1);
-        renderFacilitiesEditor();
-      });
-    });
-  }
-
   function renderPackagesEditor() {
     const container = document.getElementById("packagesEditor");
     container.innerHTML = siteData.packages
@@ -789,15 +759,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAddonsMasterEditor();
   });
 
-  document.getElementById("addFacilityBtn")?.addEventListener("click", () => {
-    collectFacilities();
-    siteData.residency.facilities.push({
-      name: "New Facility",
-      icon: "assets/0b69a.svg",
-    });
-    renderFacilitiesEditor();
-  });
-
   document.getElementById("addPackageBtn")?.addEventListener("click", () => {
     collectPackages();
     siteData.packages.push({
@@ -891,14 +852,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }).filter((a) => a.label);
   }
 
-  function collectFacilities() {
-    const boxes = document.querySelectorAll("#facilitiesEditor .item-box");
-    siteData.residency.facilities = Array.from(boxes).map((box) => ({
-      name: box.querySelector("[data-f-name]").value.trim(),
-      icon: box.querySelector("[data-f-icon]").value.trim(),
-    }));
-  }
-
   function collectPackages() {
     const boxes = document.querySelectorAll("#packagesEditor .item-box");
     siteData.packages = Array.from(boxes).map((box, idx) => ({
@@ -941,7 +894,6 @@ document.addEventListener("DOMContentLoaded", () => {
     collectBenefitsMaster();
     collectComp();
     collectAddonsMaster();
-    collectFacilities();
     collectPackages();
     collectTemples();
 

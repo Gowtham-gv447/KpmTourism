@@ -135,9 +135,11 @@ document.addEventListener("DOMContentLoaded", () => {
         (m, i) => `
       <div class="item-box" data-media-idx="${i}">
         <div class="inline-row" style="align-items:center;">
-          ${m.type === "video"
-            ? `<video src="${escapeAttr(m.url)}" style="width:96px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);" muted></video>`
-            : `<img src="${escapeAttr(m.url)}" alt="Preview" style="width:96px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);" />`}
+          ${!m.url
+            ? `<div style="width:96px;height:64px;border-radius:4px;border:1.5px dashed var(--border-gold);background:var(--bg-page);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--gold-muted);text-align:center;line-height:1.2;flex-shrink:0;"><span>📷 / 🎬</span><span>Empty</span></div>`
+            : m.type === "video"
+              ? `<video src="${escapeAttr(m.url)}" style="width:96px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);flex-shrink:0;" muted></video>`
+              : `<img src="${escapeAttr(m.url)}" alt="Preview" style="width:96px;height:64px;object-fit:cover;border-radius:4px;border:1px solid var(--border-cream);flex-shrink:0;" />`}
           <label class="field" style="flex:2; min-width:200px;">
             <span>Image / Video URL or Upload New</span>
             <div class="inline-row">
@@ -211,8 +213,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Smart Image Cropper (Target website gallery aspect ratio ~1.21)
-  const TARGET_RATIO = 1.21;
+  // Smart Image Cropper (Target website gallery size: 1264x848, ratio ~1.4906)
+  const TARGET_W = 1264;
+  const TARGET_H = 848;
+  const TARGET_RATIO = TARGET_W / TARGET_H;
   const cropModal = document.getElementById("cropModal");
   const cropCanvas = document.getElementById("cropCanvas");
   const cropCtx = cropCanvas?.getContext("2d");
@@ -377,8 +381,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const scaleY = img.height / ch;
     const srcW = Math.round(w * scaleX);
     const srcH = Math.round(h * scaleY);
-    const outW = Math.min(1800, Math.max(1200, srcW));
-    const outH = Math.round(outW / (w / h));
+    const outW = TARGET_W;
+    const outH = isCropRatioGreen() ? TARGET_H : Math.round(TARGET_W / (w / h));
     const outCanvas = document.createElement("canvas");
     outCanvas.width = outW;
     outCanvas.height = outH;
@@ -707,9 +711,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("addMediaBtn")?.addEventListener("click", () => {
     collectRoomMedia();
     siteData.residency.roomMedia.push({
-      url: "assets/34efc.png",
+      url: "",
       type: "image",
-      caption: "Srineevasa Residency",
+      caption: "",
     });
     renderRoomMediaEditor();
   });

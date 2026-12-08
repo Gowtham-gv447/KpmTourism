@@ -2192,7 +2192,7 @@ body.intro-running .logo-link .logo-img {
 
 /* New Single Residency Form (Left) + Full Media Gallery (Right) */
 .residency-split-equal {
-  align-items: stretch;
+  align-items: start;
 }
 
 .residency-form-card {
@@ -2247,18 +2247,21 @@ body.intro-running .logo-link .logo-img {
   border-radius: 8px;
   overflow: hidden;
   display: flex;
+  width: 100%;
 }
 
 .room-media-full {
-  height: 100%;
-  min-height: 480px;
-  flex: 1;
+  width: 100%;
+  aspect-ratio: 1264 / 848;
+  height: auto;
+  min-height: 0;
 }
 
 @media (max-width: 1024px) {
   .room-media-full {
-    min-height: 300px;
-    height: 300px;
+    aspect-ratio: 1264 / 848;
+    height: auto;
+    min-height: 0;
   }
 }
 

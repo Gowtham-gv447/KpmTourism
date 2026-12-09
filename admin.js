@@ -1808,7 +1808,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <th>Check-in Date</th>
             <th>Est. Total</th>
             <th>Status</th>
-            <th>Delete</th>
+            <th>Stay Status</th>
+            <th>Cancel</th>
           </tr>
         </thead>
         <tbody>
@@ -1817,7 +1818,9 @@ document.addEventListener("DOMContentLoaded", () => {
               const dObj = b.createdAt ? new Date(b.createdAt) : null;
               const datePart = dObj ? dObj.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
               const timePart = dObj ? dObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
-              const stClass = (b.status || "Confirmed").toLowerCase();
+              const statusVal = b.status || "Confirmed";
+              const stClass = statusVal.toLowerCase();
+              const isCancelled = statusVal === "Cancelled";
               const isOffline = String(b.notes || "").toLowerCase().includes("offline");
               const sourceBadge = isOffline
                 ? `<span class="status-pill" style="background:#fef3c7; color:#92400e;">Offline Booking</span>`
@@ -1828,6 +1831,23 @@ document.addEventListener("DOMContentLoaded", () => {
               const pref = [b.acMode, b.guestCount ? `${b.guestCount} Guests` : "", b.addons ? `Add-ons: ${b.addons}` : ""]
                 .filter(Boolean)
                 .join(" · ") || escapeAttr(b.experience || "—");
+
+              const todayIso = (() => {
+                const n = new Date();
+                return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+              })();
+              const pDate = b.preferredDate || "";
+              let stayBadge = `<span class="status-pill" style="background:#f3f4f6; color:#374151;">—</span>`;
+              if (isCancelled) {
+                stayBadge = `<span class="status-pill cancelled">Cancelled</span>`;
+              } else if (pDate && pDate > todayIso) {
+                stayBadge = `<span class="status-pill" style="background:#e0f2fe; color:#0369a1;">Upcoming</span>`;
+              } else if (pDate && pDate === todayIso) {
+                stayBadge = `<span class="status-pill" style="background:#dcfce7; color:#166534;">Check-in Today</span>`;
+              } else if (pDate && pDate < todayIso) {
+                stayBadge = `<span class="status-pill completed">Completed</span>`;
+              }
+
               return `
                 <tr>
                   <td>${i + 1}</td>
@@ -1842,10 +1862,19 @@ document.addEventListener("DOMContentLoaded", () => {
                   <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
                   <td style="white-space:nowrap; font-weight:600;">${escapeAttr(b.estimatedTotal || "—")}</td>
                   <td>
-                    <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(b.status || "Confirmed")}</span>
+                    <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(statusVal)}</span>
                   </td>
+                  <td>${stayBadge}</td>
                   <td>
-                    <button type="button" class="btn btn-danger btn-sm" data-b-del="${b.id}" data-b-del-room="${escapeAttr(b.roomId || "")}" data-b-del-date="${escapeAttr(b.preferredDate || "")}" title="Delete Booking">🗑️</button>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      data-b-cancel="${b.id}"
+                      data-b-cancel-room="${escapeAttr(b.roomId || "")}"
+                      data-b-cancel-date="${escapeAttr(b.preferredDate || "")}"
+                      title="${isCancelled ? "Already Cancelled" : "Cancel Booking"}"
+                      ${isCancelled ? "disabled style=\"opacity:0.4; cursor:not-allowed;\"" : ""}
+                    >✕</button>
                   </td>
                 </tr>
               `;
@@ -1877,18 +1906,28 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    container.querySelectorAll("[data-b-del]").forEach((btn) => {
+    container.querySelectorAll("[data-b-cancel]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const bId = btn.dataset.bDel;
-        const rId = btn.dataset.bDelRoom;
-        const bDate = btn.dataset.bDelDate;
+        if (btn.disabled) return;
+        if (!confirm("Are you sure you want to cancel this booking?")) return;
+        const bId = btn.dataset.bCancel;
+        const rId = btn.dataset.bCancelRoom;
+        const bDate = btn.dataset.bCancelDate;
         await fetch(`${API_BASE_URL}/api/admin/bookings/${bId}`, {
-          method: "DELETE",
-          headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+          },
+          body: JSON.stringify({ status: "Cancelled" }),
         });
         if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
           siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
-          await persistAllToServer("Booking deleted & date released!");
+          await persistAllToServer("Booking cancelled & date released!");
+        } else {
+          toast.textContent = "Booking cancelled!";
+          toast.hidden = false;
+          setTimeout(() => { toast.hidden = true; }, 2200);
         }
         await loadBookings();
       });

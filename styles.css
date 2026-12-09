@@ -220,6 +220,40 @@ button {
   z-index: 3;
 }
 
+.hero-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background-color: rgba(43, 6, 8, 0.55);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.25s ease, background-color 0.2s ease, transform 0.15s ease;
+}
+
+.hero:hover .hero-nav-btn {
+  opacity: 1;
+}
+
+.hero-nav-btn:hover {
+  background-color: var(--bg-maroon);
+  border-color: var(--gold);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.hero-nav-prev { left: 16px; }
+.hero-nav-next { right: 16px; }
+
 .hero-bg-slide {
   position: absolute;
   inset: 0;

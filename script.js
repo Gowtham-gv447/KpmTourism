@@ -386,17 +386,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     const slideEls = Array.from(slidesWrap.querySelectorAll(".hero-bg-slide"));
     let activeIdx = 0;
 
-    function advanceHeroSlide() {
+    const prevBtn = document.getElementById("heroPrevBtn");
+    const nextBtn = document.getElementById("heroNextBtn");
+    if (prevBtn) prevBtn.hidden = slideEls.length <= 1;
+    if (nextBtn) nextBtn.hidden = slideEls.length <= 1;
+
+    function goToHeroSlide(delta) {
       if (slideEls.length <= 1) return;
       const prevIdx = activeIdx;
-      activeIdx = (activeIdx + 1) % slideEls.length;
+      activeIdx = (activeIdx + delta + slideEls.length) % slideEls.length;
       const prevEl = slideEls[prevIdx];
       const nextEl = slideEls[activeIdx];
 
       slideEls.forEach((el) => el.classList.remove("is-exit"));
       nextEl.style.transition = "none";
       nextEl.classList.remove("is-active");
-      nextEl.style.transform = "translateX(100%)";
+      nextEl.style.transform = delta >= 0 ? "translateX(100%)" : "translateX(-100%)";
       void nextEl.offsetWidth;
       nextEl.style.transition = "";
       nextEl.style.transform = "";
@@ -407,6 +412,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       nextEl.classList.add("is-active");
       scheduleNextHeroSlide();
     }
+
+    function advanceHeroSlide() {
+      goToHeroSlide(1);
+    }
+
+    if (prevBtn) prevBtn.onclick = () => goToHeroSlide(-1);
+    if (nextBtn) nextBtn.onclick = () => goToHeroSlide(1);
 
     function scheduleNextHeroSlide() {
       if (heroSlideTimer) {

@@ -77,7 +77,7 @@
             <span class="nav-group-chevron">▾</span>
           </button>
           <div class="nav-group-items">
-            <button type="button" class="sidebar-item active" data-section="sec-inventory">Room Availability &amp; Status</button>
+            <button type="button" class="sidebar-item" data-section="sec-inventory">Room Availability &amp; Status</button>
             <button type="button" class="sidebar-item" data-section="sec-media">Room Photos &amp; Videos</button>
             <button type="button" class="sidebar-item" data-section="sec-intro">Website Text &amp; Content</button>
             <button type="button" class="sidebar-item" data-section="sec-benefits">Room Benefits</button>
@@ -123,8 +123,11 @@
 
       <!-- RIGHT: Active Section Content (scrolls internally only) -->
       <main class="admin-main-pane">
+        <div id="adminEmptyWatermark" style="display:flex; align-items:center; justify-content:center; min-height:65vh; pointer-events:none; user-select:none;">
+          <img src="assets/a34bb.png" alt="Srineevasa Residency" style="max-width:220px; width:45%; opacity:0.10; filter:grayscale(20%);" />
+        </div>
         <!-- 1. Room Availability & Status -->
-        <section id="sec-inventory" class="admin-section-pane">
+        <section id="sec-inventory" class="admin-section-pane" hidden>
           <div class="panel-card">
             <div class="panel-head">
               <h2>Room Availability &amp; Status</h2>

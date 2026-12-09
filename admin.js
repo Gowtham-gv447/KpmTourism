@@ -86,6 +86,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll(".sidebar-item").forEach((itemBtn) => {
     itemBtn.addEventListener("click", () => {
+      const wm = document.getElementById("adminEmptyWatermark");
+      if (wm) wm.style.display = "none";
       const targetId = itemBtn.dataset.section;
       document.querySelectorAll(".sidebar-item").forEach((b) => b.classList.toggle("active", b === itemBtn));
       document.querySelectorAll(".admin-section-pane").forEach((sec) => {

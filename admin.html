@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209u" />
+  <link rel="stylesheet" href="admin.css?v=20261209v" />
 </head>
 <body>
   <!-- Login View -->
@@ -480,7 +480,37 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209u"></script>
-  <script src="admin.js?v=20261209u"></script>
+  <!-- Edit / Cancel Calendar Offer Popup -->
+  <div id="adminOfferEditModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:420px;" role="dialog" aria-modal="true" aria-labelledby="adminOfferEditTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">SCHEDULED OFFER</p>
+          <h2 id="adminOfferEditTitle">Update or Cancel Offer</h2>
+        </div>
+      </div>
+      <p class="helper-text" id="adminOfferEditSub" style="margin-bottom:10px;"></p>
+      <div class="grid-2">
+        <label class="field">
+          <span>Offer % (e.g. 20)</span>
+          <input type="number" id="editOfferPct" min="0" max="99" placeholder="20" />
+        </label>
+        <label class="field">
+          <span>OR Amount ₹ (e.g. 500)</span>
+          <input type="number" id="editOfferAmt" min="0" placeholder="500" />
+        </label>
+      </div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:space-between; gap:10px;">
+        <button type="button" id="adminOfferDeleteBtn" class="btn btn-danger btn-sm">Cancel Offer</button>
+        <div class="inline-row" style="gap:8px;">
+          <button type="button" id="adminOfferCloseBtn" class="btn btn-outline btn-sm">Close</button>
+          <button type="button" id="adminOfferSaveBtn" class="btn btn-maroon btn-sm">Update Offer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="store.js?v=20261209v"></script>
+  <script src="admin.js?v=20261209v"></script>
 </body>
 </html>

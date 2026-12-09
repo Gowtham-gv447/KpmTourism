@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const allDates = Array.from(new Set([...(siteData.residency.bookedDatesByRoom[r.id] || []), ...onlineDates])).sort();
         return `
           <div class="item-box" data-room-idx="${idx}" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"};">
-            <div class="inline-row" style="justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div class="inline-row room-summary-row" data-room-row-toggle="${idx}" style="justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; cursor:pointer;">
               <div style="flex:1; min-width:190px;">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                   <strong style="font-size:16px; color:var(--bg-maroon);">Room ${idx + 1}</strong>
@@ -170,10 +170,31 @@ document.addEventListener("DOMContentLoaded", () => {
               <label class="field" style="margin-top:8px;"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" /></label>
               <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-cream);">
                 <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Scheduled Offers (Date &amp; Time)</span>
+                  <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Calendar Offers</span>
                   <button type="button" class="btn btn-outline btn-sm" data-add-sched-offer="${escapeAttr(r.id)}" data-sched-idx="${idx}">+ Add Offer</button>
                 </div>
-                <div class="stack-list" data-sched-offers-list="${escapeAttr(r.id)}" style="gap:8px;"></div>
+                <div data-offer-composer="${escapeAttr(r.id)}" hidden style="background:var(--bg-page); padding:10px; border-radius:6px; border:1px solid var(--border-cream); margin-bottom:8px;">
+                  <div class="inline-row" style="align-items:flex-end; gap:8px; flex-wrap:wrap;">
+                    <label class="field" style="width:100px;">
+                      <span>Offer %</span>
+                      <input type="number" data-co-pct min="0" max="99" placeholder="20" />
+                    </label>
+                    <label class="field" style="width:110px;">
+                      <span>OR Amt (₹)</span>
+                      <input type="number" data-co-amt min="0" placeholder="500" />
+                    </label>
+                    <label class="field" style="min-width:165px;">
+                      <span>From (Date &amp; Time)</span>
+                      <input type="datetime-local" data-co-start />
+                    </label>
+                    <label class="field" style="min-width:165px;">
+                      <span>To (Date &amp; Time)</span>
+                      <input type="datetime-local" data-co-end />
+                    </label>
+                    <button type="button" class="btn btn-maroon btn-sm" data-co-tick="${escapeAttr(r.id)}" title="Apply Offer to Calendar">✓</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-co-cancel="${escapeAttr(r.id)}" title="Cancel">✕</button>
+                  </div>
+                </div>
               </div>
               <div class="admin-cal-wrap" data-room-cal="${escapeAttr(r.id)}" data-cal-idx="${idx}"></div>
             </div>
@@ -215,19 +236,49 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let e = 0; e < firstDow; e++) {
         cells.push(`<div class="admin-cal-cell is-empty"></div>`);
       }
+      const roomOffers = siteData.residency.scheduledOffersByRoom[roomId] || [];
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const onlineGuest = onlineMap.get(iso);
         const isBooked = isFullLocked || Boolean(onlineGuest) || manualSet.has(iso);
+
+        // Check if any scheduled offer covers this day
+        const dayStartMs = new Date(`${iso}T00:00:00`).getTime();
+        const dayEndMs = new Date(`${iso}T23:59:59`).getTime();
+        let matchedOffer = null;
+        let matchedOfferIdx = -1;
+        let bgStyle = "";
+        if (!isBooked) {
+          roomOffers.forEach((o, oi) => {
+            if (!o?.label || !o?.startDateTime || !o?.endDateTime) return;
+            const sMs = new Date(o.startDateTime).getTime();
+            const eMs = new Date(o.endDateTime).getTime();
+            if (Number.isNaN(sMs) || Number.isNaN(eMs)) return;
+            if (eMs >= dayStartMs && sMs <= dayEndMs) {
+              matchedOffer = o;
+              matchedOfferIdx = oi;
+              const startMin = sMs <= dayStartMs ? 0 : (sMs - dayStartMs) / 60000;
+              const endMin = eMs >= dayEndMs ? 1440 : (eMs - dayStartMs) / 60000;
+              const sPct = Math.max(0, Math.min(100, (startMin / 1440) * 100)).toFixed(1);
+              const ePct = Math.max(0, Math.min(100, (endMin / 1440) * 100)).toFixed(1);
+              bgStyle = `background: linear-gradient(to right, #ffffff 0%, #ffffff ${sPct}%, #fef08a ${sPct}%, #fef08a ${ePct}%, #ffffff ${ePct}%, #ffffff 100%);`;
+            }
+          });
+        }
+
         const cls = [
           "admin-cal-cell",
           isBooked ? "is-booked" : "",
           iso === todayIso ? "is-today" : "",
         ].filter(Boolean).join(" ");
         const tag = isBooked ? (onlineGuest ? `Booked · ${escapeAttr(onlineGuest)}` : "Booked") : "";
+        const offerHtml = matchedOffer
+          ? `<span class="admin-cal-offer-tag" data-cal-offer-idx="${matchedOfferIdx}" style="font-size:10px; font-weight:700; color:#92400e; background:rgba(254,240,138,0.85); padding:1px 4px; border-radius:3px; cursor:pointer; align-self:flex-start;">${escapeAttr(matchedOffer.label)}</span>`
+          : "";
         cells.push(`
-          <div class="${cls}" data-cal-day="${iso}" title="${isBooked ? "Click to mark Available" : "Click to mark Booked"}">
+          <div class="${cls}" data-cal-day="${iso}" style="${bgStyle}" title="${isBooked ? "Booked (Click for details)" : (matchedOffer ? "Click offer to edit/cancel" : "Click to mark Booked")}">
             <span class="admin-cal-day">${d}</span>
+            ${offerHtml}
             ${tag ? `<span class="admin-cal-tag">${tag}</span>` : ""}
           </div>
         `);
@@ -267,6 +318,40 @@ document.addEventListener("DOMContentLoaded", () => {
           calMonths[roomId].year += 1;
         }
         renderRoomCalendar(roomId, idx);
+      });
+
+      wrap.querySelectorAll("[data-cal-offer-idx]").forEach((badge) => {
+        badge.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const oi = Number(badge.dataset.calOfferIdx);
+          const offerObj = (siteData.residency.scheduledOffersByRoom[roomId] || [])[oi];
+          const editModal = document.getElementById("adminOfferEditModal");
+          if (!offerObj || !editModal) return;
+          document.getElementById("adminOfferEditSub").textContent = `Room ${idx + 1} · ${offerObj.startDateTime.replace("T", " ")} → ${offerObj.endDateTime.replace("T", " ")}`;
+          const pctMatch = String(offerObj.label || "").match(/(\d+)\s*%/);
+          const amtMatch = !pctMatch ? String(offerObj.label || "").match(/(\d[\d,]*)/) : null;
+          document.getElementById("editOfferPct").value = pctMatch ? pctMatch[1] : "";
+          document.getElementById("editOfferAmt").value = amtMatch ? amtMatch[1].replace(/,/g, "") : "";
+          editModal.hidden = false;
+
+          document.getElementById("adminOfferCloseBtn").onclick = () => { editModal.hidden = true; };
+          document.getElementById("adminOfferDeleteBtn").onclick = async () => {
+            editModal.hidden = true;
+            siteData.residency.scheduledOffersByRoom[roomId].splice(oi, 1);
+            renderRoomCalendar(roomId, idx);
+            await persistAllToServer("Offer cancelled!");
+          };
+          document.getElementById("adminOfferSaveBtn").onclick = async () => {
+            const p = document.getElementById("editOfferPct").value.trim();
+            const a = document.getElementById("editOfferAmt").value.trim();
+            const newLabel = p ? `${p}% OFF` : (a ? `₹ ${a} Off` : "");
+            if (!newLabel) return;
+            offerObj.label = newLabel;
+            editModal.hidden = true;
+            renderRoomCalendar(roomId, idx);
+            await persistAllToServer("Offer updated!");
+          };
+        });
       });
 
       wrap.querySelectorAll("[data-cal-day]").forEach((cell) => {
@@ -357,79 +442,66 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    function renderScheduledOffers(roomId) {
-      const listEl = grid.querySelector(`[data-sched-offers-list="${roomId}"]`);
-      if (!listEl) return;
-      const offers = siteData.residency.scheduledOffersByRoom[roomId] || [];
-      if (!offers.length) {
-        listEl.innerHTML = `<p class="helper-text" style="font-size:12px;">No scheduled festival offers yet. Click "+ Add Offer" to schedule.</p>`;
-        return;
-      }
-      listEl.innerHTML = offers
-        .map(
-          (o, oi) => `
-        <div class="inline-row" data-sched-row="${oi}" style="align-items:flex-end; gap:8px; background:var(--bg-page); padding:8px; border-radius:6px; border:1px solid var(--border-cream); flex-wrap:wrap;">
-          <label class="field" style="flex:1; min-width:130px;">
-            <span>Offer (e.g. 20% OFF)</span>
-            <input type="text" data-so-label value="${escapeAttr(o.label || "")}" placeholder="20% OFF" />
-          </label>
-          <label class="field" style="min-width:165px;">
-            <span>From (Date &amp; Time)</span>
-            <input type="datetime-local" data-so-start value="${escapeAttr(o.startDateTime || "")}" />
-          </label>
-          <label class="field" style="min-width:165px;">
-            <span>To (Date &amp; Time)</span>
-            <input type="datetime-local" data-so-end value="${escapeAttr(o.endDateTime || "")}" />
-          </label>
-          <button type="button" class="btn btn-danger btn-sm" data-del-so="${oi}">×</button>
-        </div>
-      `
-        )
-        .join("");
-
-      listEl.querySelectorAll("[data-so-label], [data-so-start], [data-so-end]").forEach((inp) => {
-        inp.addEventListener("change", () => {
-          const rows = listEl.querySelectorAll("[data-sched-row]");
-          siteData.residency.scheduledOffersByRoom[roomId] = Array.from(rows).map((row) => ({
-            label: row.querySelector("[data-so-label]")?.value.trim() || "",
-            startDateTime: row.querySelector("[data-so-start]")?.value || "",
-            endDateTime: row.querySelector("[data-so-end]")?.value || "",
-          }));
-        });
-      });
-
-      listEl.querySelectorAll("[data-del-so]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          siteData.residency.scheduledOffersByRoom[roomId].splice(Number(btn.dataset.delSo), 1);
-          renderScheduledOffers(roomId);
-        });
-      });
-    }
-
-    rooms.forEach((r, idx) => {
-      renderRoomCalendar(r.id, idx);
-      renderScheduledOffers(r.id);
-    });
+    rooms.forEach((r, idx) => renderRoomCalendar(r.id, idx));
 
     grid.querySelectorAll("[data-add-sched-offer]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const roomId = btn.dataset.addSchedOffer;
-        if (!Array.isArray(siteData.residency.scheduledOffersByRoom[roomId])) {
-          siteData.residency.scheduledOffersByRoom[roomId] = [];
-        }
-        siteData.residency.scheduledOffersByRoom[roomId].push({ label: "", startDateTime: "", endDateTime: "" });
-        renderScheduledOffers(roomId);
+        const comp = grid.querySelector(`[data-offer-composer="${roomId}"]`);
+        if (comp) comp.hidden = !comp.hidden;
       });
     });
 
-    grid.querySelectorAll("[data-toggle-room-details]").forEach((btn) => {
+    grid.querySelectorAll("[data-co-cancel]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const idx = btn.dataset.toggleRoomDetails;
+        const comp = grid.querySelector(`[data-offer-composer="${btn.dataset.coCancel}"]`);
+        if (comp) comp.hidden = true;
+      });
+    });
+
+    grid.querySelectorAll("[data-co-tick]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const roomId = btn.dataset.coTick;
+        const comp = grid.querySelector(`[data-offer-composer="${roomId}"]`);
+        if (!comp) return;
+        const pct = comp.querySelector("[data-co-pct]")?.value.trim();
+        const amt = comp.querySelector("[data-co-amt]")?.value.trim();
+        const start = comp.querySelector("[data-co-start]")?.value;
+        const end = comp.querySelector("[data-co-end]")?.value;
+        const label = pct ? `${pct}% OFF` : (amt ? `₹ ${amt} Off` : "");
+        if (!label || !start || !end) {
+          alert("Please enter Offer % or Amount, From Date/Time, and To Date/Time.");
+          return;
+        }
+        if (!Array.isArray(siteData.residency.scheduledOffersByRoom[roomId])) {
+          siteData.residency.scheduledOffersByRoom[roomId] = [];
+        }
+        siteData.residency.scheduledOffersByRoom[roomId].push({ label, startDateTime: start, endDateTime: end });
+        comp.hidden = true;
+        const rIdx = rooms.findIndex((rm) => rm.id === roomId);
+        if (rIdx >= 0) renderRoomCalendar(roomId, rIdx);
+        await persistAllToServer("Offer added to calendar!");
+      });
+    });
+
+    grid.querySelectorAll('input[type="datetime-local"], input[type="date"]').forEach((inp) => {
+      inp.addEventListener("click", () => {
+        if (typeof inp.showPicker === "function") {
+          try { inp.showPicker(); } catch {}
+        }
+      });
+    });
+
+    grid.querySelectorAll("[data-room-row-toggle]").forEach((rowEl) => {
+      rowEl.addEventListener("click", (e) => {
+        if (e.target.closest("[data-toggle-lock]")) return;
+        const idx = rowEl.dataset.roomRowToggle;
         const body = grid.querySelector(`[data-room-details-body="${idx}"]`);
+        const chevron = grid.querySelector(`[data-toggle-room-details="${idx}"]`);
         if (!body) return;
         const willOpen = !body.classList.contains("is-open");
         body.classList.toggle("is-open", willOpen);
-        btn.textContent = willOpen ? "▴" : "▾";
+        if (chevron) chevron.textContent = willOpen ? "▴" : "▾";
       });
     });
 

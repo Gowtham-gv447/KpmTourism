@@ -1194,6 +1194,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Render Special Darshan
   function renderDarshan() {
+    if (!darshanDetailsEl) return;
     const d = siteData.darshan;
     darshanDetailsEl.innerHTML = `
       <p class="eyebrow">${escapeHtml(d.eyebrow)}</p>
@@ -1256,63 +1257,123 @@ document.addEventListener("DOMContentLoaded", async () => {
     return Array.from(map.values());
   }
 
-  // Render Tailored Temple Tour Accordion (Curated packages hidden from UI for now)
+  const selectedPkgTemples = new Map();
+
+  function getSelectedTemplesForPkg(pkg) {
+    const list = Array.isArray(pkg.temples) ? pkg.temples : [];
+    if (pkg.templeMode !== "checkbox") return list;
+    if (!selectedPkgTemples.has(pkg.id)) {
+      selectedPkgTemples.set(pkg.id, new Set(list));
+    }
+    const set = selectedPkgTemples.get(pkg.id);
+    return list.filter((t) => set.has(t));
+  }
+
+  // Render Packages Accordion
   function renderPackages() {
     if (!tourAccordionListEl) return;
-    const uniqueTemples = getUniqueTemplesList();
-    if (selectedCustomTemples.size === 0) {
-      uniqueTemples.forEach((t) => {
-        if (t.defaultSelected) selectedCustomTemples.add(t.name);
-      });
+    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    if (!pkgs.length) {
+      tourAccordionListEl.innerHTML = `<p class="room-option-desc">No packages available.</p>`;
+      return;
     }
 
-    const customIdx = 0;
-    if (expandedTourIndex === -1 || expandedTourIndex > 0) {
-      expandedTourIndex = 0;
-    }
-    selectedTourIndex = 0;
+    if (expandedTourIndex < 0 || expandedTourIndex >= pkgs.length) expandedTourIndex = 0;
+    if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length) selectedTourIndex = 0;
 
     const transportOptions = TRANSPORT_OPTIONS;
 
-    const isCustomExp = expandedTourIndex === customIdx;
-    const customHtml = `
-      <div class="room-acc-item ${isCustomExp ? "expanded" : ""}" data-tour-idx="${customIdx}" id="customPackageAcc">
-        <button type="button" class="room-acc-header" aria-expanded="${isCustomExp}">
-          <div class="room-acc-title-wrap">
-            <span class="room-acc-name">Tailored Temple Tour</span>
-            <span class="room-acc-sub">Choose from ${uniqueTemples.length} famous Kanchipuram temples &amp; your transport</span>
-          </div>
-          <div class="room-acc-right">
-            <span class="availability-badge request">Flexible</span>
-            <span class="room-acc-chevron" aria-hidden="true">▾</span>
-          </div>
-        </button>
-        <div class="room-acc-collapse">
-          <div class="room-acc-collapse-inner">
-            <div class="room-acc-body">
-              <p class="room-option-desc">Select the temples you wish to visit:</p>
-              <div class="temple-choices" id="templeChoices">
-                ${uniqueTemples
-                  .map((t) => {
-                    const isSel = selectedCustomTemples.has(t.name);
-                    return `
-                      <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-temple="${escapeHtml(t.name)}" aria-pressed="${isSel}">
-                        <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
-                        <span class="temple-label">${escapeHtml(t.name)}</span>
-                      </button>
-                    `;
-                  })
-                  .join("")}
-              </div>
+    const pkgsHtml = pkgs.map((pkg, idx) => {
+      const isExp = expandedTourIndex === idx;
+      const temples = Array.isArray(pkg.temples) ? pkg.temples : [];
+      const isCheckboxMode = pkg.templeMode === "checkbox";
+      const activeSet = isCheckboxMode ? (selectedPkgTemples.get(pkg.id) || new Set(temples)) : new Set(temples);
+      if (isCheckboxMode && !selectedPkgTemples.has(pkg.id)) {
+        selectedPkgTemples.set(pkg.id, activeSet);
+      }
 
-              <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport:</p>
-              <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
-                <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
-                  ${[transportOptions[0]]
-                    .map((tr) => {
-                      const isSel = selectedTransport === tr.id;
-                      return `
-                        <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+      const templesHtml = isCheckboxMode
+        ? `
+          <p class="room-option-desc">Select the temples you wish to visit:</p>
+          <div class="temple-choices">
+            ${temples.map((t) => {
+              const isSel = activeSet.has(t);
+              return `
+                <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t)}" aria-pressed="${isSel}">
+                  <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                  <span class="temple-label">${escapeHtml(t)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `
+        : `
+          <p class="room-option-desc">Included Temples (Mandatory):</p>
+          <div class="temple-choices">
+            ${temples.map((t) => `
+              <div class="temple-choice selected" style="cursor:default;">
+                <span class="temple-checkbox" aria-hidden="true">✓</span>
+                <span class="temple-label">${escapeHtml(t)}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+      return `
+        <div class="room-acc-item ${isExp ? "expanded" : ""}" data-tour-idx="${idx}">
+          <button type="button" class="room-acc-header" aria-expanded="${isExp}">
+            <div class="room-acc-title-wrap">
+              <span class="room-acc-name">${escapeHtml(pkg.name || "Tour Package")}</span>
+              <span class="room-acc-sub">${escapeHtml(pkg.summary || `${temples.length} Temples · ${pkg.duration || "1 day"}`)}</span>
+            </div>
+            <div class="room-acc-right">
+              <span class="availability-badge request">${isCheckboxMode ? "Customizable" : "Mandatory"}</span>
+              <span class="room-acc-chevron" aria-hidden="true">▾</span>
+            </div>
+          </button>
+          <div class="room-acc-collapse">
+            <div class="room-acc-collapse-inner">
+              <div class="room-acc-body">
+                ${templesHtml}
+                <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport:</p>
+                <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
+                    ${[transportOptions[0]]
+                      .map((tr) => {
+                        const isSel = selectedTransport === tr.id;
+                        return `
+                          <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                            <span style="display:flex; align-items:center; gap:8px;">
+                              <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                              <span class="temple-label">${escapeHtml(tr.label)}</span>
+                            </span>
+                            <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">${escapeHtml(tr.price)}</span>
+                          </button>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    tourAccordionListEl.innerHTML = pkgsHtml;
+
+    // Bind accordion headers
+    tourAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
+      hdr.addEventListener("click", () => {
+        const item = hdr.closest(".room-acc-item");
+        const idx = Number(item.dataset.tourIdx);
+        expandedTourIndex = idx;
+        selectedTourIndex = idx;
+        currentTourPhotoIndex = 0;
+        renderPackages();
+      });
+    });
                           <span style="display:flex; align-items:center; gap:8px;">
                             <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
                             <span class="temple-label">Auto (Max 3 Members)</span>
@@ -1411,16 +1472,19 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
-    // Bind custom temple toggles
-    tourAccordionListEl.querySelectorAll(".temple-choice").forEach((btn) => {
+    // Bind custom temple toggles (only for checkbox-mode packages)
+    tourAccordionListEl.querySelectorAll(".temple-choice[data-pkg-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const pkgId = btn.dataset.pkgId;
         const name = btn.dataset.temple;
+        const set = selectedPkgTemples.get(pkgId) || new Set();
         const isSel = btn.classList.toggle("selected");
         btn.setAttribute("aria-pressed", String(isSel));
         const box = btn.querySelector(".temple-checkbox");
         if (box) box.textContent = isSel ? "✓" : "";
-        if (isSel) selectedCustomTemples.add(name);
-        else selectedCustomTemples.delete(name);
+        if (isSel) set.add(name);
+        else set.delete(name);
+        selectedPkgTemples.set(pkgId, set);
         currentTourPhotoIndex = 0;
         updateTourPreview();
       });
@@ -1437,22 +1501,28 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateTourPreview() {
     if (!tourPhotoImgEl) return;
 
-    const title = "Tailored Temple Tour";
-    const selectedTr = TRANSPORT_OPTIONS.find((t) => t.id === selectedTransport) || TRANSPORT_OPTIONS[0];
-    const price = selectedTr.price;
-    const fallbackImg = "assets/acea1.png";
+    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    const pkg = pkgs[selectedTourIndex] || pkgs[0];
+    if (!pkg) return;
 
-    const temples = Array.from(selectedCustomTemples);
+    const title = pkg.name || "Tour Package";
+    const selectedTr = TRANSPORT_OPTIONS.find((t) => t.id === selectedTransport) || TRANSPORT_OPTIONS[0];
+    const price = pkg.price || selectedTr.price;
+    const fallbackImg = pkg.image || "assets/acea1.png";
+
+    const temples = getSelectedTemplesForPkg(pkg);
     const extra = document.getElementById("customPlaceInput")?.value.trim();
     if (extra) temples.push(extra);
 
-    const duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} Selected`;
-    const meta = `Tailored Temple Tour · ${selectedTr.id}`;
-    const inclusions = [
-      `Transport: ${selectedTr.id}`,
-      "Temple Timings: 5:00 AM – 1:00 PM & 4:00 PM – 7:00 PM",
-      "Local assistance",
-    ];
+    const duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} ${pkg.templeMode === "checkbox" ? "Selected" : "Included"}`;
+    const meta = `${title} · ${selectedTr.id}`;
+    const inclusions = Array.isArray(pkg.inclusions) && pkg.inclusions.length
+      ? pkg.inclusions
+      : [
+          `Transport: ${selectedTr.id}`,
+          "Temple Timings: 5:00 AM – 1:00 PM & 4:00 PM – 7:00 PM",
+          "Local assistance",
+        ];
 
     const slides = temples.length
       ? temples.map((t) => ({ name: t, src: getTemplePhoto(t, fallbackImg) }))

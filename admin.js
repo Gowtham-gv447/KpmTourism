@@ -946,13 +946,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCompEditor();
     renderAddonsMasterEditor();
     renderPackagesEditor();
-    renderTemplesEditor();
-
-    // Darshan & Contact
-    document.getElementById("darshanTemple").value = siteData.darshan.templeName;
-    document.getElementById("darshanPrice").value = siteData.darshan.price;
-    document.getElementById("darshanDesc").value = siteData.darshan.description;
-    document.getElementById("darshanInclusions").value = siteData.darshan.inclusions.join("\n");
 
     document.getElementById("contactPhone").value = siteData.contact.phone;
     document.getElementById("contactWhatsapp").value = siteData.contact.whatsapp;
@@ -1617,11 +1610,13 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderPackagesEditor() {
     const container = document.getElementById("packagesEditor");
     container.innerHTML = siteData.packages
-      .map(
-        (p, i) => `
+      .map((p, i) => {
+        const mode = p.templeMode === "checkbox" ? "checkbox" : "mandatory";
+        const temples = Array.isArray(p.temples) ? p.temples : [];
+        return `
       <div class="item-box" data-pkg-idx="${i}">
         <div class="item-box-head">
-          <span class="item-box-title">Package #${i + 1}: ${escapeAttr(p.name)}</span>
+          <span class="item-box-title">${escapeAttr(p.name || "Untitled Package")}</span>
           <button type="button" class="btn btn-danger btn-sm" data-del-pkg="${i}">Remove</button>
         </div>
         <div class="grid-2">
@@ -1638,19 +1633,64 @@ document.addEventListener("DOMContentLoaded", () => {
           </label>
         </div>
         <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
-        <div class="grid-2">
-          <label class="field"><span>Temples Covered (one per line)</span><textarea rows="5" data-p-temples>${escapeAttr(p.temples.join("\n"))}</textarea></label>
-          <label class="field"><span>Inclusions &amp; Benefits (one per line)</span><textarea rows="5" data-p-inclusions>${escapeAttr(p.inclusions.join("\n"))}</textarea></label>
+        <div class="field" style="margin-top:8px;">
+          <span>Temple List Mode</span>
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:4px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
+              <input type="radio" name="pkg-mode-${i}" value="checkbox" ${mode === "checkbox" ? "checked" : ""} />
+              <span>Selectable Checkboxes (user can enable/disable temples)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
+              <input type="radio" name="pkg-mode-${i}" value="mandatory" ${mode === "mandatory" ? "checked" : ""} />
+              <span>Mandatory Package (all temples included, no checkboxes)</span>
+            </label>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+              <span>Temple List</span>
+              <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
+            </div>
+            <div class="stack-list" style="gap:6px;">
+              ${temples.map((t, ti) => `
+                <div class="inline-row" data-pkg-temple-row>
+                  <input type="text" data-p-temple-name value="${escapeAttr(t)}" placeholder="Temple Name" style="flex:1;" />
+                  <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+          <label class="field"><span>Inclusions &amp; Benefits (one per line)</span><textarea rows="5" data-p-inclusions>${escapeAttr((p.inclusions || []).join("\n"))}</textarea></label>
         </div>
       </div>
-    `
-      )
+    `;
+      })
       .join("");
 
     container.querySelectorAll("[data-del-pkg]").forEach((btn) => {
       btn.addEventListener("click", () => {
         collectPackages();
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
+        renderPackagesEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-add-pkg-temple]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectPackages();
+        const idx = Number(btn.dataset.addPkgTemple);
+        if (!Array.isArray(siteData.packages[idx].temples)) siteData.packages[idx].temples = [];
+        siteData.packages[idx].temples.push("New Temple");
+        renderPackagesEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-del-pkg-temple]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectPackages();
+        const [pIdx, tIdx] = btn.dataset.delPkgTemple.split(":").map(Number);
+        siteData.packages[pIdx]?.temples?.splice(tIdx, 1);
         renderPackagesEditor();
       });
     });
@@ -1814,6 +1854,7 @@ document.addEventListener("DOMContentLoaded", () => {
       duration: "1 day",
       image: "assets/acea1.png",
       temples: ["Kamakshi Amman Temple", "Ekambareswarar Temple"],
+      templeMode: "checkbox",
       inclusions: ["Private transportation", "Complimentary snacks & drinks"],
       price: "₹ [Price]",
       unit: "per person",
@@ -1927,18 +1968,11 @@ document.addEventListener("DOMContentLoaded", () => {
       unit: box.querySelector('[data-p-field="unit"]').value.trim(),
       image: box.querySelector('[data-p-field="image"]').value.trim(),
       summary: box.querySelector('[data-p-field="summary"]').value.trim(),
-      temples: box.querySelector("[data-p-temples]").value.split("\n").map((s) => s.trim()).filter(Boolean),
+      templeMode: box.querySelector(`input[name="pkg-mode-${idx}"]:checked`)?.value || "mandatory",
+      temples: Array.from(box.querySelectorAll("[data-p-temple-name]")).map((inp) => inp.value.trim()).filter(Boolean),
       inclusions: box.querySelector("[data-p-inclusions]").value.split("\n").map((s) => s.trim()).filter(Boolean),
       buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
     }));
-  }
-
-  function collectTemples() {
-    const boxes = document.querySelectorAll("#templesEditor .item-box");
-    siteData.customTemples = Array.from(boxes).map((box) => ({
-      name: box.querySelector("[data-t-name]").value.trim(),
-      defaultSelected: box.querySelector("[data-t-def]").checked,
-    })).filter((t) => t.name);
   }
 
   function collectAll() {
@@ -1984,16 +2018,6 @@ document.addEventListener("DOMContentLoaded", () => {
     collectComp();
     collectAddonsMaster();
     collectPackages();
-    collectTemples();
-
-    siteData.darshan.templeName = document.getElementById("darshanTemple").value.trim();
-    siteData.darshan.price = document.getElementById("darshanPrice").value.trim();
-    siteData.darshan.description = document.getElementById("darshanDesc").value.trim();
-    siteData.darshan.inclusions = document
-      .getElementById("darshanInclusions")
-      .value.split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
 
     siteData.contact.phone = document.getElementById("contactPhone").value.trim();
     siteData.contact.whatsapp = document.getElementById("contactWhatsapp").value.trim();

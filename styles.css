@@ -32,6 +32,8 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
@@ -40,6 +42,8 @@ body {
   color: var(--bg-maroon);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 h1, h2, h3, p {
@@ -1702,7 +1706,9 @@ body.intro-running .logo-link .logo-img {
 
 @media (max-width: 768px) {
   .intro-splash-logo {
-    width: 64vw;
+    top: 45%;
+    width: 58vw;
+    max-width: 240px;
   }
 }
 
@@ -1773,26 +1779,27 @@ body.intro-running .logo-link .logo-img {
 
 @media (max-width: 768px) {
   .intro-splash-tagline {
-    top: calc(50% + 115px);
-    gap: 10px;
+    top: calc(45% + 105px);
+    gap: 6px;
+    max-width: 94vw;
   }
 
   .tagline-part,
   .tagline-divider {
-    font-size: 17px;
+    font-size: 13px;
   }
 
   .tagline-left {
-    transform: translateX(36px);
+    transform: translateX(18px);
   }
 
   .tagline-right {
-    transform: translateX(-36px);
+    transform: translateX(-18px);
   }
 
   .intro-splash-tagline.expand .tagline-left,
   .intro-splash-tagline.expand .tagline-right {
-    letter-spacing: 0.8px;
+    letter-spacing: 0.3px;
   }
 }
 
@@ -2943,5 +2950,155 @@ body.intro-running .logo-link .logo-img {
 
   .footer-map-frame {
     height: 210px;
+  }
+}
+
+
+/* ==========================================================================
+   Mobile View Complete Fixes (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .page,
+  .site-header,
+  .site-footer,
+  main,
+  section {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .main-nav {
+    gap: 12px 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .nav-link {
+    font-size: 12px;
+  }
+
+  /* Residency Split & Cards: prevent grid blowout */
+  .residency-split-equal {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .residency-split-equal > *,
+  .residency-form-card,
+  .residency-media-card {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .residency-form-card {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .room-tabs-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .room-meta-grid,
+  .room-pref-guests-grid,
+  .addons-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ac-toggle-group {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toggle-pill {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .room-booking-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .room-booking-footer .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Footer stacking & compact user-friendly layout on mobile */
+  .site-footer {
+    padding: 36px 20px 24px !important;
+    gap: 24px !important;
+  }
+
+  .site-footer .footer-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 20px !important;
+  }
+
+  .site-footer .footer-info > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .site-footer .footer-brand .logo-link,
+  .site-footer .footer-brand img {
+    max-width: 130px;
+    height: auto;
+  }
+
+  .site-footer .footer-tagline {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+
+  .site-footer .footer-desc,
+  .site-footer .footer-link,
+  .site-footer .footer-contact-value {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .site-footer .footer-col-title {
+    font-size: 17px;
+    margin-bottom: 4px;
+  }
+
+  .site-footer .footer-links {
+    gap: 6px;
+  }
+
+  .site-footer .footer-map-embed,
+  .site-footer iframe {
+    height: 160px !important;
+    max-width: 100% !important;
+  }
+
+  .footer-map-link {
+    display: inline-flex;
+    flex-wrap: wrap;
+    word-break: break-word;
+  }
+
+  /* Mobile typography & alignment */
+  .hero-title {
+    font-size: 30px;
+    line-height: 1.15;
+  }
+
+  .section-heading,
+  .residency-title,
+  .tours-title {
+    font-size: 26px;
+    line-height: 1.2;
   }
 }

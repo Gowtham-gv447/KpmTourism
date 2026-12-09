@@ -1,4 +1,4 @@
-const STORAGE_KEY = "srineevasa_site_data_v1";
+const STORAGE_KEY = "srineevasa_site_data_v2";
 
 // When hosted on the OCI VM (Nginx/Spring Boot), relative /api calls work directly.
 // You can also set a full HTTPS API URL here later (e.g. "https://api.yourdomain.com").
@@ -181,10 +181,20 @@ const DEFAULT_SITE_DATA = {
     { name: "Ekambareswarar Temple", defaultSelected: true },
     { name: "Kailasanathar Temple", defaultSelected: false },
     { name: "Varadharaja Perumal Temple", defaultSelected: false },
-    { name: "Kachapeshwarar Temple", defaultSelected: false },
     { name: "Ulagalantha Perumal Temple", defaultSelected: false },
     { name: "Kumarakottam Murugan Temple", defaultSelected: false },
-    { name: "Kanchipuram Silk Saree Shopping", defaultSelected: false },
+    { name: "Kachapeshwarar Temple", defaultSelected: false },
+    { name: "Vaikunta Perumal Temple", defaultSelected: false },
+    { name: "Chitragupta Swamy Temple", defaultSelected: false },
+    { name: "Ashtabujakaram Perumal Temple", defaultSelected: false },
+    { name: "Pandava Thoothar Perumal Temple", defaultSelected: false },
+    { name: "Yathothkari Perumal Temple", defaultSelected: false },
+    { name: "Deepa Prakasar Perumal Temple", defaultSelected: false },
+    { name: "Pavalavannar Perumal Temple", defaultSelected: false },
+    { name: "Muktheeswarar Temple", defaultSelected: false },
+    { name: "Vazhakarutheeswarar Temple", defaultSelected: false },
+    { name: "Vijayaraghava Perumal Temple (Thiruputkuzhi)", defaultSelected: false },
+    { name: "Kanchi Sankara Mutt", defaultSelected: false },
   ],
   siteTexts: {
     tab1Eyebrow: "01 / VILLA & PRIVATE ROOMS",

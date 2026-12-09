@@ -849,31 +849,32 @@ button {
 /* Footer */
 .site-footer {
   background-color: var(--bg-footer);
-  padding: 65px 100px 28px;
+  padding: 40px 80px 22px;
   display: flex;
   flex-direction: column;
-  gap: 50px;
+  gap: 28px;
 }
 
 .footer-info {
-  display: flex;
-  align-items: flex-start;
-  gap: 65px;
+  display: grid;
+  grid-template-columns: 1.2fr 0.7fr 1fr 1.3fr;
+  align-items: start;
+  gap: 36px;
 }
 
 .footer-brand {
-  width: 330px;
-  flex-shrink: 0;
+  width: auto;
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: 12px;
 }
 
 .footer-logo-wrap {
-  width: 195px;
-  height: 130px;
+  width: 145px;
+  height: 96px;
   background-color: var(--bg-white);
-  border-radius: 2px;
+  border-radius: 6px;
+  padding: 4px;
   overflow: hidden;
 }
 

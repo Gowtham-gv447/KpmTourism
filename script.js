@@ -1366,11 +1366,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (topContactEl) {
       const addrText = singleAddr || c.addressLine1 || "Kanchipuram, Tamil Nadu";
       const pinnedQuery = c.mapEmbedQuery || c.mapLocation || addrText;
-      const mapHref = c.mapEmbedQuery
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.mapEmbedQuery)}`
-        : (c.mapLink && !c.mapLink.includes("/maps/embed")
-            ? c.mapLink
-            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pinnedQuery)}`);
+      const mapHref =
+        c.mapLink && !c.mapLink.includes("/maps/embed")
+          ? c.mapLink
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pinnedQuery)}`;
       const phoneHref = c.phone ? `tel:${c.phone.replace(/[^+\d]/g, "")}` : "#";
       const emailHref = c.email ? `mailto:${c.email}` : "#";
       topContactEl.innerHTML = `

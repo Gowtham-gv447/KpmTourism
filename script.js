@@ -1275,13 +1275,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const selectedPkgTemples = new Map();
 
+  function normalizeTemple(t) {
+    if (typeof t === "string") return { name: t.trim(), price: 0 };
+    return {
+      name: String(t?.name || "").trim(),
+      price: Math.max(0, Number(t?.price || 0)),
+    };
+  }
+
   function getSelectedTemplesForPkg(pkg) {
-    const list = Array.isArray(pkg.temples) ? pkg.temples : [];
+    const list = (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
     if (!selectedPkgTemples.has(pkg.id)) {
-      selectedPkgTemples.set(pkg.id, new Set(list));
+      selectedPkgTemples.set(pkg.id, new Set(list.map((t) => t.name)));
     }
     const set = selectedPkgTemples.get(pkg.id);
-    return list.filter((t) => set.has(t));
+    return list.filter((t) => set.has(t.name));
   }
 
   // Render Packages Accordion
@@ -1303,8 +1311,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const pkgsHtml = pkgs.map((pkg, idx) => {
       const isExp = expandedTourIndex === idx;
-      const temples = Array.isArray(pkg.temples) ? pkg.temples : [];
-      const activeSet = selectedPkgTemples.get(pkg.id) || new Set(temples);
+      const temples = (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
+      const activeSet = selectedPkgTemples.get(pkg.id) || new Set(temples.map((t) => t.name));
       if (!selectedPkgTemples.has(pkg.id)) {
         selectedPkgTemples.set(pkg.id, activeSet);
       }
@@ -1313,11 +1321,17 @@ document.addEventListener("DOMContentLoaded", async () => {
           <p class="room-option-desc">Select the temples you wish to visit:</p>
           <div class="temple-choices">
             ${temples.map((t) => {
-              const isSel = activeSet.has(t);
+              const isSel = activeSet.has(t.name);
+              const priceHtml = t.price > 0
+                ? `<span style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-left:auto;">+ ${escapeHtml(formatRupees(t.price))}</span>`
+                : "";
               return `
-                <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t)}" aria-pressed="${isSel}">
-                  <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
-                  <span class="temple-label">${escapeHtml(t)}</span>
+                <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t.name)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                  <span style="display:flex; align-items:center; gap:8px;">
+                    <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                    <span class="temple-label">${escapeHtml(t.name)}</span>
+                  </span>
+                  ${priceHtml}
                 </button>
               `;
             }).join("")}
@@ -1470,26 +1484,24 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const title = pkg.name || "Tour Package";
     const enabledTransports = getEnabledTransportOptions();
-    const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || enabledTransports[0] || TRANSPORT_OPTIONS[0];
-    const price = pkg.price || selectedTr.price;
+    const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || enabledTransports[0] || null;
     const fallbackImg = pkg.image || "assets/acea1.png";
 
-    const temples = getSelectedTemplesForPkg(pkg);
+    const selectedTemples = getSelectedTemplesForPkg(pkg);
+    const templeNames = selectedTemples.map((t) => t.name);
     const extra = document.getElementById("customPlaceInput")?.value.trim();
-    if (extra) temples.push(extra);
+    if (extra) templeNames.push(extra);
 
-    const duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} Selected`;
-    const meta = `${title} · ${selectedTr.id}`;
-    const inclusions = Array.isArray(pkg.inclusions) && pkg.inclusions.length
-      ? pkg.inclusions
-      : [
-          `Transport: ${selectedTr.id}`,
-          "Temple Timings: 5:00 AM – 1:00 PM & 4:00 PM – 7:00 PM",
-          "Local assistance",
-        ];
+    const templesTotal = selectedTemples.reduce((sum, t) => sum + Number(t.price || 0), 0);
+    const transportPriceNum = selectedTr ? parsePriceNumber(selectedTr.price) : 0;
+    const grandTotal = templesTotal + transportPriceNum;
+    const priceDisplay = grandTotal > 0 ? formatRupees(grandTotal) : (selectedTr?.price || "₹ 0");
 
-    const slides = temples.length
-      ? temples.map((t) => ({ name: t, src: getTemplePhoto(t, fallbackImg) }))
+    const duration = `${templeNames.length} ${templeNames.length === 1 ? "Place" : "Places"} Selected`;
+    const meta = `${title}${selectedTr ? ` · ${selectedTr.label}` : ""}`;
+
+    const slides = templeNames.length
+      ? templeNames.map((t) => ({ name: t, src: getTemplePhoto(t, fallbackImg) }))
       : [{ name: title, src: fallbackImg }];
 
     if (currentTourPhotoIndex >= slides.length) currentTourPhotoIndex = 0;
@@ -1502,15 +1514,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     tourPhotoCounterEl.textContent = `${currentTourPhotoIndex + 1} / ${slides.length}`;
 
     tourDurationBadgeEl.textContent = duration;
-    tourCoveredTemplesEl.innerHTML = temples.length
-      ? temples.map((t) => `<span class="tour-temple-chip">${escapeHtml(t)}</span>`).join("")
+    tourCoveredTemplesEl.innerHTML = templeNames.length
+      ? templeNames.map((t) => `<span class="tour-temple-chip">${escapeHtml(t)}</span>`).join("")
       : `<span class="tour-temple-chip">Select temples on the left</span>`;
 
-    tourBreakdownListEl.innerHTML = inclusions
-      .map((inc) => `<div class="price-line muted"><span>✓  ${escapeHtml(inc)}</span><span>Included</span></div>`)
-      .join("");
+    const breakdownRows = [];
+    selectedTemples.forEach((t) => {
+      breakdownRows.push(
+        `<div class="price-line muted"><span>✓ ${escapeHtml(t.name)}</span><span>${t.price > 0 ? escapeHtml(formatRupees(t.price)) : "Included"}</span></div>`
+      );
+    });
+    if (selectedTr) {
+      breakdownRows.push(
+        `<div class="price-line muted"><span>✓ Transport: ${escapeHtml(selectedTr.label)}</span><span>${escapeHtml(selectedTr.price || "Included")}</span></div>`
+      );
+    }
+    tourBreakdownListEl.innerHTML = breakdownRows.join("");
 
-    tourSelectedPriceEl.textContent = price;
+    tourSelectedPriceEl.textContent = priceDisplay;
     tourSelectedMetaEl.textContent = meta;
   }
 

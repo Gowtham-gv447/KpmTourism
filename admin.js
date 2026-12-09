@@ -1626,30 +1626,44 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     container.innerHTML = siteData.transportOptions
       .map(
-        (tr, i) => `
-      <div class="item-box" data-tr-idx="${i}">
+        (tr, i) => {
+          const isEnabled = tr.enabled !== false;
+          return `
+      <div class="item-box" data-tr-idx="${i}" style="opacity:${isEnabled ? "1" : "0.55"};">
         <div class="inline-row" style="align-items:flex-end;">
           <label class="field" style="width:auto; min-width:110px; justify-content:center;">
             <span>Show on Site</span>
             <span style="display:flex; align-items:center; gap:6px; height:38px;">
-              <input type="checkbox" data-tr-enabled ${tr.enabled !== false ? "checked" : ""} />
+              <input type="checkbox" data-tr-enabled ${isEnabled ? "checked" : ""} />
               <span style="font-size:12px; color:#555;">Enable</span>
             </span>
           </label>
           <label class="field" style="flex:2; min-width:220px;">
             <span>Vehicle / Transport Name</span>
-            <input type="text" data-tr-name value="${escapeAttr(tr.name || tr.id || "")}" placeholder="e.g. 4-Seater Car (AC)" />
+            <input type="text" data-tr-name value="${escapeAttr(tr.name || tr.id || "")}" placeholder="e.g. 4-Seater Car (AC)" ${isEnabled ? "" : "disabled"} />
           </label>
           <label class="field" style="width:140px;">
             <span>Price (₹)</span>
-            <input type="text" data-tr-price value="${escapeAttr(tr.price || "")}" placeholder="₹ 3,000" />
+            <input type="text" data-tr-price value="${escapeAttr(tr.price || "")}" placeholder="₹ 3,000" ${isEnabled ? "" : "disabled"} />
           </label>
           <button type="button" class="btn btn-danger btn-sm" data-del-tr="${i}">Remove</button>
         </div>
       </div>
-    `
+    `;
+        }
       )
       .join("");
+
+    container.querySelectorAll("[data-tr-enabled]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const box = cb.closest(".item-box");
+        const nameInp = box?.querySelector("[data-tr-name]");
+        const priceInp = box?.querySelector("[data-tr-price]");
+        if (nameInp) nameInp.disabled = !cb.checked;
+        if (priceInp) priceInp.disabled = !cb.checked;
+        if (box) box.style.opacity = cb.checked ? "1" : "0.55";
+      });
+    });
 
     container.querySelectorAll("[data-del-tr]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1709,12 +1723,17 @@ document.addEventListener("DOMContentLoaded", () => {
             <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
           </div>
           <div class="stack-list" style="gap:6px;">
-            ${temples.map((t, ti) => `
+            ${temples.map((t, ti) => {
+              const tName = typeof t === "string" ? t : (t?.name || "");
+              const tPrice = typeof t === "object" && t !== null ? Number(t.price || 0) : 0;
+              return `
               <div class="inline-row" data-pkg-temple-row>
-                <input type="text" data-p-temple-name value="${escapeAttr(t)}" placeholder="Temple Name" style="flex:1;" />
+                <input type="text" data-p-temple-name value="${escapeAttr(tName)}" placeholder="Temple Name" style="flex:2;" />
+                <input type="number" min="0" data-p-temple-price value="${tPrice}" placeholder="Price (₹)" style="width:120px;" title="Temple Price (₹)" />
                 <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
               </div>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
         </div>
       </div>
@@ -1736,7 +1755,7 @@ document.addEventListener("DOMContentLoaded", () => {
         collectPackages();
         const idx = Number(btn.dataset.addPkgTemple);
         if (!Array.isArray(siteData.packages[idx].temples)) siteData.packages[idx].temples = [];
-        siteData.packages[idx].temples.push("New Temple");
+        siteData.packages[idx].temples.push({ name: "New Temple", price: 0 });
         renderPackagesEditor();
     renderTransportEditor();
       });
@@ -2023,7 +2042,12 @@ document.addEventListener("DOMContentLoaded", () => {
       name: box.querySelector('[data-p-field="name"]').value.trim(),
       summary: box.querySelector('[data-p-field="summary"]').value.trim(),
       templeMode: "checkbox",
-      temples: Array.from(box.querySelectorAll("[data-p-temple-name]")).map((inp) => inp.value.trim()).filter(Boolean),
+      temples: Array.from(box.querySelectorAll("[data-pkg-temple-row]"))
+        .map((row) => ({
+          name: row.querySelector("[data-p-temple-name]")?.value.trim() || "",
+          price: Math.max(0, Number(row.querySelector("[data-p-temple-price]")?.value || 0)),
+        }))
+        .filter((t) => t.name),
       buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
     }));
   }

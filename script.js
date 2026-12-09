@@ -270,23 +270,42 @@ document.addEventListener("DOMContentLoaded", async () => {
     pendingBookingType = bookingType;
     pendingRoomCount = roomCount;
     pendingRoomId = roomId;
-    pendingBookingMeta = meta || {};
-    bookingExperience.value = experienceLabel;
+    pendingBookingMeta = { ...(meta || {}), experience: experienceLabel };
+
     const guestsInput = bookingForm?.querySelector('input[name="guests"]');
     if (guestsInput) {
       if (meta?.maxGuests) guestsInput.max = String(meta.maxGuests);
       else guestsInput.removeAttribute("max");
-      if (meta?.guests) guestsInput.value = meta.guests;
+      guestsInput.value = meta?.guests || 2;
     }
     const dateInput = bookingForm?.querySelector('input[name="date"]');
-    if (dateInput && (meta?.date || selectedCheckDate)) dateInput.value = meta?.date || selectedCheckDate;
+    if (dateInput) dateInput.value = meta?.date || selectedCheckDate;
+
+    const extraRow = document.getElementById("modalExtraDateRow");
+    if (extraRow) extraRow.hidden = bookingType === "RESIDENCY";
+
+    const summaryEl = document.getElementById("confirmSummaryCard");
+    if (summaryEl) {
+      const rows = bookingType === "RESIDENCY"
+        ? [
+            meta?.roomName ? ["Room", meta.roomName] : null,
+            meta?.acMode ? ["Preference", meta.acMode] : null,
+            ["Check-in Date", formatDisplayDate(meta?.date || selectedCheckDate)],
+            ["Guests", `${meta?.guests || 2} ${(meta?.guests || 2) === 1 ? "Guest" : "Guests"}`],
+            meta?.addons ? ["Add-ons", meta.addons] : null,
+            meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
+          ].filter(Boolean)
+        : [["Selected Experience", experienceLabel]];
+      summaryEl.innerHTML = rows
+        .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
+        .join("");
+    }
+
     bookingForm.hidden = false;
     const mTitle = document.getElementById("modalTitle");
     const mSub = document.getElementById("modalSubtitle");
     if (mTitle) mTitle.hidden = false;
     if (mSub) mSub.hidden = false;
-    const confirmView = document.getElementById("bookingConfirmView");
-    if (confirmView) confirmView.hidden = true;
     modalSuccess.hidden = true;
     modal.hidden = false;
     document.body.style.overflow = "hidden";
@@ -1442,12 +1461,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
-  let pendingSubmitPayload = null;
-
-  bookingForm?.addEventListener("submit", (e) => {
+  bookingForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const btn = document.getElementById("confirmFinalBtn");
+    if (btn) btn.disabled = true;
     const formData = new FormData(bookingForm);
-    pendingSubmitPayload = {
+    const payload = {
       bookingType: pendingBookingType,
       roomCount: pendingRoomCount,
       roomId: pendingRoomId,
@@ -1455,49 +1474,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       acMode: pendingBookingMeta.acMode || "",
       addons: pendingBookingMeta.addons || "",
       estimatedTotal: pendingBookingMeta.estimatedTotal || "",
-      experience: formData.get("experience"),
+      experience: pendingBookingMeta.experience || "Booking",
       name: formData.get("name"),
       phone: formData.get("phone"),
-      date: formData.get("date"),
-      guests: Number(formData.get("guests") || 1),
-      notes: formData.get("notes") || "",
+      date: pendingBookingType === "RESIDENCY" ? (pendingBookingMeta.date || selectedCheckDate) : (formData.get("date") || selectedCheckDate),
+      guests: pendingBookingType === "RESIDENCY" ? Number(pendingBookingMeta.guests || 2) : Number(formData.get("guests") || 2),
+      notes: "",
     };
 
-    const summaryEl = document.getElementById("confirmSummaryCard");
-    const confirmView = document.getElementById("bookingConfirmView");
-    if (summaryEl && confirmView) {
-      const rows = [
-        ["Experience", pendingSubmitPayload.experience],
-        pendingSubmitPayload.roomName ? ["Room", pendingSubmitPayload.roomName] : null,
-        pendingSubmitPayload.acMode ? ["Preference", pendingSubmitPayload.acMode] : null,
-        ["Guests", `${pendingSubmitPayload.guests} ${pendingSubmitPayload.guests === 1 ? "Guest" : "Guests"}`],
-        pendingSubmitPayload.addons ? ["Add-ons", pendingSubmitPayload.addons] : null,
-        pendingSubmitPayload.estimatedTotal ? ["Estimated Total", pendingSubmitPayload.estimatedTotal] : null,
-        ["Full Name", pendingSubmitPayload.name],
-        ["Phone / WhatsApp", pendingSubmitPayload.phone],
-        ["Preferred Date", pendingSubmitPayload.date],
-        pendingSubmitPayload.notes ? ["Notes", pendingSubmitPayload.notes] : null,
-      ].filter(Boolean);
-
-      summaryEl.innerHTML = rows
-        .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
-        .join("");
-      bookingForm.hidden = true;
-      confirmView.hidden = false;
-    }
-  });
-
-  document.getElementById("confirmBackBtn")?.addEventListener("click", () => {
-    const confirmView = document.getElementById("bookingConfirmView");
-    if (confirmView) confirmView.hidden = true;
-    bookingForm.hidden = false;
-  });
-
-  document.getElementById("confirmFinalBtn")?.addEventListener("click", async () => {
-    if (!pendingSubmitPayload) return;
-    const btn = document.getElementById("confirmFinalBtn");
-    if (btn) btn.disabled = true;
-    await submitBookingToApi(pendingSubmitPayload);
+    await submitBookingToApi(payload);
     if (pendingBookingType === "RESIDENCY") {
       const fresh = await fetchSiteDataFromApi();
       siteData.residency.availableRooms = fresh.residency?.availableRooms ?? Math.max(0, (siteData.residency.availableRooms ?? 3) - pendingRoomCount);
@@ -1509,8 +1494,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       renderResidencyForm();
     }
-    const confirmView = document.getElementById("bookingConfirmView");
-    if (confirmView) confirmView.hidden = true;
+    bookingForm.hidden = true;
     const mTitle = document.getElementById("modalTitle");
     const mSub = document.getElementById("modalSubtitle");
     if (mTitle) mTitle.hidden = true;

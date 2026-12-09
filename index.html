@@ -328,12 +328,9 @@
       <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close booking dialog">×</button>
       <p class="eyebrow">SRINEEVASA RESIDENCY &amp; TOURS</p>
       <h2 class="modal-title" id="modalTitle">Confirm Your Booking</h2>
-      <p class="modal-subtitle" id="modalSubtitle">Review your details to confirm availability and lock your room.</p>
+      <p class="modal-subtitle" id="modalSubtitle">Review your booking details and enter your name &amp; phone to confirm.</p>
       <form id="bookingForm" class="modal-form">
-        <label class="form-field">
-          <span>Selected Experience</span>
-          <input type="text" id="bookingExperience" name="experience" readonly />
-        </label>
+        <div class="confirm-summary-card" id="confirmSummaryCard"></div>
         <div class="form-row">
           <label class="form-field">
             <span>Full Name</span>
@@ -344,32 +341,20 @@
             <input type="tel" name="phone" placeholder="+91 98765 43210" required />
           </label>
         </div>
-        <div class="form-row">
+        <div class="form-row" id="modalExtraDateRow" hidden>
           <label class="form-field">
             <span>Preferred Date</span>
-            <input type="date" name="date" required />
+            <input type="date" name="date" />
           </label>
           <label class="form-field">
             <span>Guests</span>
-            <input type="number" name="guests" min="1" max="30" value="2" required />
+            <input type="number" name="guests" min="1" max="30" value="2" />
           </label>
         </div>
-        <label class="form-field">
-          <span>Notes (Optional)</span>
-          <textarea name="notes" rows="2" placeholder="Special darshan requests, pickup details, etc."></textarea>
-        </label>
-        <button type="submit" class="btn btn-maroon modal-submit">
-          <span>Review &amp; Confirm Booking  →</span>
+        <button type="submit" class="btn btn-maroon modal-submit" id="confirmFinalBtn">
+          <span>Confirm &amp; Submit Booking  ✓</span>
         </button>
       </form>
-      <div class="booking-confirm-view" id="bookingConfirmView" hidden>
-        <h3 class="confirm-heading">Confirm Your Booking Details</h3>
-        <div class="confirm-summary-card" id="confirmSummaryCard"></div>
-        <div class="confirm-actions">
-          <button type="button" class="btn btn-outline" id="confirmBackBtn">← Edit Details</button>
-          <button type="button" class="btn btn-maroon" id="confirmFinalBtn">Confirm &amp; Submit Booking  ✓</button>
-        </div>
-      </div>
       <div class="modal-success" id="modalSuccess" hidden>
         <p class="modal-success-title">Booking Confirmed</p>
         <button type="button" class="btn btn-gold" id="modalDoneBtn">Close</button>

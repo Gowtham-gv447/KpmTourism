@@ -352,30 +352,28 @@ document.addEventListener("DOMContentLoaded", async () => {
       .map((m, idx) => {
         const cls = `hero-bg-slide ${idx === 0 ? "is-active" : ""}`;
         if (m.type === "video") {
-          return `<video src="${escapeHtml(m.url)}" class="${cls}" autoplay muted loop playsinline preload="auto"></video>`;
+          return `<video src="${escapeHtml(m.url)}" class="${cls}" autoplay muted ${items.length === 1 ? "loop" : ""} playsinline preload="auto"></video>`;
         }
         return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
       })
       .join("");
 
-    const firstEl = slidesWrap.querySelector(".hero-bg-slide.is-active");
-    if (firstEl && firstEl.tagName === "VIDEO") {
-      firstEl.play?.().catch(() => {});
+    if (heroSlideTimer) {
+      clearTimeout(heroSlideTimer);
+      heroSlideTimer = null;
     }
 
-    if (heroSlideTimer) clearInterval(heroSlideTimer);
-    if (items.length <= 1) return;
-
-    let activeIdx = 0;
     const slideEls = Array.from(slidesWrap.querySelectorAll(".hero-bg-slide"));
-    heroSlideTimer = setInterval(() => {
+    let activeIdx = 0;
+
+    function advanceHeroSlide() {
+      if (slideEls.length <= 1) return;
       const prevIdx = activeIdx;
       activeIdx = (activeIdx + 1) % slideEls.length;
       const prevEl = slideEls[prevIdx];
       const nextEl = slideEls[activeIdx];
 
       slideEls.forEach((el) => el.classList.remove("is-exit"));
-      // Position incoming slide on the right (+100%) with no transition, then animate to 0 while previous exits left (-100%)
       nextEl.style.transition = "none";
       nextEl.classList.remove("is-active");
       nextEl.style.transform = "translateX(100%)";
@@ -383,13 +381,33 @@ document.addEventListener("DOMContentLoaded", async () => {
       nextEl.style.transition = "";
       nextEl.style.transform = "";
 
+      if (prevEl.tagName === "VIDEO") prevEl.pause?.();
       prevEl.classList.remove("is-active");
       prevEl.classList.add("is-exit");
       nextEl.classList.add("is-active");
-      if (nextEl.tagName === "VIDEO") {
-        nextEl.play?.().catch(() => {});
+      scheduleNextHeroSlide();
+    }
+
+    function scheduleNextHeroSlide() {
+      if (heroSlideTimer) {
+        clearTimeout(heroSlideTimer);
+        heroSlideTimer = null;
       }
-    }, intervalMs);
+      const currentEl = slideEls[activeIdx];
+      if (!currentEl) return;
+
+      if (currentEl.tagName === "VIDEO") {
+        try { currentEl.currentTime = 0; } catch {}
+        currentEl.play?.().catch(() => {});
+        if (slideEls.length > 1) {
+          currentEl.onended = () => advanceHeroSlide();
+        }
+      } else if (slideEls.length > 1) {
+        heroSlideTimer = setTimeout(advanceHeroSlide, intervalMs);
+      }
+    }
+
+    scheduleNextHeroSlide();
   }
   initHeroSlideshow();
 

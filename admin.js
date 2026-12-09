@@ -323,7 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editModal.hidden = true;
           siteData.residency.scheduledOffersByRoom[roomId].splice(oi, 1);
           renderRoomCalendar(roomId, idx);
-          await persistAllToServer("Offer cancelled!");
+          markPendingSave("Offer cancelled — click Save Changes to publish.");
         };
         document.getElementById("adminOfferSaveBtn").onclick = async () => {
           const p = document.getElementById("editOfferPct").value.trim();
@@ -333,7 +333,7 @@ document.addEventListener("DOMContentLoaded", () => {
           offerObj.label = newLabel;
           editModal.hidden = true;
           renderRoomCalendar(roomId, idx);
-          await persistAllToServer("Offer updated!");
+          markPendingSave("Offer updated — click Save Changes to publish.");
         };
       }
 
@@ -451,7 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
               } else {
                 siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
                 renderRoomCalendar(roomId, idx);
-                await persistAllToServer("Booking cancelled & date released!");
+                markPendingSave("Booking cancelled — click Save Changes to publish.");
               }
             };
             return;
@@ -490,7 +490,7 @@ document.addEventListener("DOMContentLoaded", () => {
               }),
             }).catch(() => {});
             renderRoomCalendar(roomId, idx);
-            await persistAllToServer("Successfully saved!");
+            markPendingSave("Uploaded/updated — click Save Changes to publish.");
             await loadBookings();
           };
         });
@@ -579,7 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
           siteData.residency.scheduledOffersByRoom[roomId].push({ label, startDateTime, endDateTime });
           modal.hidden = true;
           renderRoomCalendar(roomId, rIdx);
-          await persistAllToServer("Offer added to calendar!");
+          markPendingSave("Offer added — click Save Changes to publish.");
         };
       });
     });
@@ -642,7 +642,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!list.includes(dateVal)) list.push(dateVal);
         siteData.residency.bookedDatesByRoom[roomId] = list.sort();
         renderInventoryEditor(bookingsList);
-        await persistAllToServer("Successfully saved!");
+        markPendingSave("Uploaded/updated — click Save Changes to publish.");
       });
     });
 
@@ -652,7 +652,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dateVal = btn.dataset.delDate;
         siteData.residency.bookedDatesByRoom[roomId] = (siteData.residency.bookedDatesByRoom[roomId] || []).filter((d) => d !== dateVal);
         renderInventoryEditor(bookingsList);
-        await persistAllToServer("Successfully saved!");
+        markPendingSave("Uploaded/updated — click Save Changes to publish.");
       });
     });
 
@@ -714,7 +714,7 @@ document.addEventListener("DOMContentLoaded", () => {
         flModal.hidden = true;
         capacityUnlocked = false;
         renderInventoryEditor(bookingsList);
-        await persistAllToServer("Field locks saved!");
+        markPendingSave("Field locks updated — click Save Changes to publish.");
       };
     }
 
@@ -828,7 +828,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mModal.hidden = true;
         capacityUnlocked = false;
         renderInventoryEditor(bookingsList);
-        await persistAllToServer("Locks saved!");
+        markPendingSave("Locks updated — click Save Changes to publish.");
       };
     });
 
@@ -869,7 +869,7 @@ document.addEventListener("DOMContentLoaded", () => {
             toast.hidden = false;
             setTimeout(() => { toast.hidden = true; }, 2500);
           } catch {
-            await persistAllToServer("Successfully saved!");
+            markPendingSave("Uploaded/updated — click Save Changes to publish.");
           }
           renderInventoryEditor(bookingsList);
           renderRoomsEditor();
@@ -1056,7 +1056,7 @@ document.addEventListener("DOMContentLoaded", () => {
             type: isVid ? "video" : "image",
           };
           renderHeroImagesEditor();
-          await persistAllToServer("Successfully saved!");
+          markPendingSave("Uploaded/updated — click Save Changes to publish.");
         } catch {
           alert("Upload failed. Please check server connection.");
         }
@@ -1247,7 +1247,7 @@ document.addEventListener("DOMContentLoaded", () => {
               caption: box.querySelector("[data-m-caption]").value.trim() || fileName,
             };
             renderRoomMediaEditor();
-            await persistAllToServer("Successfully saved!");
+            markPendingSave("Uploaded/updated — click Save Changes to publish.");
           } catch {
             alert("Upload failed. Please check server connection.");
           }
@@ -1960,6 +1960,12 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
   }
 
+  function markPendingSave(msg = "Updated — click Save Changes to publish.") {
+    toast.textContent = msg;
+    toast.hidden = false;
+    setTimeout(() => { toast.hidden = true; }, 2600);
+  }
+
   async function persistAllToServer(successMsg = "Successfully saved!") {
     collectAll();
     try {
@@ -2153,7 +2159,7 @@ document.addEventListener("DOMContentLoaded", () => {
           });
           if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
             siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
-            await persistAllToServer("Booking cancelled & date released!");
+            markPendingSave("Booking cancelled — click Save Changes to publish.");
           } else {
             toast.textContent = "Booking cancelled!";
             toast.hidden = false;

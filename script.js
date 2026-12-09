@@ -1325,7 +1325,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             ${temples.map((t) => {
               const isSel = activeSet.has(t.name);
               const priceHtml = t.price > 0
-                ? `<span style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-left:auto;">+ ${escapeHtml(formatRupees(t.price))}</span>`
+                ? `<span style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-left:auto;">${escapeHtml(formatRupees(t.price))}</span>`
                 : "";
               return `
                 <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t.name)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">

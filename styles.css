@@ -2451,6 +2451,9 @@ body.intro-running .logo-link .logo-img {
 }
 
 .top-utility-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   width: 100%;
   min-height: 40px;
   background-color: #2b0608;

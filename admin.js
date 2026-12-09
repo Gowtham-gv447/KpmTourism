@@ -1690,7 +1690,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById("packagesEditor");
     container.innerHTML = siteData.packages
       .map((p, i) => {
-        const mode = p.templeMode === "checkbox" ? "checkbox" : "mandatory";
         const temples = Array.isArray(p.temples) ? p.temples : [];
         return `
       <div class="item-box" data-pkg-idx="${i}">
@@ -1699,48 +1698,22 @@ document.addEventListener("DOMContentLoaded", () => {
           <button type="button" class="btn btn-danger btn-sm" data-del-pkg="${i}">Remove</button>
         </div>
         <div class="grid-2">
-          <label class="field"><span>Eyebrow Tag</span><input type="text" data-p-field="tag" value="${escapeAttr(p.tag)}" /></label>
           <label class="field"><span>Package Name</span><input type="text" data-p-field="name" value="${escapeAttr(p.name)}" /></label>
-          <label class="field"><span>Duration</span><input type="text" data-p-field="duration" value="${escapeAttr(p.duration)}" /></label>
-          <label class="field"><span>Starting Price</span><input type="text" data-p-field="price" value="${escapeAttr(p.price)}" /></label>
-          <label class="field"><span>Price Unit</span><input type="text" data-p-field="unit" value="${escapeAttr(p.unit)}" /></label>
-          <label class="field"><span>Image Path or Upload</span>
-            <div class="inline-row">
-              <input type="text" data-p-field="image" value="${escapeAttr(p.image)}" style="flex:1;" />
-              <input type="file" accept="image/*" data-p-upload="${i}" style="max-width:200px;" />
-            </div>
-          </label>
+          <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
         </div>
-        <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
         <div class="field" style="margin-top:8px;">
-          <span>Temple List Mode</span>
-          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:4px;">
-            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
-              <input type="radio" name="pkg-mode-${i}" value="checkbox" ${mode === "checkbox" ? "checked" : ""} />
-              <span>Selectable Checkboxes (user can enable/disable temples)</span>
-            </label>
-            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px;">
-              <input type="radio" name="pkg-mode-${i}" value="mandatory" ${mode === "mandatory" ? "checked" : ""} />
-              <span>Mandatory Package (all temples included, no checkboxes)</span>
-            </label>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <span>Temple List</span>
+            <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
           </div>
-        </div>
-        <div class="grid-2" style="margin-top:8px;">
-          <div class="field">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-              <span>Temple List</span>
-              <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
-            </div>
-            <div class="stack-list" style="gap:6px;">
-              ${temples.map((t, ti) => `
-                <div class="inline-row" data-pkg-temple-row>
-                  <input type="text" data-p-temple-name value="${escapeAttr(t)}" placeholder="Temple Name" style="flex:1;" />
-                  <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
-                </div>
-              `).join("")}
-            </div>
+          <div class="stack-list" style="gap:6px;">
+            ${temples.map((t, ti) => `
+              <div class="inline-row" data-pkg-temple-row>
+                <input type="text" data-p-temple-name value="${escapeAttr(t)}" placeholder="Temple Name" style="flex:1;" />
+                <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
+              </div>
+            `).join("")}
           </div>
-          <label class="field"><span>Inclusions &amp; Benefits (one per line)</span><textarea rows="5" data-p-inclusions>${escapeAttr((p.inclusions || []).join("\n"))}</textarea></label>
         </div>
       </div>
     `;
@@ -2043,17 +2016,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function collectPackages() {
     const boxes = document.querySelectorAll("#packagesEditor .item-box");
     siteData.packages = Array.from(boxes).map((box, idx) => ({
+      ...(siteData.packages[idx] || {}),
       id: siteData.packages[idx]?.id || `pkg-${idx + 1}`,
-      tag: box.querySelector('[data-p-field="tag"]').value.trim(),
       name: box.querySelector('[data-p-field="name"]').value.trim(),
-      duration: box.querySelector('[data-p-field="duration"]').value.trim(),
-      price: box.querySelector('[data-p-field="price"]').value.trim(),
-      unit: box.querySelector('[data-p-field="unit"]').value.trim(),
-      image: box.querySelector('[data-p-field="image"]').value.trim(),
       summary: box.querySelector('[data-p-field="summary"]').value.trim(),
-      templeMode: box.querySelector(`input[name="pkg-mode-${idx}"]:checked`)?.value || "mandatory",
+      templeMode: "checkbox",
       temples: Array.from(box.querySelectorAll("[data-p-temple-name]")).map((inp) => inp.value.trim()).filter(Boolean),
-      inclusions: box.querySelector("[data-p-inclusions]").value.split("\n").map((s) => s.trim()).filter(Boolean),
       buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
     }));
   }

@@ -2059,19 +2059,21 @@ body.intro-running .logo-link .logo-img {
   top: 0;
   bottom: 0;
   width: 44px;
-  background: rgba(52, 9, 9, 0.42);
-  color: #fffcf5;
-  font-size: 28px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 30px;
   line-height: 1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
-  transition: background-color 0.2s ease;
+  transition: transform 0.15s ease, opacity 0.2s ease;
 }
 
 .photo-nav-strip:hover {
-  background: rgba(52, 9, 9, 0.72);
+  background: transparent;
+  transform: scale(1.12);
 }
 
 .photo-nav-prev {

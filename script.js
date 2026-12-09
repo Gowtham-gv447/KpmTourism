@@ -1375,8 +1375,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const emailHref = c.email ? `mailto:${c.email}` : "#";
       topContactEl.innerHTML = `
         <a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener noreferrer" class="top-utility-item" title="Open in Google Maps">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-          <span>${escapeHtml(addrText)}</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span class="top-utility-addr" title="${escapeHtml(addrText)}">${escapeHtml(addrText)}</span>
         </a>
         ${c.phone ? `<a href="${escapeHtml(phoneHref)}" class="top-utility-item"><span>📞 ${escapeHtml(c.phone)}</span></a>` : ""}
         ${c.email ? `<a href="${escapeHtml(emailHref)}" class="top-utility-item"><span>✉ ${escapeHtml(c.email)}</span></a>` : ""}

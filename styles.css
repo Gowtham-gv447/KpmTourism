@@ -2364,6 +2364,14 @@ body.intro-running .logo-link .logo-img {
   color: var(--gold);
 }
 
+.top-utility-addr {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+}
+
 .top-utility-social {
   display: inline-flex;
   align-items: center;

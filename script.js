@@ -1245,6 +1245,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   ];
   let selectedTransport = TRANSPORT_OPTIONS[0].id;
 
+  function getTransportIcon(name) {
+    const s = String(name || "").toLowerCase();
+    if (s.includes("auto")) return "🛺";
+    if (s.includes("van")) return "🚐";
+    if (s.includes("bus")) return "🚌";
+    if (s.includes("7") || s.includes("suv") || s.includes("innova") || s.includes("ertiga") || s.includes("big")) return "🚙";
+    if (s.includes("4") || s.includes("car") || s.includes("sedan") || s.includes("small")) return "🚗";
+    return "🚗";
+  }
+
   function getEnabledTransportOptions() {
     if (Array.isArray(siteData.transportOptions) && siteData.transportOptions.length) {
       return siteData.transportOptions
@@ -1386,6 +1396,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                   <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
                                     <span style="display:flex; align-items:center; gap:8px;">
                                       <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                                      <span aria-hidden="true" style="font-size:15px; line-height:1;">${getTransportIcon(tr.label)}</span>
                                       <span class="temple-label">${escapeHtml(tr.label)}</span>
                                     </span>
                                     <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">${escapeHtml(tr.price)}</span>

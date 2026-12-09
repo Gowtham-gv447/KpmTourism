@@ -1555,9 +1555,12 @@ document.addEventListener("DOMContentLoaded", () => {
               <option value="variable" ${a.pricingType === "variable" ? "selected" : ""}>As per order (Variable)</option>
             </select>
           </label>
-          <label class="field" style="width:120px;">
+          <label class="field" style="width:140px;">
             <span>Amount (₹)</span>
-            <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} />
+            <span style="display:flex; align-items:center; gap:4px;">
+              <span style="font-weight:700; color:#5a1e24;">₹</span>
+              <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} style="flex:1;" />
+            </span>
           </label>
           <label class="field" style="width:auto; min-width:110px; justify-content:center;">
             <span>Count Limit</span>
@@ -1642,9 +1645,9 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Vehicle / Transport Name</span>
             <input type="text" data-tr-name value="${escapeAttr(tr.name || tr.id || "")}" placeholder="e.g. 4-Seater Car (AC)" ${isEnabled ? "" : "disabled"} />
           </label>
-          <label class="field" style="width:140px;">
+          <label class="field" style="width:150px;">
             <span>Price (₹)</span>
-            <input type="text" data-tr-price value="${escapeAttr(tr.price || "")}" placeholder="₹ 3,000" ${isEnabled ? "" : "disabled"} />
+            <input type="text" data-tr-price value="${escapeAttr(ensureInrPrefix(tr.price || ""))}" placeholder="₹ 3,000" ${isEnabled ? "" : "disabled"} />
           </label>
           <button type="button" class="btn btn-danger btn-sm" data-del-tr="${i}">Remove</button>
         </div>
@@ -1695,7 +1698,7 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.transportOptions = Array.from(boxes)
       .map((box, idx) => {
         const name = box.querySelector("[data-tr-name]")?.value.trim() || "";
-        const price = box.querySelector("[data-tr-price]")?.value.trim() || "";
+        const price = ensureInrPrefix(box.querySelector("[data-tr-price]")?.value.trim() || "");
         const enabled = box.querySelector("[data-tr-enabled]")?.checked ?? true;
         return {
           id: name || siteData.transportOptions[idx]?.id || `tr-${idx + 1}`,
@@ -1734,7 +1737,10 @@ document.addEventListener("DOMContentLoaded", () => {
               return `
               <div class="inline-row" data-pkg-temple-row>
                 <input type="text" data-p-temple-name value="${escapeAttr(tName)}" placeholder="Temple Name" style="flex:2;" />
-                <input type="number" min="0" data-p-temple-price value="${tPrice}" placeholder="Price (₹)" style="width:120px;" title="Temple Price (₹)" />
+                <span style="display:flex; align-items:center; gap:4px;">
+                  <span style="font-weight:700; color:#5a1e24;">₹</span>
+                  <input type="number" min="0" data-p-temple-price value="${tPrice}" placeholder="0" style="width:100px;" title="Temple Price (₹)" />
+                </span>
                 <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
               </div>
             `;
@@ -1988,8 +1994,8 @@ document.addEventListener("DOMContentLoaded", () => {
       guestsAvailable: box.querySelector("[data-r-guests-avail]")?.checked ?? true,
       acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
       nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
-      acPrice: box.querySelector('[data-r-field="acPrice"]')?.value.trim() || "",
-      nonAcPrice: box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || "",
+      acPrice: ensureInrPrefix(box.querySelector('[data-r-field="acPrice"]')?.value.trim() || ""),
+      nonAcPrice: ensureInrPrefix(box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || ""),
       offer: box.querySelector('[data-r-field="offer"]')?.value.trim() || "",
       description: box.querySelector('[data-r-field="description"]')?.value.trim() || "",
       photos: siteData.residency.roomOptions[idx]?.photos || [],
@@ -2662,6 +2668,13 @@ document.addEventListener("DOMContentLoaded", () => {
       toast.textContent = "Changes saved! Refresh the main website to view updates.";
     }, 3000);
   });
+
+  function ensureInrPrefix(val) {
+    const s = String(val ?? "").trim();
+    if (!s) return "";
+    if (s.startsWith("₹")) return s;
+    return /\d/.test(s) ? `₹ ${s}` : s;
+  }
 
   function escapeAttr(str) {
     return String(str ?? "")

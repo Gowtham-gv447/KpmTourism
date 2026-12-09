@@ -1244,18 +1244,55 @@ document.addEventListener("DOMContentLoaded", async () => {
               </div>
 
               <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport:</p>
-              <div class="temple-choices" id="transportChoices">
-                ${transportOptions
-                  .map((tr) => {
-                    const isSel = selectedTransport === tr.id;
-                    return `
-                      <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}">
-                        <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
-                        <span class="temple-label">${escapeHtml(tr.label)}</span>
-                      </button>
-                    `;
-                  })
-                  .join("")}
+              <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
+                  ${[transportOptions[0]]
+                    .map((tr) => {
+                      const isSel = selectedTransport === tr.id;
+                      return `
+                        <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                          <span style="display:flex; align-items:center; gap:8px;">
+                            <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                            <span class="temple-label">Auto (Max 3 Members)</span>
+                          </span>
+                          <span style="font-weight:700; color:var(--bg-maroon);">${escapeHtml(tr.price)}</span>
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+                  ${[transportOptions[1], transportOptions[2]]
+                    .map((tr) => {
+                      const isSel = selectedTransport === tr.id;
+                      return `
+                        <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                          <span style="display:flex; align-items:center; gap:8px;">
+                            <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                            <span class="temple-label">${escapeHtml(tr.id)}</span>
+                          </span>
+                          <span style="font-weight:700; color:var(--bg-maroon);">${escapeHtml(tr.price)}</span>
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+                  ${[transportOptions[3], transportOptions[4]]
+                    .map((tr) => {
+                      const isSel = selectedTransport === tr.id;
+                      return `
+                        <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                          <span style="display:flex; align-items:center; gap:8px;">
+                            <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                            <span class="temple-label">${escapeHtml(tr.id)}</span>
+                          </span>
+                          <span style="font-weight:700; color:var(--bg-maroon);">${escapeHtml(tr.price)}</span>
+                        </button>
+                      `;
+                    })
+                    .join("")}
+                </div>
               </div>
 
               <label class="custom-place-field">

@@ -375,11 +375,13 @@
               <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">↻ Refresh</button>
             </div>
             <div class="bookings-filter-bar">
-              <input type="text" id="bookingFilterSearch" placeholder="Search name, phone, room..." class="filter-input" />
-              <select id="bookingFilterType" class="filter-select">
-                <option value="">All Types</option>
-                <option value="RESIDENCY">Residency</option>
-                <option value="TOUR">Tour</option>
+              <input type="text" id="bookingFilterName" placeholder="Filter by Name..." class="filter-input" style="min-width:140px;" />
+              <input type="text" id="bookingFilterPhone" placeholder="Filter by Phone..." class="filter-input" style="min-width:140px;" />
+              <input type="date" id="bookingFilterDate" class="filter-select" title="Filter by Check-in Date" />
+              <select id="bookingFilterSource" class="filter-select">
+                <option value="">All Sources</option>
+                <option value="ONLINE">Online Booking</option>
+                <option value="OFFLINE">Offline Booking</option>
               </select>
               <select id="bookingFilterRoom" class="filter-select">
                 <option value="">All Rooms</option>
@@ -389,11 +391,12 @@
               </select>
               <select id="bookingFilterStatus" class="filter-select">
                 <option value="">All Statuses</option>
-                <option value="New">New</option>
                 <option value="Confirmed">Confirmed</option>
                 <option value="Completed">Completed</option>
                 <option value="Cancelled">Cancelled</option>
+                <option value="New">New</option>
               </select>
+              <button type="button" id="bookingFilterClearBtn" class="btn btn-outline btn-sm">Clear</button>
             </div>
             <div id="bookingsEditor" class="bookings-table-wrap"></div>
           </div>

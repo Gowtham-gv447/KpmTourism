@@ -1769,21 +1769,24 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderBookingsTable() {
     const container = document.getElementById("bookingsEditor");
     if (!container) return;
-    const search = (document.getElementById("bookingFilterSearch")?.value || "").trim().toLowerCase();
-    const typeFilter = document.getElementById("bookingFilterType")?.value || "";
+    const nameF = (document.getElementById("bookingFilterName")?.value || "").trim().toLowerCase();
+    const phoneF = (document.getElementById("bookingFilterPhone")?.value || "").trim().toLowerCase();
+    const dateF = document.getElementById("bookingFilterDate")?.value || "";
+    const sourceF = document.getElementById("bookingFilterSource")?.value || "";
     const roomFilter = document.getElementById("bookingFilterRoom")?.value || "";
     const statusFilter = document.getElementById("bookingFilterStatus")?.value || "";
 
     const filtered = [...cachedBookings]
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
       .filter((b) => {
-        if (typeFilter && (b.bookingType || "") !== typeFilter) return false;
         if (roomFilter && (b.roomId || "") !== roomFilter) return false;
-        if (statusFilter && (b.status || "New") !== statusFilter) return false;
-        if (search) {
-          const hay = `${b.customerName || ""} ${b.phone || ""} ${b.roomName || ""} ${b.experience || ""} ${b.preferredDate || ""}`.toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
+        if (statusFilter && (b.status || "Confirmed") !== statusFilter) return false;
+        if (dateF && (b.preferredDate || "") !== dateF) return false;
+        const isOffline = String(b.notes || "").toLowerCase().includes("offline");
+        if (sourceF === "OFFLINE" && !isOffline) return false;
+        if (sourceF === "ONLINE" && isOffline) return false;
+        if (nameF && !(b.customerName || "").toLowerCase().includes(nameF)) return false;
+        if (phoneF && !(b.phone || "").toLowerCase().includes(phoneF)) return false;
         return true;
       });
 
@@ -1892,9 +1895,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  ["bookingFilterSearch", "bookingFilterType", "bookingFilterRoom", "bookingFilterStatus"].forEach((id) => {
+  ["bookingFilterName", "bookingFilterPhone", "bookingFilterDate", "bookingFilterSource", "bookingFilterRoom", "bookingFilterStatus"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", renderBookingsTable);
     document.getElementById(id)?.addEventListener("change", renderBookingsTable);
+  });
+  document.getElementById("bookingFilterClearBtn")?.addEventListener("click", () => {
+    ["bookingFilterName", "bookingFilterPhone", "bookingFilterDate", "bookingFilterSource", "bookingFilterRoom", "bookingFilterStatus"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    renderBookingsTable();
   });
 
   const LAST_READ_BOOKING_KEY = "kpm_admin_last_read_booking_id";

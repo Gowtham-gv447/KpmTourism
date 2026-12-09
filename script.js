@@ -1253,7 +1253,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           const name = t.name || t.id;
           return {
             id: t.id || name,
-            label: t.price ? `${name} — ${t.price}` : name,
+            label: name,
             price: t.price || "",
           };
         });

@@ -1312,7 +1312,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="temple-choices">
             ${temples.map((t) => `
               <div class="temple-choice selected" style="cursor:default;">
-                <span class="temple-checkbox" aria-hidden="true">✓</span>
                 <span class="temple-label">${escapeHtml(t)}</span>
               </div>
             `).join("")}

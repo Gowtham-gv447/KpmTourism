@@ -953,6 +953,35 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
+    // Migrate any existing package temples into masterTemples if masterTemples is empty
+    if ((!Array.isArray(siteData.masterTemples) || !siteData.masterTemples.length) && Array.isArray(siteData.packages)) {
+      const migratedMap = new Map();
+      siteData.packages.forEach((pkg) => {
+        (pkg.temples || []).forEach((t) => {
+          const tName = (typeof t === "string" ? t : t?.name || "").trim();
+          const tPrice = typeof t === "object" && t !== null ? Math.max(0, Number(t.price || 0)) : 0;
+          if (!tName) return;
+          const key = tName.toLowerCase();
+          if (!migratedMap.has(key)) {
+            migratedMap.set(key, {
+              id: `mt-${Date.now()}-${migratedMap.size + 1}`,
+              name: tName,
+              price: tPrice,
+              packageIds: [pkg.id],
+              media: [],
+            });
+          } else {
+            const entry = migratedMap.get(key);
+            if (!entry.packageIds.includes(pkg.id)) entry.packageIds.push(pkg.id);
+            if (!entry.price && tPrice) entry.price = tPrice;
+          }
+        });
+      });
+      if (migratedMap.size) {
+        siteData.masterTemples = Array.from(migratedMap.values());
+      }
+    }
+
     renderPackagesEditor();
     renderMasterTemplesEditor();
     renderTransportEditor();
@@ -1908,9 +1937,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderPackagesEditor() {
     const container = document.getElementById("packagesEditor");
     container.innerHTML = siteData.packages
-      .map((p, i) => {
-        const temples = Array.isArray(p.temples) ? p.temples : [];
-        return `
+      .map((p, i) => `
       <div class="item-box" data-pkg-idx="${i}">
         <div class="item-box-head">
           <span class="item-box-title">${escapeAttr(p.name || "Untitled Package")}</span>
@@ -1920,31 +1947,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <label class="field"><span>Package Name</span><input type="text" data-p-field="name" value="${escapeAttr(p.name)}" /></label>
           <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
         </div>
-        <div class="field" style="margin-top:8px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-            <span>Temple List</span>
-            <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
-          </div>
-          <div class="stack-list" style="gap:6px;">
-            ${temples.map((t, ti) => {
-              const tName = typeof t === "string" ? t : (t?.name || "");
-              const tPrice = typeof t === "object" && t !== null ? Number(t.price || 0) : 0;
-              return `
-              <div class="inline-row" data-pkg-temple-row>
-                <input type="text" data-p-temple-name value="${escapeAttr(tName)}" placeholder="Temple Name" style="flex:2;" />
-                <div class="inr-input-wrap" style="width:130px;">
-                  <span class="inr-prefix" aria-hidden="true">₹</span>
-                  <input type="number" min="0" data-p-temple-price value="${tPrice}" placeholder="0" title="Temple Price (₹)" />
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
-              </div>
-            `;
-            }).join("")}
-          </div>
-        </div>
       </div>
-    `;
-      })
+    `)
       .join("");
 
     container.querySelectorAll("[data-del-pkg]").forEach((btn) => {
@@ -1952,31 +1956,7 @@ document.addEventListener("DOMContentLoaded", () => {
         collectPackages();
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
         renderPackagesEditor();
-    renderMasterTemplesEditor();
-    renderTransportEditor();
-      });
-    });
-
-    container.querySelectorAll("[data-add-pkg-temple]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        collectPackages();
-        const idx = Number(btn.dataset.addPkgTemple);
-        if (!Array.isArray(siteData.packages[idx].temples)) siteData.packages[idx].temples = [];
-        siteData.packages[idx].temples.push({ name: "New Temple", price: 0 });
-        renderPackagesEditor();
-    renderMasterTemplesEditor();
-    renderTransportEditor();
-      });
-    });
-
-    container.querySelectorAll("[data-del-pkg-temple]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        collectPackages();
-        const [pIdx, tIdx] = btn.dataset.delPkgTemple.split(":").map(Number);
-        siteData.packages[pIdx]?.temples?.splice(tIdx, 1);
-        renderPackagesEditor();
-    renderMasterTemplesEditor();
-    renderTransportEditor();
+        renderMasterTemplesEditor();
       });
     });
 
@@ -2156,6 +2136,35 @@ document.addEventListener("DOMContentLoaded", () => {
       unit: "per person",
       buttonStyle: "gold",
     });
+    // Migrate any existing package temples into masterTemples if masterTemples is empty
+    if ((!Array.isArray(siteData.masterTemples) || !siteData.masterTemples.length) && Array.isArray(siteData.packages)) {
+      const migratedMap = new Map();
+      siteData.packages.forEach((pkg) => {
+        (pkg.temples || []).forEach((t) => {
+          const tName = (typeof t === "string" ? t : t?.name || "").trim();
+          const tPrice = typeof t === "object" && t !== null ? Math.max(0, Number(t.price || 0)) : 0;
+          if (!tName) return;
+          const key = tName.toLowerCase();
+          if (!migratedMap.has(key)) {
+            migratedMap.set(key, {
+              id: `mt-${Date.now()}-${migratedMap.size + 1}`,
+              name: tName,
+              price: tPrice,
+              packageIds: [pkg.id],
+              media: [],
+            });
+          } else {
+            const entry = migratedMap.get(key);
+            if (!entry.packageIds.includes(pkg.id)) entry.packageIds.push(pkg.id);
+            if (!entry.price && tPrice) entry.price = tPrice;
+          }
+        });
+      });
+      if (migratedMap.size) {
+        siteData.masterTemples = Array.from(migratedMap.values());
+      }
+    }
+
     renderPackagesEditor();
     renderMasterTemplesEditor();
     renderTransportEditor();
@@ -2263,12 +2272,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: box.querySelector('[data-p-field="name"]').value.trim(),
       summary: box.querySelector('[data-p-field="summary"]').value.trim(),
       templeMode: "checkbox",
-      temples: Array.from(box.querySelectorAll("[data-pkg-temple-row]"))
-        .map((row) => ({
-          name: row.querySelector("[data-p-temple-name]")?.value.trim() || "",
-          price: Math.max(0, Number(row.querySelector("[data-p-temple-price]")?.value || 0)),
-        }))
-        .filter((t) => t.name),
+      temples: [],
       buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
     }));
   }

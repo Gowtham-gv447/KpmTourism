@@ -1278,7 +1278,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    if (expandedTourIndex < 0 || expandedTourIndex >= pkgs.length) expandedTourIndex = 0;
+    if (expandedTourIndex >= pkgs.length) expandedTourIndex = -1;
     if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length) selectedTourIndex = 0;
 
     const transportOptions = TRANSPORT_OPTIONS;
@@ -1361,18 +1361,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }).join("");
 
     tourAccordionListEl.innerHTML = pkgsHtml;
-
-    // Bind accordion headers
-    tourAccordionListEl.querySelectorAll(".room-acc-header").forEach((hdr) => {
-      hdr.addEventListener("click", () => {
-        const item = hdr.closest(".room-acc-item");
-        const idx = Number(item.dataset.tourIdx);
-        expandedTourIndex = idx;
-        selectedTourIndex = idx;
-        currentTourPhotoIndex = 0;
-        renderPackages();
-      });
-    });
 
     tourAccordionListEl.querySelectorAll("[data-transport]").forEach((btn) => {
       btn.addEventListener("click", () => {

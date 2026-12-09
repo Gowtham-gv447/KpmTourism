@@ -1278,7 +1278,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getSelectedTemplesForPkg(pkg) {
     const list = Array.isArray(pkg.temples) ? pkg.temples : [];
-    if (pkg.templeMode !== "checkbox") return list;
     if (!selectedPkgTemples.has(pkg.id)) {
       selectedPkgTemples.set(pkg.id, new Set(list));
     }
@@ -1306,14 +1305,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const pkgsHtml = pkgs.map((pkg, idx) => {
       const isExp = expandedTourIndex === idx;
       const temples = Array.isArray(pkg.temples) ? pkg.temples : [];
-      const isCheckboxMode = pkg.templeMode === "checkbox";
-      const activeSet = isCheckboxMode ? (selectedPkgTemples.get(pkg.id) || new Set(temples)) : new Set(temples);
-      if (isCheckboxMode && !selectedPkgTemples.has(pkg.id)) {
+      const activeSet = selectedPkgTemples.get(pkg.id) || new Set(temples);
+      if (!selectedPkgTemples.has(pkg.id)) {
         selectedPkgTemples.set(pkg.id, activeSet);
       }
 
-      const templesHtml = isCheckboxMode
-        ? `
+      const templesHtml = `
           <p class="room-option-desc">Select the temples you wish to visit:</p>
           <div class="temple-choices">
             ${temples.map((t) => {
@@ -1326,16 +1323,6 @@ document.addEventListener("DOMContentLoaded", async () => {
               `;
             }).join("")}
           </div>
-        `
-        : `
-          <p class="room-option-desc">Included Temples (Mandatory):</p>
-          <div class="temple-choices">
-            ${temples.map((t) => `
-              <div class="temple-choice selected" style="cursor:default;">
-                <span class="temple-label">${escapeHtml(t)}</span>
-              </div>
-            `).join("")}
-          </div>
         `;
 
       return `
@@ -1346,7 +1333,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               <span class="room-acc-sub">${escapeHtml(pkg.summary || `${temples.length} Temples · ${pkg.duration || "1 day"}`)}</span>
             </div>
             <div class="room-acc-right">
-              <span class="availability-badge request">${isCheckboxMode ? "Customizable" : "Mandatory"}</span>
+              <span class="availability-badge request">Customizable</span>
               <span class="room-acc-chevron" aria-hidden="true">▾</span>
             </div>
           </button>
@@ -1492,7 +1479,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const extra = document.getElementById("customPlaceInput")?.value.trim();
     if (extra) temples.push(extra);
 
-    const duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} ${pkg.templeMode === "checkbox" ? "Selected" : "Included"}`;
+    const duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} Selected`;
     const meta = `${title} · ${selectedTr.id}`;
     const inclusions = Array.isArray(pkg.inclusions) && pkg.inclusions.length
       ? pkg.inclusions

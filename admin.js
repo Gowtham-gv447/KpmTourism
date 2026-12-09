@@ -242,29 +242,28 @@ document.addEventListener("DOMContentLoaded", () => {
         const onlineGuest = onlineMap.get(iso);
         const isBooked = isFullLocked || Boolean(onlineGuest) || manualSet.has(iso);
 
-        // Check if any scheduled offer covers this day
+        // Check if any scheduled offer covers this day (even if booked, so both show!)
         const dayStartMs = new Date(`${iso}T00:00:00`).getTime();
         const dayEndMs = new Date(`${iso}T23:59:59`).getTime();
         let matchedOffer = null;
         let matchedOfferIdx = -1;
         let bgStyle = "";
-        if (!isBooked) {
-          roomOffers.forEach((o, oi) => {
-            if (!o?.label || !o?.startDateTime || !o?.endDateTime) return;
-            const sMs = new Date(o.startDateTime).getTime();
-            const eMs = new Date(o.endDateTime).getTime();
-            if (Number.isNaN(sMs) || Number.isNaN(eMs)) return;
-            if (eMs >= dayStartMs && sMs <= dayEndMs) {
-              matchedOffer = o;
-              matchedOfferIdx = oi;
-              const startMin = sMs <= dayStartMs ? 0 : (sMs - dayStartMs) / 60000;
-              const endMin = eMs >= dayEndMs ? 1440 : (eMs - dayStartMs) / 60000;
-              const sPct = Math.max(0, Math.min(100, (startMin / 1440) * 100)).toFixed(1);
-              const ePct = Math.max(0, Math.min(100, (endMin / 1440) * 100)).toFixed(1);
-              bgStyle = `background: linear-gradient(to right, #ffffff 0%, #ffffff ${sPct}%, #fef08a ${sPct}%, #fef08a ${ePct}%, #ffffff ${ePct}%, #ffffff 100%);`;
-            }
-          });
-        }
+        const baseBg = isBooked ? "#fee2e2" : "#ffffff";
+        roomOffers.forEach((o, oi) => {
+          if (!o?.label || !o?.startDateTime || !o?.endDateTime) return;
+          const sMs = new Date(o.startDateTime).getTime();
+          const eMs = new Date(o.endDateTime).getTime();
+          if (Number.isNaN(sMs) || Number.isNaN(eMs)) return;
+          if (eMs >= dayStartMs && sMs <= dayEndMs) {
+            matchedOffer = o;
+            matchedOfferIdx = oi;
+            const startMin = sMs <= dayStartMs ? 0 : (sMs - dayStartMs) / 60000;
+            const endMin = eMs >= dayEndMs ? 1440 : (eMs - dayStartMs) / 60000;
+            const sPct = Math.max(0, Math.min(100, (startMin / 1440) * 100)).toFixed(1);
+            const ePct = Math.max(0, Math.min(100, (endMin / 1440) * 100)).toFixed(1);
+            bgStyle = `background: linear-gradient(to right, ${baseBg} 0%, ${baseBg} ${sPct}%, #fef08a ${sPct}%, #fef08a ${ePct}%, ${baseBg} ${ePct}%, ${baseBg} 100%);`;
+          }
+        });
 
         const cls = [
           "admin-cal-cell",
@@ -275,11 +274,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const offerHtml = matchedOffer
           ? `<span class="admin-cal-offer-tag" data-cal-offer-idx="${matchedOfferIdx}" style="font-size:10px; font-weight:700; color:#92400e; background:rgba(254,240,138,0.85); padding:1px 4px; border-radius:3px; cursor:pointer; align-self:flex-start;">${escapeAttr(matchedOffer.label)}</span>`
           : "";
+        const dualHtml = (isBooked && matchedOffer)
+          ? `<div class="admin-cal-dual-actions">
+              <button type="button" class="admin-cal-icon-btn" data-dual-offer="${matchedOfferIdx}" title="Edit / Cancel Offer">🏷️</button>
+              <button type="button" class="admin-cal-icon-btn" data-dual-book="${iso}" title="View / Cancel Booking">🛏️</button>
+            </div>`
+          : "";
         cells.push(`
-          <div class="${cls}" data-cal-day="${iso}" style="${bgStyle}" title="${isBooked ? "Booked (Click for details)" : (matchedOffer ? "Click offer to edit/cancel" : "Click to mark Booked")}">
+          <div class="${cls}" data-cal-day="${iso}" data-has-dual="${isBooked && matchedOffer ? "1" : "0"}" style="${bgStyle}" title="${isBooked && matchedOffer ? "Hover or click to choose Offer or Booking" : (isBooked ? "Booked (Click for details)" : (matchedOffer ? "Click offer to edit/cancel" : "Click to mark Booked"))}">
             <span class="admin-cal-day">${d}</span>
             ${offerHtml}
             ${tag ? `<span class="admin-cal-tag">${tag}</span>` : ""}
+            ${dualHtml}
           </div>
         `);
       }
@@ -320,42 +326,68 @@ document.addEventListener("DOMContentLoaded", () => {
         renderRoomCalendar(roomId, idx);
       });
 
+      function openOfferModalByIdx(oi) {
+        const offerObj = (siteData.residency.scheduledOffersByRoom[roomId] || [])[oi];
+        const editModal = document.getElementById("adminOfferEditModal");
+        if (!offerObj || !editModal) return;
+        document.getElementById("adminOfferEditSub").textContent = `Room ${idx + 1} · ${offerObj.startDateTime.replace("T", " ")} → ${offerObj.endDateTime.replace("T", " ")}`;
+        const pctMatch = String(offerObj.label || "").match(/(\d+)\s*%/);
+        const amtMatch = !pctMatch ? String(offerObj.label || "").match(/(\d[\d,]*)/) : null;
+        document.getElementById("editOfferPct").value = pctMatch ? pctMatch[1] : "";
+        document.getElementById("editOfferAmt").value = amtMatch ? amtMatch[1].replace(/,/g, "") : "";
+        editModal.hidden = false;
+
+        document.getElementById("adminOfferCloseBtn").onclick = () => { editModal.hidden = true; };
+        document.getElementById("adminOfferDeleteBtn").onclick = async () => {
+          editModal.hidden = true;
+          siteData.residency.scheduledOffersByRoom[roomId].splice(oi, 1);
+          renderRoomCalendar(roomId, idx);
+          await persistAllToServer("Offer cancelled!");
+        };
+        document.getElementById("adminOfferSaveBtn").onclick = async () => {
+          const p = document.getElementById("editOfferPct").value.trim();
+          const a = document.getElementById("editOfferAmt").value.trim();
+          const newLabel = p ? `${p}% OFF` : (a ? `₹ ${a} Off` : "");
+          if (!newLabel) return;
+          offerObj.label = newLabel;
+          editModal.hidden = true;
+          renderRoomCalendar(roomId, idx);
+          await persistAllToServer("Offer updated!");
+        };
+      }
+
       wrap.querySelectorAll("[data-cal-offer-idx]").forEach((badge) => {
         badge.addEventListener("click", (e) => {
           e.stopPropagation();
-          const oi = Number(badge.dataset.calOfferIdx);
-          const offerObj = (siteData.residency.scheduledOffersByRoom[roomId] || [])[oi];
-          const editModal = document.getElementById("adminOfferEditModal");
-          if (!offerObj || !editModal) return;
-          document.getElementById("adminOfferEditSub").textContent = `Room ${idx + 1} · ${offerObj.startDateTime.replace("T", " ")} → ${offerObj.endDateTime.replace("T", " ")}`;
-          const pctMatch = String(offerObj.label || "").match(/(\d+)\s*%/);
-          const amtMatch = !pctMatch ? String(offerObj.label || "").match(/(\d[\d,]*)/) : null;
-          document.getElementById("editOfferPct").value = pctMatch ? pctMatch[1] : "";
-          document.getElementById("editOfferAmt").value = amtMatch ? amtMatch[1].replace(/,/g, "") : "";
-          editModal.hidden = false;
+          openOfferModalByIdx(Number(badge.dataset.calOfferIdx));
+        });
+      });
 
-          document.getElementById("adminOfferCloseBtn").onclick = () => { editModal.hidden = true; };
-          document.getElementById("adminOfferDeleteBtn").onclick = async () => {
-            editModal.hidden = true;
-            siteData.residency.scheduledOffersByRoom[roomId].splice(oi, 1);
-            renderRoomCalendar(roomId, idx);
-            await persistAllToServer("Offer cancelled!");
-          };
-          document.getElementById("adminOfferSaveBtn").onclick = async () => {
-            const p = document.getElementById("editOfferPct").value.trim();
-            const a = document.getElementById("editOfferAmt").value.trim();
-            const newLabel = p ? `${p}% OFF` : (a ? `₹ ${a} Off` : "");
-            if (!newLabel) return;
-            offerObj.label = newLabel;
-            editModal.hidden = true;
-            renderRoomCalendar(roomId, idx);
-            await persistAllToServer("Offer updated!");
-          };
+      wrap.querySelectorAll("[data-dual-offer]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openOfferModalByIdx(Number(btn.dataset.dualOffer));
+        });
+      });
+
+      wrap.querySelectorAll("[data-dual-book]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const iso = btn.dataset.dualBook;
+          const cell = wrap.querySelector(`[data-cal-day="${iso}"]`);
+          if (cell) {
+            cell.dataset.hasDual = "0";
+            cell.click();
+          }
         });
       });
 
       wrap.querySelectorAll("[data-cal-day]").forEach((cell) => {
         cell.addEventListener("click", async () => {
+          if (cell.dataset.hasDual === "1") {
+            cell.classList.toggle("show-dual");
+            return;
+          }
           const iso = cell.dataset.calDay;
           if (isFullLocked) return;
           const onlineBooking = activeBookings.find((b) => b.preferredDate === iso);

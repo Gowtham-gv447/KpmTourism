@@ -812,7 +812,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
           ${offerBadgeHtml}
         </div>
-        <span class="availability-badge">${availableRooms} of ${totalRooms} Rooms Available</span>
       </div>
 
       ${metaGridHtml}

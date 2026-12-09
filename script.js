@@ -277,6 +277,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const dateInput = bookingForm?.querySelector('input[name="date"]');
     if (dateInput && (meta?.date || selectedCheckDate)) dateInput.value = meta?.date || selectedCheckDate;
     bookingForm.hidden = false;
+    const mTitle = document.getElementById("modalTitle");
+    const mSub = document.getElementById("modalSubtitle");
+    if (mTitle) mTitle.hidden = false;
+    if (mSub) mSub.hidden = false;
     const confirmView = document.getElementById("bookingConfirmView");
     if (confirmView) confirmView.hidden = true;
     modalSuccess.hidden = true;
@@ -1473,6 +1477,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const confirmView = document.getElementById("bookingConfirmView");
     if (confirmView) confirmView.hidden = true;
+    const mTitle = document.getElementById("modalTitle");
+    const mSub = document.getElementById("modalSubtitle");
+    if (mTitle) mTitle.hidden = true;
+    if (mSub) mSub.hidden = true;
     if (btn) btn.disabled = false;
     modalSuccess.hidden = false;
   });

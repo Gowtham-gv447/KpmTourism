@@ -261,7 +261,7 @@ public class SiteApiController {
         Object guestsObj = body.get("guests");
         req.setGuestCount(guestsObj != null ? Integer.parseInt(String.valueOf(guestsObj)) : 1);
         req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
-        req.setStatus("New");
+        req.setStatus("Confirmed");
         return ResponseEntity.status(HttpStatus.CREATED).body(bookingRepo.save(req));
     }
 

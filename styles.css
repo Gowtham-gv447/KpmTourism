@@ -2294,18 +2294,20 @@ body.intro-running .logo-link .logo-img {
 }
 
 .room-date-step {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 1px solid var(--border-cream);
-  background-color: var(--bg-cream);
+  border: 1.5px solid var(--bg-maroon);
+  background-color: #ffffff;
   color: var(--bg-maroon);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
+  line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 

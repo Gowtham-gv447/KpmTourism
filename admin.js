@@ -1406,7 +1406,6 @@ document.addEventListener("DOMContentLoaded", () => {
             <th>Check-in Date</th>
             <th>Est. Total</th>
             <th>Status</th>
-            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -1430,18 +1429,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
                   <td style="white-space:nowrap; font-weight:600;">${escapeAttr(b.estimatedTotal || "—")}</td>
                   <td>
-                    <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(b.status || "New")}</span>
-                  </td>
-                  <td>
-                    <div class="inline-row" style="gap:6px;">
-                      <select data-b-status="${b.id}" style="padding:4px 6px; font-size:12px;">
-                        <option value="New" ${b.status === "New" ? "selected" : ""}>New</option>
-                        <option value="Confirmed" ${b.status === "Confirmed" ? "selected" : ""}>Confirmed</option>
-                        <option value="Completed" ${b.status === "Completed" ? "selected" : ""}>Completed</option>
-                        <option value="Cancelled" ${b.status === "Cancelled" ? "selected" : ""}>Cancelled</option>
-                      </select>
-                      <button type="button" class="btn btn-danger btn-sm" data-b-del="${b.id}">Delete</button>
-                    </div>
+                    <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(b.status || "Confirmed")}</span>
                   </td>
                 </tr>
               `;

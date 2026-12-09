@@ -100,21 +100,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     const startAnimation = () => {
-      // Clear CSS transition so rAF controls exact position & size smoothly
+      // Clear CSS transition and flush layout so rAF glides smoothly via pure GPU transform
       introLogo.style.transition = "none";
+      void introLogo.offsetWidth;
       const startRect = introLogo.getBoundingClientRect();
       const targetRect = headerLogo.getBoundingClientRect();
 
-      // Switch to explicit top-left coordinates at 0%
-      introLogo.style.position = "fixed";
-      introLogo.style.margin = "0";
-      introLogo.style.maxWidth = "none";
-      introLogo.style.maxHeight = "none";
-      introLogo.style.transform = "none";
-      introLogo.style.left = `${startRect.left}px`;
-      introLogo.style.top = `${startRect.top}px`;
-      introLogo.style.width = `${startRect.width}px`;
-      introLogo.style.height = `${startRect.height}px`;
+      const dx = (targetRect.left + targetRect.width / 2) - (startRect.left + startRect.width / 2);
+      const dy = (targetRect.top + targetRect.height / 2) - (startRect.top + startRect.height / 2);
+      const targetScale = startRect.width > 0 ? targetRect.width / startRect.width : 0.2;
 
       const duration = 950;
       const startTime = performance.now();
@@ -124,15 +118,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Smooth ease-out cubic: 0% -> 100%
         const p = 1 - Math.pow(1 - raw, 3);
 
-        const curLeft = startRect.left + (targetRect.left - startRect.left) * p;
-        const curTop = startRect.top + (targetRect.top - startRect.top) * p;
-        const curWidth = startRect.width + (targetRect.width - startRect.width) * p;
-        const curHeight = startRect.height + (targetRect.height - startRect.height) * p;
-
-        introLogo.style.left = `${curLeft}px`;
-        introLogo.style.top = `${curTop}px`;
-        introLogo.style.width = `${curWidth}px`;
-        introLogo.style.height = `${curHeight}px`;
+        const curDx = dx * p;
+        const curDy = dy * p;
+        const curScale = 1 + (targetScale - 1) * p;
+        introLogo.style.transform = `translate(calc(-50% + ${curDx}px), calc(-50% + ${curDy}px)) scale(${curScale})`;
 
         // Lock white background & tagline alpha directly to remaining progress (50% moved -> 50% white)
         introSplash.style.backgroundColor = `rgba(255, 255, 255, ${1 - p})`;
@@ -156,8 +145,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       requestAnimationFrame(tick);
     };
 
-    // No awkward pause: glide to top-left immediately as zoom-out lands (~880ms)
-    setTimeout(startAnimation, 880);
+    // Glide to top-left cleanly right after zoom-out finishes (920ms)
+    setTimeout(startAnimation, 920);
   } else if (introSplash) {
     introSplash.remove();
   }

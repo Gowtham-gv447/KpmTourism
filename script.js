@@ -1245,24 +1245,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   ];
   let selectedTransport = "";
 
-  function getTransportIcon(name) {
-    const s = String(name || "").toLowerCase();
-    const attrs = `width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; color:var(--bg-maroon);" aria-hidden="true"`;
-    if (s.includes("auto")) {
-      return `<svg ${attrs}><path d="M4 16V9a4 4 0 0 1 4-4h6l3 5v6"/><path d="M2 16h18"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/><path d="M10 5v6h6"/></svg>`;
-    }
-    if (s.includes("van")) {
-      return `<svg ${attrs}><rect x="2" y="6" width="18" height="10" rx="2"/><path d="M14 6v10"/><path d="M2 11h18"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg>`;
-    }
-    if (s.includes("bus")) {
-      return `<svg ${attrs}><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 11h18"/><path d="M8 4v7"/><path d="M16 4v7"/><circle cx="7" cy="18.5" r="1.5"/><circle cx="17" cy="18.5" r="1.5"/></svg>`;
-    }
-    if (s.includes("7") || s.includes("suv") || s.includes("innova") || s.includes("ertiga") || s.includes("big")) {
-      return `<svg ${attrs}><path d="M3 14l1.5-5.5A2 2 0 0 1 6.4 7h9.2a2 2 0 0 1 1.9 1.5L19 14"/><path d="M2 14h20v3a1 1 0 0 1-1 1h-1.5"/><path d="M6.5 18h11"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M10 7v4"/><path d="M15 7v4"/></svg>`;
-    }
-    return `<svg ${attrs}><path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13"/><path d="M3 13h18v4a1 1 0 0 1-1 1h-1"/><path d="M7 18h10"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`;
-  }
-
   function getEnabledTransportOptions() {
     if (Array.isArray(siteData.transportOptions) && siteData.transportOptions.length) {
       return siteData.transportOptions
@@ -1406,7 +1388,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                                   <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
                                     <span style="display:flex; align-items:center; gap:8px;">
                                       <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
-                                      ${getTransportIcon(tr.label)}
                                       <span class="temple-label">${escapeHtml(tr.label)}</span>
                                     </span>
                                     <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">${escapeHtml(tr.price)}</span>

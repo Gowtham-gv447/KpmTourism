@@ -151,7 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="room-details-dropdown" data-room-details-body="${idx}">
               <div class="grid-2">
                 <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" /></label>
-                <label class="field"><span>Guest Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" /></label>
+                <label class="field"><span>Guest Capacity ${capacityUnlocked ? "🔓" : "🔒"}</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${capacityUnlocked ? "" : "readonly style=\"background:#f3ede4; cursor:pointer;\""} /></label>
                 <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">
@@ -585,6 +585,36 @@ document.addEventListener("DOMContentLoaded", () => {
         if (typeof inp.showPicker === "function") {
           try { inp.showPicker(); } catch {}
         }
+      });
+    });
+
+    grid.querySelectorAll('[data-r-field="capacity"]').forEach((inp) => {
+      inp.addEventListener("click", () => {
+        if (capacityUnlocked) return;
+        const pinModal = document.getElementById("adminPinModal");
+        const pinInput = document.getElementById("adminPinInput");
+        const pinErr = document.getElementById("adminPinError");
+        if (!pinModal || !pinInput) return;
+        pinInput.value = "";
+        if (pinErr) pinErr.hidden = true;
+        pinModal.hidden = false;
+        setTimeout(() => pinInput.focus(), 50);
+
+        document.getElementById("adminPinCancelBtn").onclick = () => { pinModal.hidden = true; };
+        document.getElementById("adminPinUnlockBtn").onclick = () => {
+          if (pinInput.value.trim() === CAPACITY_PIN) {
+            capacityUnlocked = true;
+            pinModal.hidden = true;
+            grid.querySelectorAll('[data-r-field="capacity"]').forEach((cInp) => {
+              cInp.removeAttribute("readonly");
+              cInp.style.background = "";
+              cInp.style.cursor = "";
+            });
+            inp.focus();
+          } else if (pinErr) {
+            pinErr.hidden = false;
+          }
+        };
       });
     });
 
@@ -1947,6 +1977,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const LAST_READ_BOOKING_KEY = "kpm_admin_last_read_booking_id";
+  const CAPACITY_PIN = "2026";
+  let capacityUnlocked = false;
 
   function updateNotificationBell(list = []) {
     const bellBtn = document.getElementById("notifBellBtn");

@@ -569,6 +569,28 @@
     </div>
   </div>
 
+  <!-- 4-Digit PIN Authorization Modal for Guest Capacity -->
+  <div id="adminPinModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:360px;" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">AUTHORIZATION REQUIRED</p>
+          <h2 id="adminPinTitle">Enter 4-Digit PIN</h2>
+        </div>
+      </div>
+      <p class="helper-text" style="margin-bottom:10px;">Only authorized staff can update Room Guest Capacity.</p>
+      <label class="field">
+        <span>4-Digit PIN</span>
+        <input type="password" id="adminPinInput" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:0.3em; font-size:18px; text-align:center;" />
+      </label>
+      <p id="adminPinError" class="helper-text" style="color:#991b1b; margin-top:6px;" hidden>Incorrect PIN. Please try again.</p>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="adminPinCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
+        <button type="button" id="adminPinUnlockBtn" class="btn btn-maroon btn-sm">Unlock</button>
+      </div>
+    </div>
+  </div>
+
   <script src="store.js?v=20261209x"></script>
   <script src="admin.js?v=20261209x"></script>
 </body>

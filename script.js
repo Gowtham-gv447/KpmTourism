@@ -1356,22 +1356,47 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ${templesHtml}
                 <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport:</p>
                 <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
-                  <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
-                    ${transportOptions
-                      .map((tr) => {
-                        const isSel = selectedTransport === tr.id;
+                  ${(() => {
+                    const groups = [];
+                    const groupMap = new Map();
+                    transportOptions.forEach((tr) => {
+                      const base = (tr.id || "")
+                        .replace(/,?\s*(Non-AC|AC)\b/gi, "")
+                        .replace(/\(\s*\)/g, "")
+                        .replace(/\s+/g, " ")
+                        .trim()
+                        .toLowerCase();
+                      if (!groupMap.has(base)) {
+                        const arr = [];
+                        groupMap.set(base, arr);
+                        groups.push(arr);
+                      }
+                      groupMap.get(base).push(tr);
+                    });
+                    return groups
+                      .map((grp) => {
+                        const cols = grp.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr";
                         return `
-                          <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
-                            <span style="display:flex; align-items:center; gap:8px;">
-                              <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
-                              <span class="temple-label">${escapeHtml(tr.label)}</span>
-                            </span>
-                            <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">${escapeHtml(tr.price)}</span>
-                          </button>
+                          <div style="display: grid; grid-template-columns: ${cols}; gap: 8px;">
+                            ${grp
+                              .map((tr) => {
+                                const isSel = selectedTransport === tr.id;
+                                return `
+                                  <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                                    <span style="display:flex; align-items:center; gap:8px;">
+                                      <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                                      <span class="temple-label">${escapeHtml(tr.label)}</span>
+                                    </span>
+                                    <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">${escapeHtml(tr.price)}</span>
+                                  </button>
+                                `;
+                              })
+                              .join("")}
+                          </div>
                         `;
                       })
-                      .join("")}
-                  </div>
+                      .join("");
+                  })()}
                 </div>
               </div>
             </div>

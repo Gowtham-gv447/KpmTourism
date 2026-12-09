@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209t" />
+  <link rel="stylesheet" href="admin.css?v=20261209u" />
 </head>
 <body>
   <!-- Login View -->
@@ -463,7 +463,24 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209t"></script>
-  <script src="admin.js?v=20261209t"></script>
+  <!-- Booked Date Details & Cancel Popup -->
+  <div id="adminBookedInfoModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:440px;" role="dialog" aria-modal="true" aria-labelledby="adminBookedInfoTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">BOOKED DATE DETAILS</p>
+          <h2 id="adminBookedInfoTitle">Already Booked</h2>
+        </div>
+      </div>
+      <div id="adminBookedInfoBody" class="stack-list" style="margin:12px 0; font-size:13px; color:var(--text-body);"></div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="adminBookedCloseBtn" class="btn btn-outline btn-sm">Close</button>
+        <button type="button" id="adminBookedCancelBtn" class="btn btn-danger btn-sm">Cancel Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="store.js?v=20261209u"></script>
+  <script src="admin.js?v=20261209u"></script>
 </body>
 </html>

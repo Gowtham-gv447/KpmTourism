@@ -272,15 +272,67 @@ document.addEventListener("DOMContentLoaded", () => {
       wrap.querySelectorAll("[data-cal-day]").forEach((cell) => {
         cell.addEventListener("click", async () => {
           const iso = cell.dataset.calDay;
-          if (onlineMap.has(iso) || isFullLocked) return;
+          if (isFullLocked) return;
+          const onlineBooking = activeBookings.find((b) => b.preferredDate === iso);
           const list = siteData.residency.bookedDatesByRoom[roomId] || [];
-          if (list.includes(iso)) {
-            if (!confirm(`Make Room ${idx + 1} available on ${iso}?`)) return;
-            siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
-            renderRoomCalendar(roomId, idx);
-            await persistAllToServer("Successfully saved!");
+          const isManualBooked = list.includes(iso);
+
+          if (onlineBooking || isManualBooked) {
+            const infoModal = document.getElementById("adminBookedInfoModal");
+            const infoBody = document.getElementById("adminBookedInfoBody");
+            const closeBtn = document.getElementById("adminBookedCloseBtn");
+            const cancelBookingBtn = document.getElementById("adminBookedCancelBtn");
+            if (!infoModal || !infoBody) return;
+
+            if (onlineBooking) {
+              const pref = [onlineBooking.acMode, onlineBooking.guestCount ? `${onlineBooking.guestCount} Guests` : "", onlineBooking.addons ? `Add-ons: ${onlineBooking.addons}` : ""]
+                .filter(Boolean)
+                .join(" · ");
+              infoBody.innerHTML = `
+                <div class="item-box" style="padding:12px;">
+                  <p><strong>Room:</strong> Room ${idx + 1} · <strong>Date:</strong> ${escapeAttr(iso)} (Online)</p>
+                  <p><strong>Customer:</strong> ${escapeAttr(onlineBooking.customerName || "—")}</p>
+                  <p><strong>Phone:</strong> ${escapeAttr(onlineBooking.phone || "—")}</p>
+                  ${pref ? `<p><strong>Details:</strong> ${escapeAttr(pref)}</p>` : ""}
+                  <p><strong>Estimated Total:</strong> ${escapeAttr(onlineBooking.estimatedTotal || "—")}</p>
+                  ${onlineBooking.notes ? `<p><strong>Notes:</strong> ${escapeAttr(onlineBooking.notes)}</p>` : ""}
+                </div>
+              `;
+            } else {
+              infoBody.innerHTML = `
+                <div class="item-box" style="padding:12px;">
+                  <p><strong>Room:</strong> Room ${idx + 1} · <strong>Date:</strong> ${escapeAttr(iso)} (Offline)</p>
+                  <p class="helper-text">Marked as booked offline.</p>
+                </div>
+              `;
+            }
+
+            infoModal.hidden = false;
+            closeBtn.onclick = () => { infoModal.hidden = true; };
+            cancelBookingBtn.onclick = async () => {
+              infoModal.hidden = true;
+              if (onlineBooking) {
+                await fetch(`${API_BASE_URL}/api/admin/bookings/${onlineBooking.id}`, {
+                  method: "PATCH",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+                  },
+                  body: JSON.stringify({ status: "Cancelled" }),
+                });
+                toast.textContent = "Booking cancelled & date released!";
+                toast.hidden = false;
+                setTimeout(() => { toast.hidden = true; }, 2500);
+                await loadBookings();
+              } else {
+                siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
+                renderRoomCalendar(roomId, idx);
+                await persistAllToServer("Booking cancelled & date released!");
+              }
+            };
             return;
           }
+
           const calModal = document.getElementById("adminCalModal");
           const subEl = document.getElementById("adminCalModalSub");
           const nameEl = document.getElementById("calGuestName");

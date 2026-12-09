@@ -1312,6 +1312,30 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
     `;
 
+    const topContactEl = document.getElementById("topUtilityContact");
+    if (topContactEl) {
+      const addrText = singleAddr || c.addressLine1 || "Kanchipuram, Tamil Nadu";
+      const mapHref =
+        c.mapLink && !c.mapLink.includes("/maps/embed")
+          ? c.mapLink
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.mapEmbedQuery || c.mapLocation || addrText)}`;
+      const phoneHref = c.phone ? `tel:${c.phone.replace(/[^+\d]/g, "")}` : "#";
+      const emailHref = c.email ? `mailto:${c.email}` : "#";
+      topContactEl.innerHTML = `
+        <a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener noreferrer" class="top-utility-item" title="Open in Google Maps">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span>${escapeHtml(addrText)}</span>
+        </a>
+        ${c.phone ? `<a href="${escapeHtml(phoneHref)}" class="top-utility-item"><span>📞 ${escapeHtml(c.phone)}</span></a>` : ""}
+        ${c.email ? `<a href="${escapeHtml(emailHref)}" class="top-utility-item"><span>✉ ${escapeHtml(c.email)}</span></a>` : ""}
+      `;
+    }
+    const waLink = document.getElementById("topWhatsappLink");
+    if (waLink && c.whatsapp) {
+      const digits = c.whatsapp.replace(/\D/g, "");
+      if (digits) waLink.href = `https://wa.me/${digits}`;
+    }
+
     const mapWrap = document.getElementById("footerMapWrap");
     if (mapWrap) {
       const cleanLine1 = (c.addressLine1 && !c.addressLine1.includes("[Street address]")) ? c.addressLine1 : "";

@@ -116,6 +116,7 @@
           </button>
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-bookings">Customer Bookings</button>
+            <button type="button" class="sidebar-item" data-section="sec-analytics">Site Analytics</button>
           </div>
         </div>
       </aside>
@@ -402,6 +403,40 @@
               <button type="button" id="bookingFilterClearBtn" class="btn btn-outline btn-sm">Clear</button>
             </div>
             <div id="bookingsEditor" class="bookings-table-wrap"></div>
+          </div>
+        </section>
+        <!-- 15. Site Analytics -->
+        <section id="sec-analytics" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Site Analytics</h2>
+              <button type="button" id="refreshAnalyticsBtn" class="btn btn-outline btn-sm">↻ Refresh</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin:12px 0;">
+              <div class="item-box" style="text-align:center; padding:14px;">
+                <span class="helper-text">Total Views</span>
+                <strong id="statTotalViews" style="display:block; font-size:24px; color:var(--bg-maroon); margin-top:4px;">0</strong>
+              </div>
+              <div class="item-box" style="text-align:center; padding:14px;">
+                <span class="helper-text">Unique Visitors</span>
+                <strong id="statUniqueVisitors" style="display:block; font-size:24px; color:var(--bg-maroon); margin-top:4px;">0</strong>
+              </div>
+              <div class="item-box" style="text-align:center; padding:14px;">
+                <span class="helper-text">Selected Date Views</span>
+                <strong id="statSelectedViews" style="display:block; font-size:24px; color:var(--bg-maroon); margin-top:4px;">0</strong>
+              </div>
+            </div>
+            <div class="inline-row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <div class="admin-room-tabs" style="margin:0; border:none; padding:0;">
+                <button type="button" class="admin-room-tab active" data-ana-mode="24h">24-Hour Graph</button>
+                <button type="button" class="admin-room-tab" data-ana-mode="month">Monthly Graph</button>
+              </div>
+              <label class="inline-row" style="align-items:center; gap:8px;">
+                <span style="font-size:12px; font-weight:600; color:var(--bg-maroon);">Select Date:</span>
+                <input type="date" id="analyticsDateInput" style="padding:6px 10px; border:1px solid var(--border-cream); border-radius:4px; font-size:13px;" />
+              </label>
+            </div>
+            <div id="analyticsChartWrap" style="background:#fff; border:1px solid var(--border-cream); border-radius:8px; padding:16px; min-height:240px;"></div>
           </div>
         </section>
       </main>

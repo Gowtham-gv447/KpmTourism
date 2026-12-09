@@ -1622,6 +1622,20 @@ document.addEventListener("DOMContentLoaded", async () => {
   bindDynamicBookButtons();
   switchCategory("residency");
 
+  // Track page view silently
+  try {
+    let vid = localStorage.getItem("kpm_visitor_id");
+    if (!vid) {
+      vid = (crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      localStorage.setItem("kpm_visitor_id", vid);
+    }
+    fetch(`${API_BASE_URL}/api/analytics/track`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitorId: vid }),
+    }).catch(() => {});
+  } catch {}
+
   // Live background sync every 5 seconds (updates availability/dates/offers without page reload)
   let lastLiveSnapshot = JSON.stringify({
     b: siteData.residency.bookedDatesByRoom || {},

@@ -89,6 +89,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (targetId === "sec-bookings" && typeof markAllBookingsRead === "function") {
         markAllBookingsRead();
       }
+      if (targetId === "sec-analytics" && typeof loadAnalytics === "function") {
+        loadAnalytics();
+      }
       document.querySelector(".admin-main-pane")?.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
@@ -323,7 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editModal.hidden = true;
           siteData.residency.scheduledOffersByRoom[roomId].splice(oi, 1);
           renderRoomCalendar(roomId, idx);
-          markPendingSave("Offer cancelled — click Save Changes to publish.");
+          markPendingSave("Offer cancelled ï¿½ click Save Changes to publish.");
         };
         document.getElementById("adminOfferSaveBtn").onclick = async () => {
           const p = document.getElementById("editOfferPct").value.trim();
@@ -333,7 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
           offerObj.label = newLabel;
           editModal.hidden = true;
           renderRoomCalendar(roomId, idx);
-          markPendingSave("Offer updated — click Save Changes to publish.");
+          markPendingSave("Offer updated ï¿½ click Save Changes to publish.");
         };
       }
 
@@ -451,7 +454,7 @@ document.addEventListener("DOMContentLoaded", () => {
               } else {
                 siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
                 renderRoomCalendar(roomId, idx);
-                markPendingSave("Booking cancelled — click Save Changes to publish.");
+                markPendingSave("Booking cancelled ï¿½ click Save Changes to publish.");
               }
             };
             return;
@@ -490,7 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
               }),
             }).catch(() => {});
             renderRoomCalendar(roomId, idx);
-            markPendingSave("Uploaded/updated — click Save Changes to publish.");
+            markPendingSave("Uploaded/updated ï¿½ click Save Changes to publish.");
             await loadBookings();
           };
         });
@@ -579,7 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
           siteData.residency.scheduledOffersByRoom[roomId].push({ label, startDateTime, endDateTime });
           modal.hidden = true;
           renderRoomCalendar(roomId, rIdx);
-          markPendingSave("Offer added — click Save Changes to publish.");
+          markPendingSave("Offer added ï¿½ click Save Changes to publish.");
         };
       });
     });
@@ -642,7 +645,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!list.includes(dateVal)) list.push(dateVal);
         siteData.residency.bookedDatesByRoom[roomId] = list.sort();
         renderInventoryEditor(bookingsList);
-        markPendingSave("Uploaded/updated — click Save Changes to publish.");
+        markPendingSave("Uploaded/updated ï¿½ click Save Changes to publish.");
       });
     });
 
@@ -652,7 +655,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dateVal = btn.dataset.delDate;
         siteData.residency.bookedDatesByRoom[roomId] = (siteData.residency.bookedDatesByRoom[roomId] || []).filter((d) => d !== dateVal);
         renderInventoryEditor(bookingsList);
-        markPendingSave("Uploaded/updated — click Save Changes to publish.");
+        markPendingSave("Uploaded/updated ï¿½ click Save Changes to publish.");
       });
     });
 
@@ -714,7 +717,7 @@ document.addEventListener("DOMContentLoaded", () => {
         flModal.hidden = true;
         capacityUnlocked = false;
         renderInventoryEditor(bookingsList);
-        markPendingSave("Field locks updated — click Save Changes to publish.");
+        markPendingSave("Field locks updated ï¿½ click Save Changes to publish.");
       };
     }
 
@@ -828,7 +831,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mModal.hidden = true;
         capacityUnlocked = false;
         renderInventoryEditor(bookingsList);
-        markPendingSave("Locks updated — click Save Changes to publish.");
+        markPendingSave("Locks updated ï¿½ click Save Changes to publish.");
       };
     });
 
@@ -869,7 +872,7 @@ document.addEventListener("DOMContentLoaded", () => {
             toast.hidden = false;
             setTimeout(() => { toast.hidden = true; }, 2500);
           } catch {
-            markPendingSave("Uploaded/updated — click Save Changes to publish.");
+            markPendingSave("Uploaded/updated ï¿½ click Save Changes to publish.");
           }
           renderInventoryEditor(bookingsList);
           renderRoomsEditor();
@@ -1056,7 +1059,7 @@ document.addEventListener("DOMContentLoaded", () => {
             type: isVid ? "video" : "image",
           };
           renderHeroImagesEditor();
-          markPendingSave("Uploaded/updated — click Save Changes to publish.");
+          markPendingSave("Uploaded/updated ï¿½ click Save Changes to publish.");
         } catch {
           alert("Upload failed. Please check server connection.");
         }
@@ -1247,7 +1250,7 @@ document.addEventListener("DOMContentLoaded", () => {
               caption: box.querySelector("[data-m-caption]").value.trim() || fileName,
             };
             renderRoomMediaEditor();
-            markPendingSave("Uploaded/updated — click Save Changes to publish.");
+            markPendingSave("Uploaded/updated ï¿½ click Save Changes to publish.");
           } catch {
             alert("Upload failed. Please check server connection.");
           }
@@ -1960,7 +1963,7 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
   }
 
-  function markPendingSave(msg = "Updated — click Save Changes to publish.") {
+  function markPendingSave(msg = "Updated ï¿½ click Save Changes to publish.") {
     toast.textContent = msg;
     toast.hidden = false;
     setTimeout(() => { toast.hidden = true; }, 2600);
@@ -2159,7 +2162,7 @@ document.addEventListener("DOMContentLoaded", () => {
           });
           if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
             siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
-            markPendingSave("Booking cancelled — click Save Changes to publish.");
+            markPendingSave("Booking cancelled ï¿½ click Save Changes to publish.");
           } else {
             toast.textContent = "Booking cancelled!";
             toast.hidden = false;
@@ -2278,6 +2281,107 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("refreshBookingsBtn")?.addEventListener("click", loadBookings);
+
+  let cachedAnalytics = { totalViews: 0, uniqueVisitors: 0, views: [] };
+  let analyticsMode = "24h";
+
+  function renderAnalyticsChart() {
+    const wrap = document.getElementById("analyticsChartWrap");
+    const dateInp = document.getElementById("analyticsDateInput");
+    if (!wrap || !dateInp) return;
+
+    if (!dateInp.value) {
+      const n = new Date();
+      dateInp.value = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    }
+    const selDate = dateInp.value;
+    const selMonth = selDate.slice(0, 7);
+
+    document.getElementById("statTotalViews").textContent = String(cachedAnalytics.totalViews || 0);
+    document.getElementById("statUniqueVisitors").textContent = String(cachedAnalytics.uniqueVisitors || 0);
+
+    const views = cachedAnalytics.views || [];
+    const buckets = [];
+    let selectedCount = 0;
+
+    if (analyticsMode === "24h") {
+      const counts = new Array(24).fill(0);
+      views.forEach((v) => {
+        if (!v.viewedAt) return;
+        const d = new Date(v.viewedAt);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        if (iso === selDate) {
+          counts[d.getHours()] += 1;
+          selectedCount += 1;
+        }
+      });
+      for (let h = 0; h < 24; h++) {
+        buckets.push({ label: `${String(h).padStart(2, "0")}`, fullLabel: `${String(h).padStart(2, "0")}:00`, count: counts[h] });
+      }
+    } else {
+      const [yr, mo] = selMonth.split("-").map(Number);
+      const daysInMonth = new Date(yr, mo, 0).getDate();
+      const counts = new Array(daysInMonth).fill(0);
+      views.forEach((v) => {
+        if (!v.viewedAt) return;
+        const d = new Date(v.viewedAt);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        if (ym === selMonth) {
+          counts[d.getDate() - 1] += 1;
+          selectedCount += 1;
+        }
+      });
+      for (let day = 1; day <= daysInMonth; day++) {
+        buckets.push({ label: `${day}`, fullLabel: `${selMonth}-${String(day).padStart(2, "0")}`, count: counts[day - 1] });
+      }
+    }
+
+    document.getElementById("statSelectedViews").textContent = String(selectedCount);
+    const maxVal = Math.max(1, ...buckets.map((b) => b.count));
+
+    wrap.innerHTML = `
+      <div style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-bottom:10px;">
+        ${analyticsMode === "24h" ? `Hourly Visitors on ${escapeAttr(selDate)} (24 Hours)` : `Daily Visitors in ${escapeAttr(selMonth)}`}
+      </div>
+      <div style="display:flex; align-items:flex-end; gap:4px; height:180px; padding-top:16px; border-bottom:1px solid var(--border-cream);">
+        ${buckets
+          .map((b) => {
+            const pct = Math.round((b.count / maxVal) * 100);
+            return `
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;" title="${escapeAttr(b.fullLabel)}: ${b.count} views">
+                <span style="font-size:10px; font-weight:700; color:var(--bg-maroon); margin-bottom:2px;">${b.count > 0 ? b.count : ""}</span>
+                <div style="width:100%; max-width:22px; height:${b.count > 0 ? Math.max(6, pct) : 2}%; background:${b.count > 0 ? "var(--bg-maroon)" : "#efe6dc"}; border-radius:3px 3px 0 0; transition:height 0.25s ease;"></div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+      <div style="display:flex; gap:4px; margin-top:4px;">
+        ${buckets.map((b) => `<div style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`).join("")}
+      </div>
+    `;
+  }
+
+  async function loadAnalytics() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+      });
+      if (!res.ok) return;
+      cachedAnalytics = await res.json();
+      renderAnalyticsChart();
+    } catch {}
+  }
+
+  document.querySelectorAll("[data-ana-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      analyticsMode = btn.dataset.anaMode;
+      document.querySelectorAll("[data-ana-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAnalyticsChart();
+    });
+  });
+  document.getElementById("analyticsDateInput")?.addEventListener("change", renderAnalyticsChart);
+  document.getElementById("refreshAnalyticsBtn")?.addEventListener("click", loadAnalytics);
 
   // Auto-refresh Admin bookings & availability every 5 seconds
   setInterval(() => {

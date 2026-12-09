@@ -33,6 +33,7 @@ public class SiteApiController {
     private final CustomTempleRepository templeRepo;
     private final BookingRequestRepository bookingRepo;
     private final MediaAssetRepository mediaRepo;
+    private final PageViewRepository pageViewRepo;
     private final ObjectMapper mapper;
 
     @Value("${app.admin.username}")
@@ -50,6 +51,7 @@ public class SiteApiController {
             CustomTempleRepository templeRepo,
             BookingRequestRepository bookingRepo,
             MediaAssetRepository mediaRepo,
+            PageViewRepository pageViewRepo,
             ObjectMapper mapper) {
         this.settingsRepo = settingsRepo;
         this.roomRepo = roomRepo;
@@ -59,6 +61,7 @@ public class SiteApiController {
         this.templeRepo = templeRepo;
         this.bookingRepo = bookingRepo;
         this.mediaRepo = mediaRepo;
+        this.pageViewRepo = pageViewRepo;
         this.mapper = mapper;
     }
 
@@ -463,6 +466,41 @@ public class SiteApiController {
             }
             return ResponseEntity.ok(saved);
         }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/analytics/track")
+    public ResponseEntity<?> trackPageView(@RequestBody(required = false) Map<String, String> body) {
+        PageView pv = new PageView();
+        String vid = body != null ? strVal(body.get("visitorId")) : "";
+        pv.setVisitorId(vid.isBlank() ? UUID.randomUUID().toString() : vid);
+        pv.setViewedAt(java.time.Instant.now());
+        pageViewRepo.save(pv);
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @GetMapping("/admin/analytics")
+    public ResponseEntity<?> getAnalytics(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        List<PageView> all = pageViewRepo.findAll();
+        long totalViews = all.size();
+        long uniqueVisitors = all.stream()
+                .map(PageView::getVisitorId)
+                .filter(v -> v != null && !v.isBlank())
+                .distinct()
+                .count();
+        List<Map<String, Object>> events = all.stream().map(pv -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("visitorId", pv.getVisitorId());
+            m.put("viewedAt", pv.getViewedAt() != null ? pv.getViewedAt().toString() : "");
+            return m;
+        }).toList();
+        return ResponseEntity.ok(Map.of(
+                "totalViews", totalViews,
+                "uniqueVisitors", uniqueVisitors,
+                "views", events
+        ));
     }
 
     @DeleteMapping("/admin/bookings/{id}")

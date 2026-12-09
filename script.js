@@ -1243,16 +1243,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     { id: "7-Seater Car (4–6 Members, Non-AC)", label: "7-Seater Car (4–6 Members, Non-AC) — ₹ 4,500", price: "₹ 4,500" },
     { id: "7-Seater Car (4–6 Members, AC)", label: "7-Seater Car (4–6 Members, AC) — ₹ 5,000", price: "₹ 5,000" },
   ];
-  let selectedTransport = TRANSPORT_OPTIONS[0].id;
+  let selectedTransport = "";
 
   function getTransportIcon(name) {
     const s = String(name || "").toLowerCase();
-    if (s.includes("auto")) return "🛺";
-    if (s.includes("van")) return "🚐";
-    if (s.includes("bus")) return "🚌";
-    if (s.includes("7") || s.includes("suv") || s.includes("innova") || s.includes("ertiga") || s.includes("big")) return "🚙";
-    if (s.includes("4") || s.includes("car") || s.includes("sedan") || s.includes("small")) return "🚗";
-    return "🚗";
+    const attrs = `width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; color:var(--bg-maroon);" aria-hidden="true"`;
+    if (s.includes("auto")) {
+      return `<svg ${attrs}><path d="M4 16V9a4 4 0 0 1 4-4h6l3 5v6"/><path d="M2 16h18"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/><path d="M10 5v6h6"/></svg>`;
+    }
+    if (s.includes("van")) {
+      return `<svg ${attrs}><rect x="2" y="6" width="18" height="10" rx="2"/><path d="M14 6v10"/><path d="M2 11h18"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg>`;
+    }
+    if (s.includes("bus")) {
+      return `<svg ${attrs}><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 11h18"/><path d="M8 4v7"/><path d="M16 4v7"/><circle cx="7" cy="18.5" r="1.5"/><circle cx="17" cy="18.5" r="1.5"/></svg>`;
+    }
+    if (s.includes("7") || s.includes("suv") || s.includes("innova") || s.includes("ertiga") || s.includes("big")) {
+      return `<svg ${attrs}><path d="M3 14l1.5-5.5A2 2 0 0 1 6.4 7h9.2a2 2 0 0 1 1.9 1.5L19 14"/><path d="M2 14h20v3a1 1 0 0 1-1 1h-1.5"/><path d="M6.5 18h11"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/><path d="M10 7v4"/><path d="M15 7v4"/></svg>`;
+    }
+    return `<svg ${attrs}><path d="M5 13l1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13"/><path d="M3 13h18v4a1 1 0 0 1-1 1h-1"/><path d="M7 18h10"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>`;
   }
 
   function getEnabledTransportOptions() {
@@ -1317,8 +1325,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length) selectedTourIndex = 0;
 
     const transportOptions = getEnabledTransportOptions();
-    if (!transportOptions.some((t) => t.id === selectedTransport)) {
-      selectedTransport = transportOptions[0]?.id || "";
+    if (selectedTransport && !transportOptions.some((t) => t.id === selectedTransport)) {
+      selectedTransport = "";
     }
 
     const pkgsHtml = pkgs.map((pkg, idx) => {
@@ -1366,7 +1374,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="room-acc-collapse-inner">
               <div class="room-acc-body">
                 ${templesHtml}
-                <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport:</p>
+                <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport (Optional):</p>
                 <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
                   ${(() => {
                     const groups = [];
@@ -1398,7 +1406,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                                   <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-transport="${escapeHtml(tr.id)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
                                     <span style="display:flex; align-items:center; gap:8px;">
                                       <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
-                                      <span aria-hidden="true" style="font-size:15px; line-height:1;">${getTransportIcon(tr.label)}</span>
+                                      ${getTransportIcon(tr.label)}
                                       <span class="temple-label">${escapeHtml(tr.label)}</span>
                                     </span>
                                     <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">${escapeHtml(tr.price)}</span>
@@ -1424,7 +1432,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     tourAccordionListEl.querySelectorAll("[data-transport]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        selectedTransport = btn.dataset.transport;
+        const clickedId = btn.dataset.transport;
+        selectedTransport = selectedTransport === clickedId ? "" : clickedId;
         tourAccordionListEl.querySelectorAll("[data-transport]").forEach((b) => {
           const active = b.dataset.transport === selectedTransport;
           b.classList.toggle("selected", active);
@@ -1499,7 +1508,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const title = pkg.name || "Tour Package";
     const enabledTransports = getEnabledTransportOptions();
-    const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || enabledTransports[0] || null;
+    const selectedTr = selectedTransport ? (enabledTransports.find((t) => t.id === selectedTransport) || null) : null;
     const fallbackImg = pkg.image || "assets/acea1.png";
 
     const selectedTemples = getSelectedTemplesForPkg(pkg);

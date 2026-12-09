@@ -1276,6 +1276,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const selectedPkgTemples = new Map();
+  let focusedTempleName = "";
 
   function normalizeTemple(t) {
     if (typeof t === "string") return { name: t.trim(), price: 0 };
@@ -1337,17 +1338,15 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="temple-choices">
             ${temples.map((t) => {
               const isSel = activeSet.has(t.name);
-              const priceHtml = t.price > 0
-                ? `<span style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-left:auto;">${escapeHtml(formatRupees(t.price))}</span>`
-                : "";
+              const isFocused = focusedTempleName === t.name;
               return `
-                <button type="button" class="temple-choice ${isSel ? "selected" : ""}" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t.name)}" aria-pressed="${isSel}" style="justify-content: space-between; width: 100%;">
+                <div class="temple-choice ${isSel ? "selected" : ""}" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t.name)}" style="justify-content: space-between; width: 100%; cursor: pointer; ${isFocused ? "outline: 2px solid var(--gold-muted);" : ""}">
                   <span style="display:flex; align-items:center; gap:8px;">
-                    <span class="temple-checkbox" aria-hidden="true">${isSel ? "✓" : ""}</span>
+                    <button type="button" class="temple-checkbox" data-temple-cb aria-pressed="${isSel}" aria-label="Toggle ${escapeHtml(t.name)}" style="cursor:pointer;">${isSel ? "✓" : ""}</button>
                     <span class="temple-label">${escapeHtml(t.name)}</span>
                   </span>
-                  ${priceHtml}
-                </button>
+                  ${t.price > 0 ? `<span style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-left:auto;">${escapeHtml(formatRupees(t.price))}</span>` : ""}
+                </div>
               `;
             }).join("")}
           </div>
@@ -1451,6 +1450,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           selectedTourIndex = idx;
           currentTourPhotoIndex = 0;
         }
+        focusedTempleName = "";
 
         tourAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
           const itemIdx = Number(el.dataset.tourIdx);
@@ -1467,19 +1467,30 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
-    // Bind custom temple toggles (only for checkbox-mode packages)
-    tourAccordionListEl.querySelectorAll(".temple-choice[data-pkg-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const pkgId = btn.dataset.pkgId;
-        const name = btn.dataset.temple;
+    // Bind custom temple checkbox toggle vs row focus
+    tourAccordionListEl.querySelectorAll(".temple-choice[data-pkg-id]").forEach((row) => {
+      const pkgId = row.dataset.pkgId;
+      const name = row.dataset.temple;
+      const cbBtn = row.querySelector("[data-temple-cb]");
+
+      cbBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
         const set = selectedPkgTemples.get(pkgId) || new Set();
-        const isSel = btn.classList.toggle("selected");
-        btn.setAttribute("aria-pressed", String(isSel));
-        const box = btn.querySelector(".temple-checkbox");
-        if (box) box.textContent = isSel ? "✓" : "";
+        const isSel = row.classList.toggle("selected");
+        cbBtn.setAttribute("aria-pressed", String(isSel));
+        cbBtn.textContent = isSel ? "✓" : "";
         if (isSel) set.add(name);
         else set.delete(name);
         selectedPkgTemples.set(pkgId, set);
+        currentTourPhotoIndex = 0;
+        updateTourPreview();
+      });
+
+      row.addEventListener("click", () => {
+        focusedTempleName = focusedTempleName === name ? "" : name;
+        tourAccordionListEl.querySelectorAll(".temple-choice[data-pkg-id]").forEach((r) => {
+          r.style.outline = r.dataset.temple === focusedTempleName ? "2px solid var(--gold-muted)" : "";
+        });
         currentTourPhotoIndex = 0;
         updateTourPreview();
       });
@@ -1518,12 +1529,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     const duration = `${templeNames.length} ${templeNames.length === 1 ? "Place" : "Places"} Selected`;
     const meta = `${title}${selectedTr ? ` · ${selectedTr.label}` : ""}`;
 
-    const slides = selectedTemples.length
-      ? selectedTemples.map((t) => {
-          const firstImg = Array.isArray(t.media) ? t.media.find((m) => m.type !== "video" && m.url) : null;
-          return { name: t.name, src: firstImg ? firstImg.url : getTemplePhoto(t.name, fallbackImg) };
-        })
-      : [{ name: title, src: fallbackImg }];
+    const allPkgTemples = getTemplesForPkg(pkg);
+    const focusedObj = focusedTempleName ? allPkgTemples.find((t) => t.name === focusedTempleName) : null;
+    const slideSources = focusedObj ? [focusedObj] : selectedTemples;
+
+    const slides = [];
+    slideSources.forEach((t) => {
+      const imgs = Array.isArray(t.media) ? t.media.filter((m) => m.type !== "video" && m.url) : [];
+      if (imgs.length) {
+        imgs.forEach((m) => slides.push({ name: t.name, src: m.url }));
+      } else {
+        slides.push({ name: t.name, src: getTemplePhoto(t.name, fallbackImg) });
+      }
+    });
+    if (!slides.length) {
+      slides.push({ name: title, src: fallbackImg });
+    }
 
     if (currentTourPhotoIndex >= slides.length) currentTourPhotoIndex = 0;
     if (currentTourPhotoIndex < 0) currentTourPhotoIndex = slides.length - 1;

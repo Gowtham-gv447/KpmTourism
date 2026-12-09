@@ -1173,7 +1173,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     return fallbackImg || "assets/acea1.png";
   }
 
-  let selectedTransport = "Auto";
+  const TRANSPORT_OPTIONS = [
+    { id: "Auto (Max 3 Members)", label: "Auto (Max 3 Members) — ₹ 1,500", price: "₹ 1,500" },
+    { id: "4-Seater Car (Non-AC)", label: "4-Seater Car (Non-AC) — ₹ 2,500", price: "₹ 2,500" },
+    { id: "4-Seater Car (AC)", label: "4-Seater Car (AC) — ₹ 3,000", price: "₹ 3,000" },
+    { id: "7-Seater Car (4–6 Members, Non-AC)", label: "7-Seater Car (4–6 Members, Non-AC) — ₹ 4,500", price: "₹ 4,500" },
+    { id: "7-Seater Car (4–6 Members, AC)", label: "7-Seater Car (4–6 Members, AC) — ₹ 5,000", price: "₹ 5,000" },
+  ];
+  let selectedTransport = TRANSPORT_OPTIONS[0].id;
 
   // Get temples list from siteData.customTemples (managed via Admin Tool)
   function getUniqueTemplesList() {
@@ -1203,11 +1210,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     selectedTourIndex = 0;
 
-    const transportOptions = [
-      { id: "Auto", label: "Auto Rickshaw" },
-      { id: "Car (Sedan)", label: "Car (Sedan)" },
-      { id: "SUV / Van", label: "SUV / Tempo Traveller" },
-    ];
+    const transportOptions = TRANSPORT_OPTIONS;
 
     const isCustomExp = expandedTourIndex === customIdx;
     const customHtml = `
@@ -1336,7 +1339,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!tourPhotoImgEl) return;
 
     const title = "Tailored Temple Tour";
-    const price = "Custom Quote";
+    const selectedTr = TRANSPORT_OPTIONS.find((t) => t.id === selectedTransport) || TRANSPORT_OPTIONS[0];
+    const price = selectedTr.price;
     const fallbackImg = "assets/acea1.png";
 
     const temples = Array.from(selectedCustomTemples);
@@ -1344,10 +1348,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (extra) temples.push(extra);
 
     const duration = `${temples.length} ${temples.length === 1 ? "Place" : "Places"} Selected`;
-    const meta = `Tailored Temple Tour · ${selectedTransport}`;
+    const meta = `Tailored Temple Tour · ${selectedTr.id}`;
     const inclusions = [
-      `Transport: ${selectedTransport}`,
-      "Flexible temple timings",
+      `Transport: ${selectedTr.id}`,
+      "Temple Timings: 5:00 AM – 1:00 PM & 4:00 PM – 7:00 PM",
       "Local assistance",
     ];
 

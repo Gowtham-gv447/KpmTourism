@@ -2286,6 +2286,39 @@ body.intro-running .logo-link .logo-img {
   border-radius: 4px;
 }
 
+.room-date-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.room-date-step {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-cream);
+  color: var(--bg-maroon);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.room-date-step:hover:not(:disabled) {
+  background-color: var(--bg-maroon);
+  color: #ffffff;
+}
+
+.room-date-step:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .room-date-picker {
   position: relative;
   display: inline-flex;

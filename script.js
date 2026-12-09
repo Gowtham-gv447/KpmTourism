@@ -577,11 +577,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             )
             .join("")}
         </div>
-        <label class="room-date-picker" title="Select Check-in Date">
-          <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
-          <span aria-hidden="true">📅</span>
-          <input type="date" id="roomCheckDateInput" class="room-date-native" value="${escapeHtml(selectedCheckDate)}" />
-        </label>
+        <div class="room-date-nav">
+          <button type="button" class="room-date-step" id="roomDatePrevBtn" aria-label="Previous Day" title="Previous Day">‹</button>
+          <label class="room-date-picker" id="roomDatePickerLabel" title="Select Check-in Date">
+            <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
+            <span aria-hidden="true">📅</span>
+            <input type="date" id="roomCheckDateInput" class="room-date-native" value="${escapeHtml(selectedCheckDate)}" />
+          </label>
+          <button type="button" class="room-date-step" id="roomDateNextBtn" aria-label="Next Day" title="Next Day">›</button>
+        </div>
       </div>
     `;
 
@@ -693,6 +697,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           renderResidencyForm();
         }
       });
+      bindRoomDateNav();
       return;
     }
 
@@ -817,6 +822,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         renderResidencyForm();
       }
     });
+    bindRoomDateNav();
 
     residencyFormCardEl.querySelectorAll("[data-room-count]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -884,6 +890,28 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentMediaIndex = (currentMediaIndex + 1) % len;
       updateRoomMedia(true);
     }, intervalMs);
+  }
+
+  function shiftCheckDate(deltaDays) {
+    const parts = selectedCheckDate.split("-");
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    d.setDate(d.getDate() + deltaDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    selectedCheckDate = `${y}-${m}-${day}`;
+    renderResidencyForm();
+  }
+
+  function bindRoomDateNav() {
+    document.getElementById("roomDatePrevBtn")?.addEventListener("click", () => shiftCheckDate(-1));
+    document.getElementById("roomDateNextBtn")?.addEventListener("click", () => shiftCheckDate(1));
+    document.getElementById("roomDatePickerLabel")?.addEventListener("click", () => {
+      const inp = document.getElementById("roomCheckDateInput");
+      if (inp && typeof inp.showPicker === "function") {
+        try { inp.showPicker(); } catch {}
+      }
+    });
   }
 
   function updateRoomMedia(animateSwipe = false) {

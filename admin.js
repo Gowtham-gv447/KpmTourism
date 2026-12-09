@@ -1489,6 +1489,77 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById(id)?.addEventListener("change", renderBookingsTable);
   });
 
+  const LAST_READ_BOOKING_KEY = "kpm_admin_last_read_booking_id";
+
+  function updateNotificationBell(list = []) {
+    const bellBtn = document.getElementById("notifBellBtn");
+    const dotEl = document.getElementById("notifUnreadDot");
+    const countEl = document.getElementById("notifCountBadge");
+    const listEl = document.getElementById("notifList");
+    if (!bellBtn || !dotEl || !listEl) return;
+
+    const sorted = [...list].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    const latestId = sorted.length ? Number(sorted[0].id || 0) : 0;
+    const lastReadId = Number(localStorage.getItem(LAST_READ_BOOKING_KEY) || 0);
+    const hasUnread = latestId > lastReadId;
+
+    dotEl.hidden = !hasUnread;
+    bellBtn.classList.toggle("has-unread", hasUnread);
+    if (countEl) countEl.textContent = String(sorted.length);
+
+    if (!sorted.length) {
+      listEl.innerHTML = `<p class="helper-text" style="padding:14px; text-align:center;">No new bookings yet.</p>`;
+      return;
+    }
+
+    listEl.innerHTML = sorted
+      .slice(0, 8)
+      .map((b) => {
+        const isNew = Number(b.id || 0) > lastReadId;
+        const roomLabel = b.roomName || b.bookingType || "Booking";
+        return `
+          <div class="notif-item" data-notif-jump>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <strong style="color:var(--bg-maroon);">${isNew ? "🔵 " : ""}${escapeAttr(roomLabel)}</strong>
+              <span style="font-size:11px; color:var(--gold-muted);">${escapeAttr(b.preferredDate || "")}</span>
+            </div>
+            <div style="margin-top:2px;">${escapeAttr(b.customerName || "Guest")} · ${escapeAttr(b.phone || "")}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    listEl.querySelectorAll("[data-notif-jump]").forEach((el) => {
+      el.addEventListener("click", () => {
+        document.getElementById("notifDropdown").hidden = true;
+        document.querySelector('.sidebar-item[data-section="sec-bookings"]')?.click();
+      });
+    });
+  }
+
+  document.getElementById("notifBellBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const dd = document.getElementById("notifDropdown");
+    if (!dd) return;
+    const willOpen = dd.hidden;
+    dd.hidden = !willOpen;
+    if (willOpen) {
+      const latestId = cachedBookings.length
+        ? Math.max(...cachedBookings.map((b) => Number(b.id || 0)))
+        : 0;
+      if (latestId > 0) localStorage.setItem(LAST_READ_BOOKING_KEY, String(latestId));
+      updateNotificationBell(cachedBookings);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const wrap = document.getElementById("notifWrap");
+    const dd = document.getElementById("notifDropdown");
+    if (dd && !dd.hidden && wrap && !wrap.contains(e.target)) {
+      dd.hidden = true;
+    }
+  });
+
   async function loadBookings() {
     const container = document.getElementById("bookingsEditor");
     if (!container) return;
@@ -1500,6 +1571,7 @@ document.addEventListener("DOMContentLoaded", () => {
       cachedBookings = await res.json();
       renderInventoryEditor(cachedBookings);
       renderBookingsTable();
+      updateNotificationBell(cachedBookings);
     } catch {
       container.innerHTML = `<p class="helper-text">Unable to load customer bookings right now.</p>`;
     }

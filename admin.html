@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209l" />
+  <link rel="stylesheet" href="admin.css?v=20261209m" />
 </head>
 <body>
   <!-- Login View -->
@@ -47,6 +47,19 @@
         </div>
       </div>
       <div class="admin-actions">
+        <div class="notif-wrap" id="notifWrap">
+          <button type="button" id="notifBellBtn" class="notif-bell-btn" aria-label="Booking Notifications" title="Booking Notifications">
+            <span class="notif-bell-icon">🔔</span>
+            <span id="notifUnreadDot" class="notif-unread-dot" hidden></span>
+          </button>
+          <div id="notifDropdown" class="notif-dropdown" hidden>
+            <div class="notif-head">
+              <strong>Booking Notifications</strong>
+              <span id="notifCountBadge" class="notif-count-badge">0</span>
+            </div>
+            <div id="notifList" class="notif-list"></div>
+          </div>
+        </div>
         <a href="index.html" target="_blank" class="btn btn-outline">View Website ↗</a>
         <button type="button" id="saveAllBtn" class="btn btn-gold">Save Changes</button>
         <button type="button" id="logoutBtn" class="btn btn-maroon">Logout</button>
@@ -423,7 +436,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209l"></script>
-  <script src="admin.js?v=20261209l"></script>
+  <script src="store.js?v=20261209m"></script>
+  <script src="admin.js?v=20261209m"></script>
 </body>
 </html>

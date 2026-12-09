@@ -141,7 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <button type="button" class="btn btn-outline btn-sm" data-toggle-room-details="${idx}">▾ Details</button>
               </div>
             </div>
-            <div class="room-details-dropdown" data-room-details-body="${idx}" hidden style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-cream);">
+            <div class="room-details-dropdown" data-room-details-body="${idx}">
               <div class="grid-2">
                 <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" /></label>
                 <label class="field"><span>Guest Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" /></label>
@@ -171,6 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
               </div>
               <label class="field" style="margin-top:8px;"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" /></label>
+              <div class="admin-cal-wrap" data-room-cal="${escapeAttr(r.id)}" data-cal-idx="${idx}"></div>
             </div>
             <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-cream);">
               <div class="inline-row" style="align-items:center; gap:8px; flex-wrap:wrap;">
@@ -193,13 +194,120 @@ document.addEventListener("DOMContentLoaded", () => {
       })
       .join("");
 
+    const calMonths = {};
+
+    function renderRoomCalendar(roomId, idx) {
+      const wrap = grid.querySelector(`[data-room-cal="${roomId}"]`);
+      if (!wrap) return;
+      const room = rooms[idx];
+      const isFullLocked = room?.availability === "Unavailable";
+      const activeBookings = (bookingsList || []).filter(
+        (b) => b.bookingType === "RESIDENCY" && b.roomId === roomId && b.status !== "Cancelled" && b.status !== "Completed"
+      );
+      const onlineMap = new Map();
+      activeBookings.forEach((b) => {
+        if (b.preferredDate) onlineMap.set(b.preferredDate, b.customerName || "Booked");
+      });
+      const manualSet = new Set(siteData.residency.bookedDatesByRoom[roomId] || []);
+
+      if (!calMonths[roomId]) {
+        const now = new Date();
+        calMonths[roomId] = { year: now.getFullYear(), month: now.getMonth() };
+      }
+      const { year, month } = calMonths[roomId];
+      const monthName = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      const firstDow = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayIso = (() => {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+      })();
+
+      const cells = [];
+      for (let e = 0; e < firstDow; e++) {
+        cells.push(`<div class="admin-cal-cell is-empty"></div>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const onlineGuest = onlineMap.get(iso);
+        const isBooked = isFullLocked || Boolean(onlineGuest) || manualSet.has(iso);
+        const cls = [
+          "admin-cal-cell",
+          isBooked ? "is-booked" : "",
+          iso === todayIso ? "is-today" : "",
+        ].filter(Boolean).join(" ");
+        const tag = isBooked ? (onlineGuest ? `Booked · ${escapeAttr(onlineGuest)}` : "Booked") : "";
+        cells.push(`
+          <div class="${cls}" data-cal-day="${iso}" title="${isBooked ? "Click to mark Available" : "Click to mark Booked"}">
+            <span class="admin-cal-day">${d}</span>
+            ${tag ? `<span class="admin-cal-tag">${tag}</span>` : ""}
+          </div>
+        `);
+      }
+
+      wrap.innerHTML = `
+        <div class="admin-cal-head">
+          <button type="button" class="btn btn-outline btn-sm" data-cal-prev="${roomId}">‹ Prev</button>
+          <span class="admin-cal-title">${escapeAttr(monthName)}</span>
+          <button type="button" class="btn btn-outline btn-sm" data-cal-next="${roomId}">Next ›</button>
+        </div>
+        <div class="admin-cal-grid">
+          <div class="admin-cal-dow">SUN</div>
+          <div class="admin-cal-dow">MON</div>
+          <div class="admin-cal-dow">TUE</div>
+          <div class="admin-cal-dow">WED</div>
+          <div class="admin-cal-dow">THU</div>
+          <div class="admin-cal-dow">FRI</div>
+          <div class="admin-cal-dow">SAT</div>
+          ${cells.join("")}
+        </div>
+      `;
+
+      wrap.querySelector(`[data-cal-prev="${roomId}"]`)?.addEventListener("click", () => {
+        calMonths[roomId].month -= 1;
+        if (calMonths[roomId].month < 0) {
+          calMonths[roomId].month = 11;
+          calMonths[roomId].year -= 1;
+        }
+        renderRoomCalendar(roomId, idx);
+      });
+
+      wrap.querySelector(`[data-cal-next="${roomId}"]`)?.addEventListener("click", () => {
+        calMonths[roomId].month += 1;
+        if (calMonths[roomId].month > 11) {
+          calMonths[roomId].month = 0;
+          calMonths[roomId].year += 1;
+        }
+        renderRoomCalendar(roomId, idx);
+      });
+
+      wrap.querySelectorAll("[data-cal-day]").forEach((cell) => {
+        cell.addEventListener("click", async () => {
+          const iso = cell.dataset.calDay;
+          if (onlineMap.has(iso) || isFullLocked) return;
+          const list = siteData.residency.bookedDatesByRoom[roomId] || [];
+          if (list.includes(iso)) {
+            siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
+          } else {
+            list.push(iso);
+            siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+          }
+          renderRoomCalendar(roomId, idx);
+          await persistAllToServer("Successfully saved!");
+        });
+      });
+    }
+
+    rooms.forEach((r, idx) => renderRoomCalendar(r.id, idx));
+
     grid.querySelectorAll("[data-toggle-room-details]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = btn.dataset.toggleRoomDetails;
         const body = grid.querySelector(`[data-room-details-body="${idx}"]`);
         if (!body) return;
-        body.hidden = !body.hidden;
-        btn.textContent = body.hidden ? "▾ Details" : "▴ Hide Details";
+        const willOpen = !body.classList.contains("is-open");
+        body.classList.toggle("is-open", willOpen);
+        btn.textContent = willOpen ? "▴ Hide Details" : "▾ Details";
       });
     });
 

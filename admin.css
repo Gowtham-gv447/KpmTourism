@@ -805,6 +805,110 @@ button {
   border-bottom: none;
 }
 
+.room-details-dropdown {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding-top: 0;
+  margin-top: 0;
+  border-top: 0 solid transparent;
+  transition: max-height 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease, margin-top 0.36s ease, padding-top 0.36s ease;
+}
+
+.room-details-dropdown.is-open {
+  max-height: 1800px;
+  opacity: 1;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-cream);
+}
+
+.admin-cal-wrap {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-cream);
+  background-color: #ffffff;
+}
+
+.admin-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.admin-cal-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--bg-maroon);
+}
+
+.admin-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.admin-cal-dow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-muted);
+  padding-bottom: 4px;
+}
+
+.admin-cal-cell {
+  min-height: 54px;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid #eee4d8;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.admin-cal-cell:hover {
+  border-color: var(--bg-maroon);
+  transform: translateY(-1px);
+}
+
+.admin-cal-cell.is-empty {
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+
+.admin-cal-cell.is-today {
+  border: 2px solid var(--gold);
+}
+
+.admin-cal-cell.is-booked {
+  background-color: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.admin-cal-day {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-cal-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #991b1b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (max-width: 900px) {
   .admin-shell {
     height: auto;

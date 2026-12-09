@@ -125,7 +125,10 @@
         <!-- 1. Room Availability & Status -->
         <section id="sec-inventory" class="admin-section-pane">
           <div class="panel-card">
-            <h2>Room Availability &amp; Status</h2>
+            <div class="panel-head">
+              <h2>Room Availability &amp; Status</h2>
+              <button type="button" id="masterLockBtn" class="btn btn-outline btn-sm" title="Room Lock & Field Lock Controls" style="font-size:15px; padding:6px 12px;">🔒 Lock Controls</button>
+            </div>
             <p class="helper-text" id="inventorySummary">Total Rooms: 3 | Booked / Locked: 0 | Available: 3</p>
             <div id="inventoryRoomsGrid" class="stack-list"></div>
           </div>
@@ -565,6 +568,38 @@
       <div class="crop-actions" style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" id="addOfferCancelBtn" class="btn btn-outline btn-sm">✕ Cancel</button>
         <button type="button" id="addOfferSaveBtn" class="btn btn-maroon btn-sm">✓ Apply to Calendar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Master Lock Modal (Room Lock Tab + Field Lock Tab) -->
+  <div id="adminMasterLockModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:520px;" role="dialog" aria-modal="true" aria-labelledby="adminMasterLockTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">ACCESS &amp; LOCK CONTROLS</p>
+          <h2 id="adminMasterLockTitle">Room &amp; Field Locks</h2>
+        </div>
+      </div>
+      <div class="admin-room-tabs" style="margin-top:8px;">
+        <button type="button" class="admin-room-tab active" data-mlock-tab="room">🔒 Room Lock</button>
+        <button type="button" class="admin-room-tab" data-mlock-tab="field">🛡️ Field Lock</button>
+      </div>
+      <div id="mlockRoomPane" class="stack-list" style="gap:8px; margin-top:10px;">
+        <p class="helper-text">Tick rooms to lock them as unavailable on the website:</p>
+        <div id="mlockRoomList" class="stack-list" style="gap:8px;"></div>
+      </div>
+      <div id="mlockFieldPane" class="stack-list" style="gap:8px; margin-top:10px;" hidden>
+        <p class="helper-text">Tick which rooms (R1, R2, R3) should lock each field behind your 4-digit PIN:</p>
+        <div id="mlockFieldList" class="stack-list" style="max-height:250px; overflow-y:auto; gap:8px; border:1px solid var(--border-cream); border-radius:6px; padding:10px; background:var(--bg-page);"></div>
+        <label class="field" style="margin-top:6px;">
+          <span>Set 4-Digit Lock PIN</span>
+          <input type="password" id="mlockPinInput" maxlength="4" inputmode="numeric" placeholder="2026" style="letter-spacing:0.25em; font-size:16px;" />
+        </label>
+      </div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="mlockCancelBtn" class="btn btn-outline btn-sm">Close</button>
+        <button type="button" id="mlockSaveBtn" class="btn btn-maroon btn-sm">🔒 Save Locks</button>
       </div>
     </div>
   </div>

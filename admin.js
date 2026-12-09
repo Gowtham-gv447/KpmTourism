@@ -699,6 +699,82 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     }
 
+    document.getElementById("masterLockBtn")?.addEventListener("click", () => {
+      const mModal = document.getElementById("adminMasterLockModal");
+      const rPane = document.getElementById("mlockRoomPane");
+      const fPane = document.getElementById("mlockFieldPane");
+      const rList = document.getElementById("mlockRoomList");
+      const fList = document.getElementById("mlockFieldList");
+      const pinInp = document.getElementById("mlockPinInput");
+      if (!mModal || !rList || !fList) return;
+
+      if (!siteData.residency.fieldLocks || typeof siteData.residency.fieldLocks !== "object") {
+        siteData.residency.fieldLocks = {};
+      }
+      if (pinInp) pinInp.value = siteData.residency.fieldLockPin || CAPACITY_PIN;
+
+      rList.innerHTML = rooms
+        .map(
+          (rm, rIdx) => `
+        <label class="item-box inline-row" style="justify-content:space-between; align-items:center; padding:10px 12px; cursor:pointer;">
+          <strong style="color:var(--bg-maroon);">Room ${rIdx + 1}</strong>
+          <input type="checkbox" data-ml-room="${escapeAttr(rm.id)}" ${rm.availability === "Unavailable" ? "checked" : ""} />
+        </label>
+      `
+        )
+        .join("");
+
+      fList.innerHTML = FIELD_LOCK_DEFS.map((f) => {
+        const roomChecks = rooms
+          .map((rm, rIdx) => {
+            const checked = (siteData.residency.fieldLocks[rm.id] || []).includes(f.key);
+            return `
+              <label class="checkbox-inline" style="font-size:12px;">
+                <input type="checkbox" data-ml-froom="${escapeAttr(rm.id)}" data-ml-fkey="${escapeAttr(f.key)}" ${checked ? "checked" : ""} />
+                <span>R${rIdx + 1}</span>
+              </label>
+            `;
+          })
+          .join("");
+        return `
+          <div class="inline-row" style="justify-content:space-between; align-items:center; padding:6px 8px; background:#fff; border:1px solid var(--border-cream); border-radius:4px;">
+            <strong style="font-size:13px; color:var(--bg-maroon);">${escapeAttr(f.label)}</strong>
+            <div class="inline-row" style="gap:10px;">${roomChecks}</div>
+          </div>
+        `;
+      }).join("");
+
+      mModal.querySelectorAll("[data-mlock-tab]").forEach((tBtn) => {
+        tBtn.onclick = () => {
+          const isRoom = tBtn.dataset.mlockTab === "room";
+          mModal.querySelectorAll("[data-mlock-tab]").forEach((b) => b.classList.toggle("active", b === tBtn));
+          rPane.hidden = !isRoom;
+          fPane.hidden = isRoom;
+        };
+      });
+
+      mModal.hidden = false;
+      document.getElementById("mlockCancelBtn").onclick = () => { mModal.hidden = true; };
+      document.getElementById("mlockSaveBtn").onclick = async () => {
+        rList.querySelectorAll("input[data-ml-room]").forEach((cb) => {
+          const rm = (siteData.residency.roomOptions || []).find((x) => x.id === cb.dataset.mlRoom);
+          if (rm) rm.availability = cb.checked ? "Unavailable" : "Available";
+        });
+        const newLocks = {};
+        rooms.forEach((rm) => { newLocks[rm.id] = []; });
+        fList.querySelectorAll("input[data-ml-froom]:checked").forEach((cb) => {
+          newLocks[cb.dataset.mlFroom].push(cb.dataset.mlFkey);
+        });
+        siteData.residency.fieldLocks = newLocks;
+        const pVal = pinInp?.value.trim() || "";
+        if (/^\d{4}$/.test(pVal)) siteData.residency.fieldLockPin = pVal;
+        mModal.hidden = true;
+        capacityUnlocked = false;
+        renderInventoryEditor(bookingsList);
+        await persistAllToServer("Locks saved!");
+      };
+    });
+
     grid.querySelectorAll("[data-toggle-lock]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();

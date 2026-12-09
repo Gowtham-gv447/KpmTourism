@@ -106,6 +106,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const targetRect = headerLogo.getBoundingClientRect();
 
       // Switch to explicit top-left coordinates at 0%
+      introLogo.style.position = "fixed";
+      introLogo.style.margin = "0";
+      introLogo.style.maxWidth = "none";
+      introLogo.style.maxHeight = "none";
       introLogo.style.transform = "none";
       introLogo.style.left = `${startRect.left}px`;
       introLogo.style.top = `${startRect.top}px`;

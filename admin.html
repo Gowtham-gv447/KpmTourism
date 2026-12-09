@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209x" />
+  <link rel="stylesheet" href="admin.css?v=20261209z" />
 </head>
 <body>
   <!-- Login View -->
@@ -106,6 +106,7 @@
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-contact">Contact &amp; Google Map</button>
             <button type="button" class="sidebar-item" data-section="sec-backup">Data Backup &amp; Reset</button>
+            <button type="button" class="sidebar-item" data-section="sec-security">Security &amp; Access</button>
           </div>
         </div>
 
@@ -367,6 +368,55 @@
             <div class="backup-actions">
               <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
               <button type="button" id="resetDataBtn" class="btn btn-danger">Reset to Default Data</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Security & Access -->
+        <section id="sec-security" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <h2>Change Admin Login Password</h2>
+            <p class="helper-text">Update the password used to sign in to the Admin Portal.</p>
+            <div class="form-grid" style="max-width:460px;">
+              <label class="field">
+                <span>Current Password</span>
+                <input type="password" id="secCurrentPass" autocomplete="current-password" placeholder="Enter current password" />
+              </label>
+              <label class="field">
+                <span>New Password</span>
+                <input type="password" id="secNewPass" autocomplete="new-password" placeholder="Minimum 6 characters" />
+              </label>
+              <label class="field">
+                <span>Confirm New Password</span>
+                <input type="password" id="secConfirmPass" autocomplete="new-password" placeholder="Re-enter new password" />
+              </label>
+              <p id="secPassMsg" class="error-text" hidden></p>
+              <div>
+                <button type="button" id="secUpdatePassBtn" class="btn btn-primary">Update Password</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h2>Change Field Lock PIN</h2>
+            <p class="helper-text">Update the PIN required to unlock locked room fields and calendar controls.</p>
+            <div class="form-grid" style="max-width:460px;">
+              <label class="field">
+                <span>Current PIN</span>
+                <input type="password" id="secCurrentPin" inputmode="numeric" placeholder="Enter current PIN" />
+              </label>
+              <label class="field">
+                <span>New PIN</span>
+                <input type="password" id="secNewPin" inputmode="numeric" placeholder="Minimum 4 characters" />
+              </label>
+              <label class="field">
+                <span>Confirm New PIN</span>
+                <input type="password" id="secConfirmPin" inputmode="numeric" placeholder="Re-enter new PIN" />
+              </label>
+              <p id="secPinMsg" class="error-text" hidden></p>
+              <div>
+                <button type="button" id="secUpdatePinBtn" class="btn btn-primary">Update Field Lock PIN</button>
+              </div>
             </div>
           </div>
         </section>
@@ -721,7 +771,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209x"></script>
-  <script src="admin.js?v=20261209x"></script>
+  <script src="store.js?v=20261209z"></script>
+  <script src="admin.js?v=20261209z"></script>
 </body>
 </html>

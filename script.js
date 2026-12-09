@@ -209,6 +209,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   let pendingRoomId = "";
   let pendingBookingMeta = {};
   const selectedAddons = new Set();
+  const addonQuantities = new Map();
+
+  function getAddonMax(addon) {
+    return Math.max(1, Number(addon.maxCount || 1));
+  }
+
+  function getAddonQty(addon) {
+    if (!addon.limitEnabled) return 1;
+    const raw = addonQuantities.get(addon.id) || 1;
+    return Math.min(getAddonMax(addon), Math.max(1, raw));
+  }
 
   // Elements
   const tabButtons = document.querySelectorAll(".category-tab");
@@ -780,13 +791,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const variableAddonNames = [];
     applicableAddons.forEach((addon) => {
       if (selectedAddons.has(addon.id)) {
+        const qty = getAddonQty(addon);
         if (addon.pricingType === "variable") {
-          variableAddonNames.push(addon.label);
-          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}</span><span>As per order</span></div>`);
+          variableAddonNames.push(qty > 1 ? `${addon.label} (${qty}×)` : addon.label);
+          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}${qty > 1 ? ` (${qty}×)` : ""}</span><span>As per order</span></div>`);
         } else {
-          const p = Number(addon.price || 0) * selectedRoomCount;
+          const p = Number(addon.price || 0) * selectedRoomCount * qty;
           fixedAddonTotal += p;
-          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)} (${selectedRoomCount}×)</span><span>${formatRupees(p)}</span></div>`);
+          const multLabel = qty > 1 ? `${selectedRoomCount}×${qty}` : `${selectedRoomCount}×`;
+          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)} (${multLabel})</span><span>${formatRupees(p)}</span></div>`);
         }
       }
     });
@@ -842,15 +855,31 @@ document.addEventListener("DOMContentLoaded", async () => {
           ${applicableAddons.length ? applicableAddons.map((addon) => {
             const checked = selectedAddons.has(addon.id);
             const isVar = addon.pricingType === "variable";
-            const priceLabel = isVar ? "As per order" : `+ ${formatRupees(addon.price || 0)}`;
+            const hasLimit = Boolean(addon.limitEnabled);
+            const maxQty = getAddonMax(addon);
+            const qty = getAddonQty(addon);
+            const unitPrice = Number(addon.price || 0);
+            const priceLabel = isVar
+              ? "As per order"
+              : `+ ${formatRupees(checked && hasLimit ? unitPrice * qty : unitPrice)}`;
+            const stepperHtml = checked && hasLimit ? `
+              <span class="addon-stepper" role="group" aria-label="${escapeHtml(addon.label)} quantity">
+                <button type="button" class="addon-step-btn" data-addon-minus="${escapeHtml(addon.id)}" ${qty <= 1 ? "disabled" : ""} aria-label="Decrease ${escapeHtml(addon.label)}">−</button>
+                <span class="addon-step-val">${qty}</span>
+                <button type="button" class="addon-step-btn" data-addon-plus="${escapeHtml(addon.id)}" ${qty >= maxQty ? "disabled" : ""} aria-label="Increase ${escapeHtml(addon.label)}">+</button>
+              </span>
+            ` : "";
             return `
-              <label class="addon-row ${checked ? "selected" : ""}">
-                <span class="addon-left">
+              <div class="addon-row ${checked ? "selected" : ""}">
+                <label class="addon-left">
                   <input type="checkbox" data-addon-id="${escapeHtml(addon.id)}" ${checked ? "checked" : ""} />
                   <span>${escapeHtml(addon.label)}</span>
+                </label>
+                <span class="addon-right">
+                  ${stepperHtml}
+                  <span class="addon-price">${priceLabel}</span>
                 </span>
-                <span class="addon-price">${priceLabel}</span>
-              </label>
+              </div>
             `;
           }).join("") : `<p class="room-option-desc">No add-ons available.</p>`}
         </div>
@@ -903,8 +932,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     residencyFormCardEl.querySelectorAll("[data-addon-id]").forEach((cb) => {
       cb.addEventListener("change", () => {
         const id = cb.dataset.addonId;
-        if (cb.checked) selectedAddons.add(id);
-        else selectedAddons.delete(id);
+        if (cb.checked) {
+          selectedAddons.add(id);
+          if (!addonQuantities.has(id)) addonQuantities.set(id, 1);
+        } else {
+          selectedAddons.delete(id);
+        }
+        renderResidencyForm();
+      });
+    });
+
+    residencyFormCardEl.querySelectorAll("[data-addon-minus]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = btn.dataset.addonMinus;
+        const cur = addonQuantities.get(id) || 1;
+        addonQuantities.set(id, Math.max(1, cur - 1));
+        renderResidencyForm();
+      });
+    });
+
+    residencyFormCardEl.querySelectorAll("[data-addon-plus]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = btn.dataset.addonPlus;
+        const addon = applicableAddons.find((a) => a.id === id);
+        const maxQty = addon ? getAddonMax(addon) : 1;
+        const cur = addonQuantities.get(id) || 1;
+        addonQuantities.set(id, Math.min(maxQty, cur + 1));
         renderResidencyForm();
       });
     });
@@ -920,7 +977,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     document.getElementById("bookResidencyBtn")?.addEventListener("click", () => {
-      const addonLabels = applicableAddons.filter((a) => selectedAddons.has(a.id)).map((a) => a.label);
+      const addonLabels = applicableAddons
+        .filter((a) => selectedAddons.has(a.id))
+        .map((a) => {
+          const qty = getAddonQty(a);
+          return a.limitEnabled && qty > 1 ? `${a.label} (${qty}×)` : a.label;
+        });
       const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
       openModal(
         `Srineevasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,

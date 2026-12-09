@@ -2025,6 +2025,53 @@ body.intro-running .logo-link .logo-img {
   display: flex;
   align-items: center;
   gap: 10px;
+  cursor: pointer;
+  flex: 1;
+}
+
+.addon-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.addon-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+
+.addon-step-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-cream);
+  background-color: var(--bg-cream);
+  color: var(--bg-maroon);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.addon-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.addon-step-val {
+  min-width: 16px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--bg-maroon);
 }
 
 .addon-price {

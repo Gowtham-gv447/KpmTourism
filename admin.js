@@ -1,5 +1,6 @@
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "srineevasa2026";
+const ADMIN_PASS_STORAGE_KEY = "srineevasa_admin_pass";
 const AUTH_SESSION_KEY = "srineevasa_admin_auth";
 const AUTH_HEADER_KEY = "srineevasa_admin_basic";
 
@@ -13,6 +14,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const toast = document.getElementById("toast");
 
   let siteData = getSiteData();
+
+  function getActiveAdminPassword() {
+    return siteData?.security?.adminPassword || localStorage.getItem(ADMIN_PASS_STORAGE_KEY) || ADMIN_PASS;
+  }
 
   async function showDashboard() {
     loginView.hidden = true;
@@ -44,7 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       ok = res.ok;
     } catch {
-      ok = user === ADMIN_USER && pass === ADMIN_PASS;
+      ok = user === ADMIN_USER && pass === getActiveAdminPassword();
     }
 
     if (ok) {
@@ -1558,6 +1563,17 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Amount (₹)</span>
             <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} />
           </label>
+          <label class="field" style="width:auto; min-width:110px; justify-content:center;">
+            <span>Count Limit</span>
+            <span style="display:flex; align-items:center; gap:6px; height:38px;">
+              <input type="checkbox" data-a-limit-enabled ${a.limitEnabled ? "checked" : ""} />
+              <span style="font-size:12px; color:#555;">Enable</span>
+            </span>
+          </label>
+          <label class="field" style="width:100px;">
+            <span>Max Count</span>
+            <input type="number" min="1" data-a-limit value="${Math.max(1, Number(a.maxCount || 1))}" ${a.limitEnabled ? "" : "disabled"} />
+          </label>
           <button type="button" class="btn btn-danger btn-sm" data-del-addon="${i}">Remove</button>
         </div>
         ${renderRoomCheckboxes(a.roomIds)}
@@ -1574,6 +1590,17 @@ document.addEventListener("DOMContentLoaded", () => {
           priceInput.value = "0";
         } else {
           priceInput.disabled = false;
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-a-limit-enabled]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const limitInput = cb.closest(".item-box").querySelector("[data-a-limit]");
+        if (!limitInput) return;
+        limitInput.disabled = !cb.checked;
+        if (cb.checked && (!limitInput.value || Number(limitInput.value) < 1)) {
+          limitInput.value = "1";
         }
       });
     });
@@ -1770,6 +1797,8 @@ document.addEventListener("DOMContentLoaded", () => {
       label: "New Add-on",
       pricingType: "fixed",
       price: 300,
+      limitEnabled: false,
+      maxCount: 1,
       roomIds: siteData.residency.roomOptions.map((r) => r.id),
     });
     renderAddonsMasterEditor();
@@ -1873,11 +1902,15 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.residency.roomAddons = Array.from(boxes).map((box, idx) => {
       const pricingType = box.querySelector("[data-a-type]").value;
       const price = pricingType === "variable" ? 0 : Number(box.querySelector("[data-a-price]").value || 0);
+      const limitEnabled = box.querySelector("[data-a-limit-enabled]")?.checked ?? false;
+      const maxCount = Math.max(1, Number(box.querySelector("[data-a-limit]")?.value || 1));
       return {
         id: siteData.residency.roomAddons[idx]?.id || `addon-${idx + 1}`,
         label: box.querySelector("[data-a-label]").value.trim(),
         pricingType,
         price,
+        limitEnabled,
+        maxCount,
         roomIds: collectAssignedRooms(box),
       };
     }).filter((a) => a.label);
@@ -2434,6 +2467,93 @@ document.addEventListener("DOMContentLoaded", () => {
         toast.textContent = "Changes saved! Refresh the main website to view updates.";
       }, 3000);
     }
+  });
+
+  document.getElementById("secUpdatePassBtn")?.addEventListener("click", async () => {
+    const curEl = document.getElementById("secCurrentPass");
+    const newEl = document.getElementById("secNewPass");
+    const confEl = document.getElementById("secConfirmPass");
+    const msgEl = document.getElementById("secPassMsg");
+    if (!curEl || !newEl || !confEl || !msgEl) return;
+
+    const curPass = curEl.value;
+    const newPass = newEl.value;
+    const confPass = confEl.value;
+    msgEl.hidden = true;
+
+    if (curPass !== getActiveAdminPassword()) {
+      msgEl.textContent = "Current password is incorrect.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPass.length < 6) {
+      msgEl.textContent = "New password must be at least 6 characters.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPass !== confPass) {
+      msgEl.textContent = "New password and confirmation do not match.";
+      msgEl.hidden = false;
+      return;
+    }
+
+    siteData.security = { ...(siteData.security || {}), adminPassword: newPass };
+    localStorage.setItem(ADMIN_PASS_STORAGE_KEY, newPass);
+    sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${ADMIN_USER}:${newPass}`));
+    await saveSiteData(siteData);
+
+    curEl.value = "";
+    newEl.value = "";
+    confEl.value = "";
+    toast.textContent = "Admin login password updated!";
+    toast.hidden = false;
+    setTimeout(() => {
+      toast.hidden = true;
+      toast.textContent = "Changes saved! Refresh the main website to view updates.";
+    }, 3000);
+  });
+
+  document.getElementById("secUpdatePinBtn")?.addEventListener("click", async () => {
+    const curEl = document.getElementById("secCurrentPin");
+    const newEl = document.getElementById("secNewPin");
+    const confEl = document.getElementById("secConfirmPin");
+    const msgEl = document.getElementById("secPinMsg");
+    if (!curEl || !newEl || !confEl || !msgEl) return;
+
+    const curPin = curEl.value.trim();
+    const newPin = newEl.value.trim();
+    const confPin = confEl.value.trim();
+    const activePin = siteData.residency.fieldLockPin || CAPACITY_PIN;
+    msgEl.hidden = true;
+
+    if (curPin !== activePin) {
+      msgEl.textContent = "Current PIN is incorrect.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPin.length < 4) {
+      msgEl.textContent = "New PIN must be at least 4 characters.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPin !== confPin) {
+      msgEl.textContent = "New PIN and confirmation do not match.";
+      msgEl.hidden = false;
+      return;
+    }
+
+    siteData.residency.fieldLockPin = newPin;
+    await saveSiteData(siteData);
+
+    curEl.value = "";
+    newEl.value = "";
+    confEl.value = "";
+    toast.textContent = "Field lock PIN updated!";
+    toast.hidden = false;
+    setTimeout(() => {
+      toast.hidden = true;
+      toast.textContent = "Changes saved! Refresh the main website to view updates.";
+    }, 3000);
   });
 
   function escapeAttr(str) {

@@ -479,40 +479,85 @@ document.addEventListener("DOMContentLoaded", () => {
     grid.querySelectorAll("[data-add-sched-offer]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const roomId = btn.dataset.addSchedOffer;
-        const comp = grid.querySelector(`[data-offer-composer="${roomId}"]`);
-        if (comp) comp.hidden = !comp.hidden;
-      });
-    });
+        const rIdx = Number(btn.dataset.schedIdx || 0);
+        const modal = document.getElementById("adminAddOfferModal");
+        if (!modal) return;
 
-    grid.querySelectorAll("[data-co-cancel]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const comp = grid.querySelector(`[data-offer-composer="${btn.dataset.coCancel}"]`);
-        if (comp) comp.hidden = true;
-      });
-    });
+        const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const today = new Date();
+        const tomorrow = new Date(today);
+        tomorrow.setDate(today.getDate() + 1);
 
-    grid.querySelectorAll("[data-co-tick]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const roomId = btn.dataset.coTick;
-        const comp = grid.querySelector(`[data-offer-composer="${roomId}"]`);
-        if (!comp) return;
-        const pct = comp.querySelector("[data-co-pct]")?.value.trim();
-        const amt = comp.querySelector("[data-co-amt]")?.value.trim();
-        const start = comp.querySelector("[data-co-start]")?.value;
-        const end = comp.querySelector("[data-co-end]")?.value;
-        const label = pct ? `${pct}% OFF` : (amt ? `₹ ${amt} Off` : "");
-        if (!label || !start || !end) {
-          alert("Please enter Offer % or Amount, From Date/Time, and To Date/Time.");
-          return;
-        }
-        if (!Array.isArray(siteData.residency.scheduledOffersByRoom[roomId])) {
-          siteData.residency.scheduledOffersByRoom[roomId] = [];
-        }
-        siteData.residency.scheduledOffersByRoom[roomId].push({ label, startDateTime: start, endDateTime: end });
-        comp.hidden = true;
-        const rIdx = rooms.findIndex((rm) => rm.id === roomId);
-        if (rIdx >= 0) renderRoomCalendar(roomId, rIdx);
-        await persistAllToServer("Offer added to calendar!");
+        document.getElementById("adminAddOfferSub").textContent = `Room ${rIdx + 1} · Select discount and dates to highlight on the calendar.`;
+        const typeSel = document.getElementById("addOfferType");
+        const valInput = document.getElementById("addOfferVal");
+        const valLabel = document.getElementById("addOfferValLabel");
+        const fDate = document.getElementById("addOfferFromDate");
+        const fTime = document.getElementById("addOfferFromTime");
+        const tDate = document.getElementById("addOfferToDate");
+        const tTime = document.getElementById("addOfferToTime");
+
+        typeSel.value = "pct";
+        valLabel.textContent = "Discount (%)";
+        valInput.value = "";
+        valInput.placeholder = "20";
+        fDate.value = fmtDate(today);
+        fTime.value = "00:00";
+        tDate.value = fmtDate(tomorrow);
+        tTime.value = "23:59";
+        modal.hidden = false;
+
+        typeSel.onchange = () => {
+          valLabel.textContent = typeSel.value === "pct" ? "Discount (%)" : "Discount Amount (₹)";
+          valInput.placeholder = typeSel.value === "pct" ? "20" : "500";
+        };
+
+        modal.querySelectorAll("[data-offer-preset]").forEach((pBtn) => {
+          pBtn.onclick = () => {
+            const p = pBtn.dataset.offerPreset;
+            const d0 = new Date();
+            const d1 = new Date(d0);
+            if (p === "today") {
+              fDate.value = fmtDate(d0);
+              tDate.value = fmtDate(d0);
+            } else if (p === "tomorrow") {
+              d1.setDate(d0.getDate() + 1);
+              fDate.value = fmtDate(d1);
+              tDate.value = fmtDate(d1);
+            } else {
+              d1.setDate(d0.getDate() + 2);
+              fDate.value = fmtDate(d0);
+              tDate.value = fmtDate(d1);
+            }
+          };
+        });
+
+        modal.querySelectorAll('input[type="date"], input[type="time"]').forEach((inp) => {
+          inp.onclick = () => {
+            if (typeof inp.showPicker === "function") {
+              try { inp.showPicker(); } catch {}
+            }
+          };
+        });
+
+        document.getElementById("addOfferCancelBtn").onclick = () => { modal.hidden = true; };
+        document.getElementById("addOfferSaveBtn").onclick = async () => {
+          const v = valInput.value.trim();
+          const label = v ? (typeSel.value === "pct" ? `${v}% OFF` : `₹ ${v} Off`) : "";
+          if (!label || !fDate.value || !tDate.value) {
+            alert("Please enter Offer value, From Date, and To Date.");
+            return;
+          }
+          const startDateTime = `${fDate.value}T${fTime.value || "00:00"}`;
+          const endDateTime = `${tDate.value}T${tTime.value || "23:59"}`;
+          if (!Array.isArray(siteData.residency.scheduledOffersByRoom[roomId])) {
+            siteData.residency.scheduledOffersByRoom[roomId] = [];
+          }
+          siteData.residency.scheduledOffersByRoom[roomId].push({ label, startDateTime, endDateTime });
+          modal.hidden = true;
+          renderRoomCalendar(roomId, rIdx);
+          await persistAllToServer("Offer added to calendar!");
+        };
       });
     });
 

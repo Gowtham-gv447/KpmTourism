@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209w" />
+  <link rel="stylesheet" href="admin.css?v=20261209x" />
 </head>
 <body>
   <!-- Login View -->
@@ -510,7 +510,63 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209w"></script>
-  <script src="admin.js?v=20261209w"></script>
+  <!-- Modern Add Offer Modal -->
+  <div id="adminAddOfferModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:480px;" role="dialog" aria-modal="true" aria-labelledby="adminAddOfferTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">FESTIVAL / SPECIAL OFFER</p>
+          <h2 id="adminAddOfferTitle">Schedule Room Offer</h2>
+        </div>
+      </div>
+      <p class="helper-text" id="adminAddOfferSub" style="margin-bottom:12px;"></p>
+      <div class="stack-list" style="gap:12px;">
+        <div class="grid-2">
+          <label class="field">
+            <span>Offer Type</span>
+            <select id="addOfferType">
+              <option value="pct">Percentage (% OFF)</option>
+              <option value="amt">Flat Discount (₹ Off)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span id="addOfferValLabel">Discount (%)</span>
+            <input type="number" id="addOfferVal" min="1" placeholder="20" />
+          </label>
+        </div>
+        <div class="inline-row" style="gap:8px; flex-wrap:wrap;">
+          <span style="font-size:12px; font-weight:600; color:var(--gold-muted);">Quick Pick:</span>
+          <button type="button" class="btn btn-outline btn-sm" data-offer-preset="today">Today</button>
+          <button type="button" class="btn btn-outline btn-sm" data-offer-preset="tomorrow">Tomorrow</button>
+          <button type="button" class="btn btn-outline btn-sm" data-offer-preset="weekend">3 Days</button>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>From Date</span>
+            <input type="date" id="addOfferFromDate" />
+          </label>
+          <label class="field">
+            <span>From Time</span>
+            <input type="time" id="addOfferFromTime" value="00:00" />
+          </label>
+          <label class="field">
+            <span>To Date</span>
+            <input type="date" id="addOfferToDate" />
+          </label>
+          <label class="field">
+            <span>To Time</span>
+            <input type="time" id="addOfferToTime" value="23:59" />
+          </label>
+        </div>
+      </div>
+      <div class="crop-actions" style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="addOfferCancelBtn" class="btn btn-outline btn-sm">✕ Cancel</button>
+        <button type="button" id="addOfferSaveBtn" class="btn btn-maroon btn-sm">✓ Apply to Calendar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="store.js?v=20261209x"></script>
+  <script src="admin.js?v=20261209x"></script>
 </body>
 </html>

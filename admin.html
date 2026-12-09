@@ -574,7 +574,7 @@
 
   <!-- Unified Master Lock Modal (Room Lock Tab + Field Lock Tab) -->
   <div id="adminMasterLockModal" class="crop-backdrop" hidden>
-    <div class="crop-dialog" style="max-width:520px;" role="dialog" aria-modal="true" aria-labelledby="adminMasterLockTitle">
+    <div class="crop-dialog" style="max-width:520px; max-height:82vh; overflow-y:auto;" role="dialog" aria-modal="true" aria-labelledby="adminMasterLockTitle">
       <div class="crop-head">
         <div>
           <p class="eyebrow">ACCESS &amp; LOCK CONTROLS</p>
@@ -585,19 +585,20 @@
         <button type="button" class="admin-room-tab active" data-mlock-tab="room">🔒 Room Lock</button>
         <button type="button" class="admin-room-tab" data-mlock-tab="field">🛡️ Field Lock</button>
       </div>
-      <div id="mlockRoomPane" class="stack-list" style="gap:8px; margin-top:10px;">
-        <p class="helper-text">Tick rooms to lock them as unavailable on the website:</p>
-        <div id="mlockRoomList" class="stack-list" style="gap:8px;"></div>
+      <div id="mlockRoomPane" style="margin-top:12px;">
+        <p class="helper-text" style="margin-bottom:10px;">Tick rooms to lock them as unavailable on the website:</p>
+        <div id="mlockRoomList" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;"></div>
       </div>
-      <div id="mlockFieldPane" class="stack-list" style="gap:8px; margin-top:10px;" hidden>
-        <p class="helper-text">Tick which rooms (R1, R2, R3) should lock each field behind your 4-digit PIN:</p>
-        <div id="mlockFieldList" class="stack-list" style="max-height:250px; overflow-y:auto; gap:8px; border:1px solid var(--border-cream); border-radius:6px; padding:10px; background:var(--bg-page);"></div>
-        <label class="field" style="margin-top:6px;">
-          <span>Set 4-Digit Lock PIN</span>
-          <input type="password" id="mlockPinInput" maxlength="4" inputmode="numeric" placeholder="2026" style="letter-spacing:0.25em; font-size:16px;" />
-        </label>
+      <div id="mlockFieldPane" style="margin-top:12px;" hidden>
+        <p class="helper-text" style="margin-bottom:8px;">Tick the field checkbox to lock all rooms, or pick R1 / R2 / R3:</p>
+        <div id="mlockFieldList" class="stack-list" style="max-height:230px; overflow-y:auto; gap:8px; border:1px solid var(--border-cream); border-radius:6px; padding:10px; background:var(--bg-page);"></div>
       </div>
-      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+      <label class="field" style="margin-top:12px;">
+        <span id="mlockPinLabel">Enter 4-Digit PIN</span>
+        <input type="password" id="mlockPinInput" maxlength="4" inputmode="numeric" placeholder="••••" style="letter-spacing:0.25em; font-size:16px;" />
+      </label>
+      <p id="mlockPinError" class="helper-text" style="color:#991b1b; margin-top:4px;" hidden>Incorrect 4-digit PIN.</p>
+      <div class="crop-actions" style="margin-top:14px; display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" id="mlockCancelBtn" class="btn btn-outline btn-sm">Close</button>
         <button type="button" id="mlockSaveBtn" class="btn btn-maroon btn-sm">🔒 Save Locks</button>
       </div>

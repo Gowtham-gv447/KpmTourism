@@ -268,10 +268,12 @@ document.addEventListener("DOMContentLoaded", () => {
         `);
       }
 
+      const isCalLocked = !capacityUnlocked && ((siteData.residency.fieldLocks || {})[roomId] || []).includes("calendar");
+
       wrap.innerHTML = `
         <div class="admin-cal-head">
           <button type="button" class="btn btn-outline btn-sm" data-cal-prev="${roomId}">‹ Prev</button>
-          <span class="admin-cal-title">${escapeAttr(monthName)}</span>
+          <span class="admin-cal-title">${escapeAttr(monthName)} ${isCalLocked ? "🔒" : ""}</span>
           <button type="button" class="btn btn-outline btn-sm" data-cal-next="${roomId}">Next ›</button>
         </div>
         <div class="admin-cal-grid">
@@ -334,9 +336,32 @@ document.addEventListener("DOMContentLoaded", () => {
         };
       }
 
+      function openPinGateForCal() {
+        const pinModal = document.getElementById("adminPinModal");
+        const pinInput = document.getElementById("adminPinInput");
+        const pinErr = document.getElementById("adminPinError");
+        if (!pinModal || !pinInput) return;
+        pinInput.value = "";
+        if (pinErr) pinErr.hidden = true;
+        pinModal.hidden = false;
+        setTimeout(() => pinInput.focus(), 50);
+        const activePin = siteData.residency.fieldLockPin || CAPACITY_PIN;
+        document.getElementById("adminPinCancelBtn").onclick = () => { pinModal.hidden = true; };
+        document.getElementById("adminPinUnlockBtn").onclick = () => {
+          if (pinInput.value.trim() === activePin) {
+            capacityUnlocked = true;
+            pinModal.hidden = true;
+            renderInventoryEditor(bookingsList);
+          } else if (pinErr) {
+            pinErr.hidden = false;
+          }
+        };
+      }
+
       wrap.querySelectorAll("[data-cal-offer-idx]").forEach((badge) => {
         badge.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (isCalLocked) { openPinGateForCal(); return; }
           openOfferModalByIdx(Number(badge.dataset.calOfferIdx));
         });
       });
@@ -344,6 +369,7 @@ document.addEventListener("DOMContentLoaded", () => {
       wrap.querySelectorAll("[data-dual-offer]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (isCalLocked) { openPinGateForCal(); return; }
           openOfferModalByIdx(Number(btn.dataset.dualOffer));
         });
       });
@@ -351,6 +377,7 @@ document.addEventListener("DOMContentLoaded", () => {
       wrap.querySelectorAll("[data-dual-book]").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (isCalLocked) { openPinGateForCal(); return; }
           const iso = btn.dataset.dualBook;
           const cell = wrap.querySelector(`[data-cal-day="${iso}"]`);
           if (cell) {
@@ -362,6 +389,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       wrap.querySelectorAll("[data-cal-day]").forEach((cell) => {
         cell.addEventListener("click", async () => {
+          if (isCalLocked) { openPinGateForCal(); return; }
           if (cell.dataset.hasDual === "1") {
             cell.classList.toggle("show-dual");
             return;

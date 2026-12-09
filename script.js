@@ -826,14 +826,14 @@ document.addEventListener("DOMContentLoaded", async () => {
           </div>
         </div>` : ""}
 
-        <div class="config-block">
+        ${room.guestsAvailable !== false ? `<div class="config-block">
           <p class="temples-label">GUESTS (MAX ${maxGuests})</p>
           <div class="guest-stepper">
             <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
             <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
             <button type="button" class="guest-step-btn" id="guestPlusBtn" aria-label="Increase guests" ${selectedGuestCount >= maxGuests ? "disabled" : ""}>+</button>
           </div>
-        </div>
+        </div>` : ""}
       </div>
 
       <div class="config-block">

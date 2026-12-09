@@ -150,7 +150,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 return `
               <div class="grid-2">
                 <label class="field"><span>Room Name ${isF("name") ? "🔒" : ""}</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" ${ro("name")} /></label>
-                <label class="field"><span>Guest Capacity ${isF("capacity") ? "🔒" : ""}</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${ro("capacity")} /></label>
+                <div class="field">
+                  <label class="checkbox-inline" style="margin-bottom:4px;">
+                    <input type="checkbox" data-r-guests-avail ${r.guestsAvailable !== false ? "checked" : ""} ${dis("capacity")} />
+                    <span>Show Guests Option ${isF("capacity") ? "🔒" : ""}</span>
+                  </label>
+                  <input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${ro("capacity")} />
+                </div>
                 <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">
@@ -1721,6 +1727,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: `Room ${siteData.residency.roomOptions.length + 1}`,
       capacity: "2 Guests",
       availability: "Available",
+      guestsAvailable: true,
       acAvailable: true,
       nonAcAvailable: true,
       acPrice: "₹ 2,000",
@@ -1826,6 +1833,7 @@ document.addEventListener("DOMContentLoaded", () => {
       name: box.querySelector('[data-r-field="name"]')?.value.trim() || `Room ${idx + 1}`,
       capacity: box.querySelector('[data-r-field="capacity"]')?.value.trim() || "2 Guests",
       availability: siteData.residency.roomOptions[idx]?.availability || "Available",
+      guestsAvailable: box.querySelector("[data-r-guests-avail]")?.checked ?? true,
       acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
       nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
       acPrice: box.querySelector('[data-r-field="acPrice"]')?.value.trim() || "",

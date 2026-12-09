@@ -1735,9 +1735,12 @@ document.addEventListener("DOMContentLoaded", () => {
           <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
         </div>
         <div class="field" style="margin-top:8px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
             <span>Temple List</span>
-            <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" data-add-top10-temples="${i}">+ Add Top 10 Temples</button>
+              <button type="button" class="btn btn-outline btn-sm" data-add-pkg-temple="${i}">+ Add Temple</button>
+            </div>
           </div>
           <div class="stack-list" style="gap:6px;">
             ${temples.map((t, ti) => {
@@ -1767,6 +1770,36 @@ document.addEventListener("DOMContentLoaded", () => {
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
         renderPackagesEditor();
     renderTransportEditor();
+      });
+    });
+
+    const TOP_10_KANCHI_TEMPLES = [
+      "Kamakshi Amman Temple",
+      "Ekambareswarar Temple",
+      "Kailasanathar Temple",
+      "Varadharaja Perumal Temple",
+      "Kachapeshwarar Temple",
+      "Ulagalantha Perumal Temple",
+      "Kumarakottam Murugan Temple",
+      "Chitragupta Swamy Temple",
+      "Vaikunta Perumal Temple",
+      "Ashtabujakaram (Adikesava Perumal) Temple",
+    ];
+
+    container.querySelectorAll("[data-add-top10-temples]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectPackages();
+        const idx = Number(btn.dataset.addTop10Temples);
+        if (!Array.isArray(siteData.packages[idx].temples)) siteData.packages[idx].temples = [];
+        const existing = new Set(
+          siteData.packages[idx].temples.map((t) => (typeof t === "string" ? t : t?.name || "").trim().toLowerCase())
+        );
+        TOP_10_KANCHI_TEMPLES.forEach((name) => {
+          if (!existing.has(name.toLowerCase())) {
+            siteData.packages[idx].temples.push({ name, price: 0 });
+          }
+        });
+        renderPackagesEditor();
       });
     });
 

@@ -1247,7 +1247,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getEnabledTransportOptions() {
     if (Array.isArray(siteData.transportOptions) && siteData.transportOptions.length) {
-      const enabled = siteData.transportOptions
+      return siteData.transportOptions
         .filter((t) => t.enabled !== false && (t.name || t.id))
         .map((t) => {
           const name = t.name || t.id;
@@ -1257,7 +1257,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             price: t.price || "",
           };
         });
-      if (enabled.length) return enabled;
     }
     return TRANSPORT_OPTIONS;
   }

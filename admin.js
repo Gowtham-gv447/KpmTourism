@@ -1668,8 +1668,10 @@ document.addEventListener("DOMContentLoaded", () => {
             return `
       <div class="item-box" data-mt-idx="${i}">
         <div class="inline-row" style="align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline btn-sm" data-mt-toggle="${i}" title="Expand/Collapse Photos & Videos" style="min-width:34px; padding:6px 8px;">${isExp ? "▾" : "▸"}</button>
-          <input type="text" data-mt-name value="${escapeAttr(t.name || "")}" placeholder="Temple Name" style="flex:2; min-width:180px;" />
+          <button type="button" data-mt-toggle="${i}" title="Expand/Collapse Photos & Videos" style="width:28px; height:28px; border-radius:6px; border:1px solid #d9cbb3; background:#fff; color:#5a1e24; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; flex-shrink:0;">${isExp ? "▾" : "▸"}</button>
+          <label class="field" style="flex:2; min-width:180px; margin:0;">
+            <input type="text" data-mt-name value="${escapeAttr(t.name || "")}" placeholder="Temple Name" />
+          </label>
           <div style="display:flex; align-items:center; gap:10px; flex:1; justify-content:center; flex-wrap:wrap;">
             ${pkgs.map((p, pi) => {
               const checked = pkgIds.includes(p.id);

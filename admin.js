@@ -946,6 +946,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCompEditor();
     renderAddonsMasterEditor();
     renderPackagesEditor();
+    renderTransportEditor();
 
     document.getElementById("contactPhone").value = siteData.contact.phone;
     document.getElementById("contactWhatsapp").value = siteData.contact.whatsapp;
@@ -1607,6 +1608,84 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const DEFAULT_TRANSPORT_OPTIONS = [
+    { id: "Auto (Max 3 Members)", name: "Auto (Max 3 Members)", price: "₹ 1,500", enabled: true },
+    { id: "4-Seater Car (Non-AC)", name: "4-Seater Car (Non-AC)", price: "₹ 2,500", enabled: true },
+    { id: "4-Seater Car (AC)", name: "4-Seater Car (AC)", price: "₹ 3,000", enabled: true },
+    { id: "7-Seater Car (4–6 Members, Non-AC)", name: "7-Seater Car (4–6 Members, Non-AC)", price: "₹ 4,500", enabled: true },
+    { id: "7-Seater Car (4–6 Members, AC)", name: "7-Seater Car (4–6 Members, AC)", price: "₹ 5,000", enabled: true },
+  ];
+
+  function renderTransportEditor() {
+    const container = document.getElementById("transportEditor");
+    if (!container) return;
+    if (!Array.isArray(siteData.transportOptions) || !siteData.transportOptions.length) {
+      siteData.transportOptions = structuredClone(DEFAULT_TRANSPORT_OPTIONS);
+    }
+    container.innerHTML = siteData.transportOptions
+      .map(
+        (tr, i) => `
+      <div class="item-box" data-tr-idx="${i}">
+        <div class="inline-row" style="align-items:flex-end;">
+          <label class="field" style="width:auto; min-width:110px; justify-content:center;">
+            <span>Show on Site</span>
+            <span style="display:flex; align-items:center; gap:6px; height:38px;">
+              <input type="checkbox" data-tr-enabled ${tr.enabled !== false ? "checked" : ""} />
+              <span style="font-size:12px; color:#555;">Enable</span>
+            </span>
+          </label>
+          <label class="field" style="flex:2; min-width:220px;">
+            <span>Vehicle / Transport Name</span>
+            <input type="text" data-tr-name value="${escapeAttr(tr.name || tr.id || "")}" placeholder="e.g. 4-Seater Car (AC)" />
+          </label>
+          <label class="field" style="width:140px;">
+            <span>Price (₹)</span>
+            <input type="text" data-tr-price value="${escapeAttr(tr.price || "")}" placeholder="₹ 3,000" />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-tr="${i}">Remove</button>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+    container.querySelectorAll("[data-del-tr]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectTransport();
+        siteData.transportOptions.splice(Number(btn.dataset.delTr), 1);
+        renderTransportEditor();
+      });
+    });
+  }
+
+  document.getElementById("addTransportBtn")?.addEventListener("click", () => {
+    collectTransport();
+    siteData.transportOptions.push({
+      id: `tr-${Date.now()}`,
+      name: "New Transport (e.g. Van / Bus)",
+      price: "₹ 2,000",
+      enabled: true,
+    });
+    renderTransportEditor();
+  });
+
+  function collectTransport() {
+    const boxes = document.querySelectorAll("#transportEditor .item-box");
+    siteData.transportOptions = Array.from(boxes)
+      .map((box, idx) => {
+        const name = box.querySelector("[data-tr-name]")?.value.trim() || "";
+        const price = box.querySelector("[data-tr-price]")?.value.trim() || "";
+        const enabled = box.querySelector("[data-tr-enabled]")?.checked ?? true;
+        return {
+          id: name || siteData.transportOptions[idx]?.id || `tr-${idx + 1}`,
+          name,
+          price,
+          enabled,
+        };
+      })
+      .filter((tr) => tr.name);
+  }
+
   function renderPackagesEditor() {
     const container = document.getElementById("packagesEditor");
     container.innerHTML = siteData.packages
@@ -1673,6 +1752,7 @@ document.addEventListener("DOMContentLoaded", () => {
         collectPackages();
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
         renderPackagesEditor();
+    renderTransportEditor();
       });
     });
 
@@ -1683,6 +1763,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!Array.isArray(siteData.packages[idx].temples)) siteData.packages[idx].temples = [];
         siteData.packages[idx].temples.push("New Temple");
         renderPackagesEditor();
+    renderTransportEditor();
       });
     });
 
@@ -1692,6 +1773,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const [pIdx, tIdx] = btn.dataset.delPkgTemple.split(":").map(Number);
         siteData.packages[pIdx]?.temples?.splice(tIdx, 1);
         renderPackagesEditor();
+    renderTransportEditor();
       });
     });
 
@@ -1861,6 +1943,7 @@ document.addEventListener("DOMContentLoaded", () => {
       buttonStyle: "gold",
     });
     renderPackagesEditor();
+    renderTransportEditor();
   });
 
   document.getElementById("addTempleBtn")?.addEventListener("click", () => {
@@ -2018,6 +2101,7 @@ document.addEventListener("DOMContentLoaded", () => {
     collectComp();
     collectAddonsMaster();
     collectPackages();
+    collectTransport();
 
     siteData.contact.phone = document.getElementById("contactPhone").value.trim();
     siteData.contact.whatsapp = document.getElementById("contactWhatsapp").value.trim();

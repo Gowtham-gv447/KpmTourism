@@ -1245,6 +1245,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   ];
   let selectedTransport = TRANSPORT_OPTIONS[0].id;
 
+  function getEnabledTransportOptions() {
+    if (Array.isArray(siteData.transportOptions) && siteData.transportOptions.length) {
+      const enabled = siteData.transportOptions
+        .filter((t) => t.enabled !== false && (t.name || t.id))
+        .map((t) => {
+          const name = t.name || t.id;
+          return {
+            id: t.id || name,
+            label: t.price ? `${name} — ${t.price}` : name,
+            price: t.price || "",
+          };
+        });
+      if (enabled.length) return enabled;
+    }
+    return TRANSPORT_OPTIONS;
+  }
+
   // Get temples list from siteData.customTemples (managed via Admin Tool)
   function getUniqueTemplesList() {
     const map = new Map();
@@ -1281,7 +1298,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (expandedTourIndex >= pkgs.length) expandedTourIndex = -1;
     if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length) selectedTourIndex = 0;
 
-    const transportOptions = TRANSPORT_OPTIONS;
+    const transportOptions = getEnabledTransportOptions();
+    if (!transportOptions.some((t) => t.id === selectedTransport)) {
+      selectedTransport = transportOptions[0]?.id || "";
+    }
 
     const pkgsHtml = pkgs.map((pkg, idx) => {
       const isExp = expandedTourIndex === idx;
@@ -1337,7 +1357,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport:</p>
                 <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
                   <div style="display: grid; grid-template-columns: 1fr; gap: 8px;">
-                    ${[transportOptions[0]]
+                    ${transportOptions
                       .map((tr) => {
                         const isSel = selectedTransport === tr.id;
                         return `
@@ -1438,7 +1458,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!pkg) return;
 
     const title = pkg.name || "Tour Package";
-    const selectedTr = TRANSPORT_OPTIONS.find((t) => t.id === selectedTransport) || TRANSPORT_OPTIONS[0];
+    const enabledTransports = getEnabledTransportOptions();
+    const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || enabledTransports[0] || TRANSPORT_OPTIONS[0];
     const price = pkg.price || selectedTr.price;
     const fallbackImg = pkg.image || "assets/acea1.png";
 

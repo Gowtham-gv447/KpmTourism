@@ -166,6 +166,7 @@ public class SiteApiController {
         residency.put("facilities", facilities);
         Map<String, Object> siteTexts = new LinkedHashMap<>();
         Object transportOptions = null;
+        Object masterTemples = null;
         Object security = null;
         Map<String, List<String>> bookedDatesByRoom = new LinkedHashMap<>();
         if (s.getResidencyExtrasJson() != null) {
@@ -179,6 +180,7 @@ public class SiteApiController {
             if (extras.containsKey("fieldLocks")) residency.put("fieldLocks", extras.get("fieldLocks"));
             if (extras.containsKey("fieldLockPin")) residency.put("fieldLockPin", extras.get("fieldLockPin"));
             if (extras.containsKey("transportOptions")) transportOptions = extras.get("transportOptions");
+            if (extras.containsKey("masterTemples")) masterTemples = extras.get("masterTemples");
             if (extras.containsKey("security")) security = extras.get("security");
             if (extras.get("bookedDatesByRoom") instanceof Map<?, ?> bd) {
                 bd.forEach((k, v) -> {
@@ -211,6 +213,7 @@ public class SiteApiController {
         result.put("customTemples", temples);
         result.put("contact", contact);
         if (transportOptions != null) result.put("transportOptions", transportOptions);
+        if (masterTemples != null) result.put("masterTemples", masterTemples);
         if (security != null) result.put("security", security);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().mustRevalidate())
@@ -330,6 +333,7 @@ public class SiteApiController {
             if (res.containsKey("fieldLockPin")) extras.put("fieldLockPin", res.get("fieldLockPin"));
             if (payload.containsKey("siteTexts")) extras.put("siteTexts", payload.get("siteTexts"));
             if (payload.containsKey("transportOptions")) extras.put("transportOptions", payload.get("transportOptions"));
+            if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
             if (payload.containsKey("security")) extras.put("security", payload.get("security"));
             s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);

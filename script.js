@@ -1285,8 +1285,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
   }
 
+  function getTemplesForPkg(pkg) {
+    const master = Array.isArray(siteData.masterTemples) ? siteData.masterTemples : [];
+    const assigned = master
+      .filter((t) => Array.isArray(t.packageIds) && t.packageIds.includes(pkg.id) && t.name)
+      .map((t) => ({
+        name: String(t.name).trim(),
+        price: Math.max(0, Number(t.price || 0)),
+        media: Array.isArray(t.media) ? t.media : [],
+      }));
+    if (assigned.length) return assigned;
+    return (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
+  }
+
   function getSelectedTemplesForPkg(pkg) {
-    const list = (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
+    const list = getTemplesForPkg(pkg);
     if (!selectedPkgTemples.has(pkg.id)) {
       selectedPkgTemples.set(pkg.id, new Set(list.map((t) => t.name)));
     }
@@ -1313,7 +1326,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const pkgsHtml = pkgs.map((pkg, idx) => {
       const isExp = expandedTourIndex === idx;
-      const temples = (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
+      const temples = getTemplesForPkg(pkg);
       const activeSet = selectedPkgTemples.get(pkg.id) || new Set(temples.map((t) => t.name));
       if (!selectedPkgTemples.has(pkg.id)) {
         selectedPkgTemples.set(pkg.id, activeSet);
@@ -1505,8 +1518,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const duration = `${templeNames.length} ${templeNames.length === 1 ? "Place" : "Places"} Selected`;
     const meta = `${title}${selectedTr ? ` · ${selectedTr.label}` : ""}`;
 
-    const slides = templeNames.length
-      ? templeNames.map((t) => ({ name: t, src: getTemplePhoto(t, fallbackImg) }))
+    const slides = selectedTemples.length
+      ? selectedTemples.map((t) => {
+          const firstImg = Array.isArray(t.media) ? t.media.find((m) => m.type !== "video" && m.url) : null;
+          return { name: t.name, src: firstImg ? firstImg.url : getTemplePhoto(t.name, fallbackImg) };
+        })
       : [{ name: title, src: fallbackImg }];
 
     if (currentTourPhotoIndex >= slides.length) currentTourPhotoIndex = 0;

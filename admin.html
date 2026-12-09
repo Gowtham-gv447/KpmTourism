@@ -93,6 +93,7 @@
           </button>
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-packages">Packages</button>
+            <button type="button" class="sidebar-item" data-section="sec-temple-list">Temple List</button>
             <button type="button" class="sidebar-item" data-section="sec-transport">Transport &amp; Pricing</button>
           </div>
         </div>
@@ -289,6 +290,18 @@
             </div>
             <p class="helper-text">Add packages below. For each package, choose whether temples are selectable with checkboxes or mandatory, and manage its temple list.</p>
             <div id="packagesEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- Temple List (Master) -->
+        <section id="sec-temple-list" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2>Temple List</h2>
+              <button type="button" id="addMasterTempleBtn" class="btn btn-maroon btn-sm">+ Add Temple</button>
+            </div>
+            <p class="helper-text">Add temples, set prices, assign them to packages (P1, P2, etc.), and expand any temple to upload photos &amp; videos.</p>
+            <div id="masterTemplesEditor" class="stack-list"></div>
           </div>
         </section>
 
@@ -749,7 +762,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209z9"></script>
-  <script src="admin.js?v=20261209z9"></script>
+  <script src="store.js?v=20261209z10"></script>
+  <script src="admin.js?v=20261209z10"></script>
 </body>
 </html>

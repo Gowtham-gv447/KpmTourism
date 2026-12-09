@@ -954,6 +954,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCompEditor();
     renderAddonsMasterEditor();
     renderPackagesEditor();
+    renderMasterTemplesEditor();
     renderTransportEditor();
 
     document.getElementById("contactPhone").value = siteData.contact.phone;
@@ -1619,6 +1620,191 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  let expandedMasterTempleIdx = -1;
+
+  function renderMasterTemplesEditor() {
+    const container = document.getElementById("masterTemplesEditor");
+    if (!container) return;
+    if (!Array.isArray(siteData.masterTemples)) {
+      siteData.masterTemples = [];
+    }
+    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+
+    container.innerHTML = siteData.masterTemples.length
+      ? siteData.masterTemples
+          .map((t, i) => {
+            const isExp = expandedMasterTempleIdx === i;
+            const pkgIds = Array.isArray(t.packageIds) ? t.packageIds : [];
+            const media = Array.isArray(t.media) ? t.media : [];
+            return `
+      <div class="item-box" data-mt-idx="${i}">
+        <div class="inline-row" style="align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" data-mt-toggle="${i}" title="Expand/Collapse Photos & Videos" style="min-width:34px; padding:6px 8px;">${isExp ? "▾" : "▸"}</button>
+          <input type="text" data-mt-name value="${escapeAttr(t.name || "")}" placeholder="Temple Name" style="flex:2; min-width:180px;" />
+          <div style="display:flex; align-items:center; gap:10px; flex:1; justify-content:center; flex-wrap:wrap;">
+            ${pkgs.map((p, pi) => {
+              const checked = pkgIds.includes(p.id);
+              return `
+                <label class="checkbox-inline" title="${escapeAttr(p.name || `Package ${pi + 1}`)}" style="font-size:12px; font-weight:600; color:#5a1e24; cursor:pointer;">
+                  <input type="checkbox" data-mt-pkg="${escapeAttr(p.id)}" ${checked ? "checked" : ""} />
+                  <span>P${pi + 1}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+          <div class="inr-input-wrap" style="width:130px;">
+            <span class="inr-prefix" aria-hidden="true">₹</span>
+            <input type="number" min="0" data-mt-price value="${Math.max(0, Number(t.price || 0))}" placeholder="0" title="Temple Price (₹)" />
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" data-del-mt="${i}">Remove</button>
+        </div>
+
+        <div data-mt-body="${i}" ${isExp ? "" : "hidden"} style="margin-top:12px; padding-top:12px; border-top:1px dashed #e5d8c0;">
+          <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:13px; font-weight:600; color:#5a1e24;">Temple Photos &amp; Videos (${media.length})</span>
+            <div class="inline-row" style="gap:8px;">
+              <label class="btn btn-outline btn-sm" style="cursor:pointer; margin:0;">
+                + Add Photo
+                <input type="file" accept="image/*" data-mt-upload-photo="${i}" hidden />
+              </label>
+              <label class="btn btn-outline btn-sm" style="cursor:pointer; margin:0;">
+                + Add Video
+                <input type="file" accept="video/*" data-mt-upload-video="${i}" hidden />
+              </label>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px;">
+            ${media.length ? media.map((m, mi) => `
+              <div style="border:1px solid #e5d8c0; border-radius:6px; padding:6px; background:#fff; display:flex; flex-direction:column; gap:6px;">
+                ${m.type === "video"
+                  ? `<video src="${escapeAttr(m.url)}" controls style="width:100%; height:95px; object-fit:cover; border-radius:4px;"></video>`
+                  : `<img src="${escapeAttr(m.url)}" alt="Temple media" style="width:100%; height:95px; object-fit:cover; border-radius:4px;" />`}
+                <button type="button" class="btn btn-danger btn-sm" data-del-mt-media="${i}:${mi}" style="width:100%;">Remove</button>
+              </div>
+            `).join("") : `<p class="helper-text" style="margin:0;">No photos or videos uploaded yet.</p>`}
+          </div>
+        </div>
+      </div>
+    `;
+          })
+          .join("")
+      : `<p class="helper-text">No temples added yet. Click "+ Add Temple" to add one.</p>`;
+
+    container.querySelectorAll("[data-mt-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectMasterTemples();
+        const idx = Number(btn.dataset.mtToggle);
+        expandedMasterTempleIdx = expandedMasterTempleIdx === idx ? -1 : idx;
+        renderMasterTemplesEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-del-mt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectMasterTemples();
+        const idx = Number(btn.dataset.delMt);
+        siteData.masterTemples.splice(idx, 1);
+        if (expandedMasterTempleIdx === idx) expandedMasterTempleIdx = -1;
+        renderMasterTemplesEditor();
+      });
+    });
+
+    container.querySelectorAll("[data-del-mt-media]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        collectMasterTemples();
+        const [tIdx, mIdx] = btn.dataset.delMtMedia.split(":").map(Number);
+        siteData.masterTemples[tIdx]?.media?.splice(mIdx, 1);
+        renderMasterTemplesEditor();
+      });
+    });
+
+    const uploadTempleMedia = async (tIdx, blobOrFile, fileName) => {
+      const formData = new FormData();
+      formData.append("file", blobOrFile, fileName);
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
+          method: "POST",
+          headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+          body: formData,
+        });
+        if (!res.ok) throw new Error("Upload failed");
+        const data = await res.json();
+        const isVid = data.contentType && data.contentType.startsWith("video/");
+        if (!Array.isArray(siteData.masterTemples[tIdx].media)) {
+          siteData.masterTemples[tIdx].media = [];
+        }
+        siteData.masterTemples[tIdx].media.push({
+          url: `${API_BASE_URL}${data.url}`,
+          type: isVid ? "video" : "image",
+          caption: fileName,
+        });
+        renderMasterTemplesEditor();
+        markPendingSave("Temple media uploaded — click Save Changes to publish.");
+      } catch {
+        alert("Upload failed. Please check server connection.");
+      }
+    };
+
+    container.querySelectorAll("[data-mt-upload-photo]").forEach((input) => {
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const tIdx = Number(input.dataset.mtUploadPhoto);
+        collectMasterTemples();
+        if (typeof openImageCropper === "function") {
+          openImageCropper(file, (croppedBlob) => {
+            uploadTempleMedia(tIdx, croppedBlob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
+          });
+        } else {
+          uploadTempleMedia(tIdx, file, file.name);
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-mt-upload-video]").forEach((input) => {
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const tIdx = Number(input.dataset.mtUploadVideo);
+        collectMasterTemples();
+        uploadTempleMedia(tIdx, file, file.name);
+      });
+    });
+  }
+
+  document.getElementById("addMasterTempleBtn")?.addEventListener("click", () => {
+    collectMasterTemples();
+    if (!Array.isArray(siteData.masterTemples)) siteData.masterTemples = [];
+    siteData.masterTemples.push({
+      id: `mt-${Date.now()}`,
+      name: "New Temple",
+      price: 0,
+      packageIds: [],
+      media: [],
+    });
+    expandedMasterTempleIdx = siteData.masterTemples.length - 1;
+    renderMasterTemplesEditor();
+  });
+
+  function collectMasterTemples() {
+    const boxes = document.querySelectorAll("#masterTemplesEditor .item-box");
+    siteData.masterTemples = Array.from(boxes)
+      .map((box, idx) => {
+        const prev = siteData.masterTemples?.[idx] || {};
+        const name = box.querySelector("[data-mt-name]")?.value.trim() || "";
+        const price = Math.max(0, Number(box.querySelector("[data-mt-price]")?.value || 0));
+        const packageIds = Array.from(box.querySelectorAll("[data-mt-pkg]:checked")).map((cb) => cb.dataset.mtPkg);
+        return {
+          id: prev.id || `mt-${idx + 1}`,
+          name,
+          price,
+          packageIds,
+          media: Array.isArray(prev.media) ? prev.media : [],
+        };
+      })
+      .filter((t) => t.name);
+  }
+
   const DEFAULT_TRANSPORT_OPTIONS = [
     { id: "Auto (Max 3 Members)", name: "Auto (Max 3 Members)", price: "₹ 1,500", enabled: true },
     { id: "4-Seater Car (Non-AC)", name: "4-Seater Car (Non-AC)", price: "₹ 2,500", enabled: true },
@@ -1766,6 +1952,7 @@ document.addEventListener("DOMContentLoaded", () => {
         collectPackages();
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
         renderPackagesEditor();
+    renderMasterTemplesEditor();
     renderTransportEditor();
       });
     });
@@ -1777,6 +1964,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!Array.isArray(siteData.packages[idx].temples)) siteData.packages[idx].temples = [];
         siteData.packages[idx].temples.push({ name: "New Temple", price: 0 });
         renderPackagesEditor();
+    renderMasterTemplesEditor();
     renderTransportEditor();
       });
     });
@@ -1787,6 +1975,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const [pIdx, tIdx] = btn.dataset.delPkgTemple.split(":").map(Number);
         siteData.packages[pIdx]?.temples?.splice(tIdx, 1);
         renderPackagesEditor();
+    renderMasterTemplesEditor();
     renderTransportEditor();
       });
     });
@@ -1968,6 +2157,7 @@ document.addEventListener("DOMContentLoaded", () => {
       buttonStyle: "gold",
     });
     renderPackagesEditor();
+    renderMasterTemplesEditor();
     renderTransportEditor();
   });
 
@@ -2126,6 +2316,7 @@ document.addEventListener("DOMContentLoaded", () => {
     collectComp();
     collectAddonsMaster();
     collectPackages();
+    collectMasterTemples();
     collectTransport();
 
     siteData.contact.phone = document.getElementById("contactPhone").value.trim();

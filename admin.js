@@ -1635,7 +1635,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Show on Site</span>
             <span style="display:flex; align-items:center; gap:6px; height:38px;">
               <input type="checkbox" data-tr-enabled ${isEnabled ? "checked" : ""} />
-              <span style="font-size:12px; color:#555;">Enable</span>
+              <span data-tr-status-text style="font-size:12px; font-weight:600; color:${isEnabled ? "#1b5e20" : "#b71c1c"};">${isEnabled ? "Enabled" : "Disabled"}</span>
             </span>
           </label>
           <label class="field" style="flex:2; min-width:220px;">
@@ -1659,8 +1659,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const box = cb.closest(".item-box");
         const nameInp = box?.querySelector("[data-tr-name]");
         const priceInp = box?.querySelector("[data-tr-price]");
+        const statusEl = box?.querySelector("[data-tr-status-text]");
         if (nameInp) nameInp.disabled = !cb.checked;
         if (priceInp) priceInp.disabled = !cb.checked;
+        if (statusEl) {
+          statusEl.textContent = cb.checked ? "Enabled" : "Disabled";
+          statusEl.style.color = cb.checked ? "#1b5e20" : "#b71c1c";
+        }
         if (box) box.style.opacity = cb.checked ? "1" : "0.55";
       });
     });

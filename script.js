@@ -1373,7 +1373,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                       }
                       groupMap.get(base).push(tr);
                     });
-                    return groups
+                    return groups.length
+                      ? groups
                       .map((grp) => {
                         const cols = grp.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr";
                         return `
@@ -1395,7 +1396,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                           </div>
                         `;
                       })
-                      .join("");
+                      .join("")
+                      : `<p class="room-option-desc">No transport options enabled.</p>`;
                   })()}
                 </div>
               </div>

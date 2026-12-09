@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const onlineDates = new Set(activeBookings.map((b) => b.preferredDate).filter(Boolean));
         const allDates = Array.from(new Set([...(siteData.residency.bookedDatesByRoom[r.id] || []), ...onlineDates])).sort();
         return `
-          <div class="item-box" data-room-idx="${idx}" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"};">
+          <div class="item-box" data-room-idx="${idx}" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"}; ${isLocked ? "border-top: 1px solid #ef4444; border-right: 1px solid #ef4444; border-bottom: 1px solid #ef4444;" : ""}">
             <div class="inline-row room-summary-row" data-room-row-toggle="${idx}" style="justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; cursor:pointer;">
               <div style="flex:1; min-width:190px;">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -218,15 +218,16 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const onlineGuest = onlineMap.get(iso);
-        const isBooked = isFullLocked || Boolean(onlineGuest) || manualSet.has(iso);
+        const isActuallyBooked = Boolean(onlineGuest) || manualSet.has(iso);
+        const isBooked = isActuallyBooked;
 
         // Check if any scheduled offer covers this day (even if booked, so both show!)
         const dayStartMs = new Date(`${iso}T00:00:00`).getTime();
         const dayEndMs = new Date(`${iso}T23:59:59`).getTime();
         let matchedOffer = null;
         let matchedOfferIdx = -1;
-        let bgStyle = "";
-        const baseBg = isBooked ? "#fee2e2" : "#ffffff";
+        let bgStyle = isFullLocked && !isActuallyBooked ? "background-color: #f3f4f6; color: #9ca3af; border-color: #e5e7eb;" : "";
+        const baseBg = isBooked ? "#fee2e2" : (isFullLocked ? "#f3f4f6" : "#ffffff");
         roomOffers.forEach((o, oi) => {
           if (!o?.label || !o?.startDateTime || !o?.endDateTime) return;
           const sMs = new Date(o.startDateTime).getTime();

@@ -1890,7 +1890,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   <td>${sourceBadge}</td>
                   <td>${escapeAttr(pref)}${b.notes && !isOffline ? `<br/><span class="helper-text">Note: ${escapeAttr(b.notes)}</span>` : ""}</td>
                   <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
-                  <td style="white-space:nowrap; font-weight:600;">${escapeAttr(b.estimatedTotal || "—")}</td>
+                  <td style="white-space:nowrap; font-weight:600;">${escapeAttr((String(b.estimatedTotal || "").match(/₹\s*[\d,]+/) || [b.estimatedTotal || "—"])[0])}</td>
                   <td>
                     <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(statusVal)}</span>
                   </td>
@@ -1937,29 +1937,35 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     container.querySelectorAll("[data-b-cancel]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         if (btn.disabled) return;
-        if (!confirm("Are you sure you want to cancel this booking?")) return;
-        const bId = btn.dataset.bCancel;
-        const rId = btn.dataset.bCancelRoom;
-        const bDate = btn.dataset.bCancelDate;
-        await fetch(`${API_BASE_URL}/api/admin/bookings/${bId}`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-          },
-          body: JSON.stringify({ status: "Cancelled" }),
-        });
-        if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
-          siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
-          await persistAllToServer("Booking cancelled & date released!");
-        } else {
-          toast.textContent = "Booking cancelled!";
-          toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 2200);
-        }
-        await loadBookings();
+        const cModal = document.getElementById("adminCancelBookingModal");
+        if (!cModal) return;
+        cModal.hidden = false;
+        document.getElementById("adminCancelNoBtn").onclick = () => { cModal.hidden = true; };
+        document.getElementById("adminCancelYesBtn").onclick = async () => {
+          cModal.hidden = true;
+          const bId = btn.dataset.bCancel;
+          const rId = btn.dataset.bCancelRoom;
+          const bDate = btn.dataset.bCancelDate;
+          await fetch(`${API_BASE_URL}/api/admin/bookings/${bId}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify({ status: "Cancelled" }),
+          });
+          if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
+            siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
+            await persistAllToServer("Booking cancelled & date released!");
+          } else {
+            toast.textContent = "Booking cancelled!";
+            toast.hidden = false;
+            setTimeout(() => { toast.hidden = true; }, 2200);
+          }
+          await loadBookings();
+        };
       });
     });
   }

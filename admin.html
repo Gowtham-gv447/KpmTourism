@@ -569,6 +569,23 @@
     </div>
   </div>
 
+  <!-- Cancel Booking Confirmation Modal -->
+  <div id="adminCancelBookingModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:380px;" role="dialog" aria-modal="true" aria-labelledby="adminCancelBookingTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">CONFIRMATION</p>
+          <h2 id="adminCancelBookingTitle">Confirm Cancel</h2>
+        </div>
+      </div>
+      <p class="helper-text" id="adminCancelBookingSub" style="margin-bottom:12px;">Are you sure you want to cancel this booking?</p>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="adminCancelNoBtn" class="btn btn-outline btn-sm">No</button>
+        <button type="button" id="adminCancelYesBtn" class="btn btn-danger btn-sm">Yes</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 4-Digit PIN Authorization Modal for Guest Capacity -->
   <div id="adminPinModal" class="crop-backdrop" hidden>
     <div class="crop-dialog" style="max-width:360px;" role="dialog" aria-modal="true" aria-labelledby="adminPinTitle">

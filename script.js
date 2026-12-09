@@ -1534,4 +1534,31 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderFooterContact();
   bindDynamicBookButtons();
   switchCategory("residency");
+
+  // Live background sync every 5 seconds (updates availability/dates/offers without page reload)
+  let lastLiveSnapshot = JSON.stringify({
+    b: siteData.residency.bookedDatesByRoom || {},
+    o: siteData.residency.scheduledOffersByRoom || {},
+    r: (siteData.residency.roomOptions || []).map((rm) => rm.availability),
+  });
+  setInterval(async () => {
+    try {
+      const fresh = await fetchSiteDataFromApi();
+      if (!fresh?.residency) return;
+      const nextSnapshot = JSON.stringify({
+        b: fresh.residency.bookedDatesByRoom || {},
+        o: fresh.residency.scheduledOffersByRoom || {},
+        r: (fresh.residency.roomOptions || []).map((rm) => rm.availability),
+      });
+      if (nextSnapshot !== lastLiveSnapshot) {
+        lastLiveSnapshot = nextSnapshot;
+        siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom || {};
+        siteData.residency.scheduledOffersByRoom = fresh.residency.scheduledOffersByRoom || {};
+        if (Array.isArray(fresh.residency.roomOptions)) {
+          siteData.residency.roomOptions = fresh.residency.roomOptions;
+        }
+        renderResidencyForm();
+      }
+    } catch {}
+  }, 5000);
 });

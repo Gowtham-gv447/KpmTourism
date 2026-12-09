@@ -86,6 +86,9 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".admin-section-pane").forEach((sec) => {
         sec.hidden = sec.id !== targetId;
       });
+      if (targetId === "sec-bookings" && typeof markAllBookingsRead === "function") {
+        markAllBookingsRead();
+      }
       document.querySelector(".admin-main-pane")?.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
@@ -467,8 +470,24 @@ document.addEventListener("DOMContentLoaded", () => {
             calModal.hidden = true;
             if (!list.includes(iso)) list.push(iso);
             siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+            await fetch(`${API_BASE_URL}/api/bookings`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                bookingType: "RESIDENCY",
+                roomCount: 1,
+                roomId,
+                roomName: `Room ${idx + 1}`,
+                date: iso,
+                name: nameEl?.value.trim() || "Offline Guest",
+                phone: phoneEl?.value.trim() || "—",
+                guests: 1,
+                notes: "Offline Booking",
+              }),
+            }).catch(() => {});
             renderRoomCalendar(roomId, idx);
             await persistAllToServer("Successfully saved!");
+            await loadBookings();
           };
         });
       });
@@ -1781,17 +1800,25 @@ document.addEventListener("DOMContentLoaded", () => {
             <th>Booked On</th>
             <th>Guest &amp; Phone</th>
             <th>Type / Room</th>
+            <th>Source</th>
             <th>Preference &amp; Guests</th>
             <th>Check-in Date</th>
             <th>Est. Total</th>
             <th>Status</th>
+            <th>Delete</th>
           </tr>
         </thead>
         <tbody>
           ${filtered
             .map((b, i) => {
-              const dt = b.createdAt ? new Date(b.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
-              const stClass = (b.status || "New").toLowerCase();
+              const dObj = b.createdAt ? new Date(b.createdAt) : null;
+              const datePart = dObj ? dObj.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+              const timePart = dObj ? dObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
+              const stClass = (b.status || "Confirmed").toLowerCase();
+              const isOffline = String(b.notes || "").toLowerCase().includes("offline");
+              const sourceBadge = isOffline
+                ? `<span class="status-pill" style="background:#fef3c7; color:#92400e;">Offline Booking</span>`
+                : `<span class="status-pill" style="background:#dbeafe; color:#1e40af;">Online Booking</span>`;
               const roomOrType = b.roomName
                 ? `${escapeAttr(b.roomName)} (${escapeAttr(b.bookingType || "RESIDENCY")})`
                 : escapeAttr(b.bookingType || "TOUR");
@@ -1801,14 +1828,21 @@ document.addEventListener("DOMContentLoaded", () => {
               return `
                 <tr>
                   <td>${i + 1}</td>
-                  <td style="white-space:nowrap;">${escapeAttr(dt)}</td>
+                  <td>
+                    <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>
+                    ${timePart ? `<div class="helper-text" style="font-size:11px; white-space:nowrap;">${escapeAttr(timePart)}</div>` : ""}
+                  </td>
                   <td><strong>${escapeAttr(b.customerName || "—")}</strong><br/><span class="helper-text">${escapeAttr(b.phone || "")}</span></td>
                   <td>${roomOrType}</td>
-                  <td>${escapeAttr(pref)}${b.notes ? `<br/><span class="helper-text">Note: ${escapeAttr(b.notes)}</span>` : ""}</td>
+                  <td>${sourceBadge}</td>
+                  <td>${escapeAttr(pref)}${b.notes && !isOffline ? `<br/><span class="helper-text">Note: ${escapeAttr(b.notes)}</span>` : ""}</td>
                   <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
                   <td style="white-space:nowrap; font-weight:600;">${escapeAttr(b.estimatedTotal || "—")}</td>
                   <td>
                     <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(b.status || "Confirmed")}</span>
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn-danger btn-sm" data-b-del="${b.id}" data-b-del-room="${escapeAttr(b.roomId || "")}" data-b-del-date="${escapeAttr(b.preferredDate || "")}" title="Delete Booking">🗑️</button>
                   </td>
                 </tr>
               `;
@@ -1842,11 +1876,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-b-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await fetch(`${API_BASE_URL}/api/admin/bookings/${btn.dataset.bDel}`, {
+        const bId = btn.dataset.bDel;
+        const rId = btn.dataset.bDelRoom;
+        const bDate = btn.dataset.bDelDate;
+        await fetch(`${API_BASE_URL}/api/admin/bookings/${bId}`, {
           method: "DELETE",
           headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
         });
-        loadBookings();
+        if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
+          siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
+          await persistAllToServer("Booking deleted & date released!");
+        }
+        await loadBookings();
       });
     });
   }
@@ -1904,6 +1945,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function markAllBookingsRead() {
+    const latestId = cachedBookings.length
+      ? Math.max(...cachedBookings.map((b) => Number(b.id || 0)))
+      : 0;
+    if (latestId > 0) localStorage.setItem(LAST_READ_BOOKING_KEY, String(latestId));
+    updateNotificationBell(cachedBookings);
+  }
+
   document.getElementById("notifBellBtn")?.addEventListener("click", (e) => {
     e.stopPropagation();
     const dd = document.getElementById("notifDropdown");
@@ -1911,11 +1960,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const willOpen = dd.hidden;
     dd.hidden = !willOpen;
     if (willOpen) {
-      const latestId = cachedBookings.length
-        ? Math.max(...cachedBookings.map((b) => Number(b.id || 0)))
-        : 0;
-      if (latestId > 0) localStorage.setItem(LAST_READ_BOOKING_KEY, String(latestId));
-      updateNotificationBell(cachedBookings);
+      markAllBookingsRead();
     }
   });
 
@@ -1945,6 +1990,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("refreshBookingsBtn")?.addEventListener("click", loadBookings);
+
+  // Auto-refresh Admin bookings & availability every 5 seconds
+  setInterval(() => {
+    if (!sessionStorage.getItem(AUTH_HEADER_KEY)) return;
+    const secBookings = document.getElementById("sec-bookings");
+    if (secBookings && !secBookings.hidden) {
+      loadBookings().then(() => markAllBookingsRead());
+    } else {
+      fetch(`${API_BASE_URL}/api/admin/bookings`, {
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((list) => {
+          if (Array.isArray(list)) {
+            cachedBookings = list;
+            updateNotificationBell(cachedBookings);
+          }
+        })
+        .catch(() => {});
+    }
+  }, 5000);
 
   document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
     collectAll();

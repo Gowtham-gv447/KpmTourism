@@ -147,7 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return `
               <div class="grid-2">
                 <label class="field"><span>Room Name ${isF("name") ? "🔒" : ""}</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" ${ro("name")} /></label>
-                <label class="field"><span>Guest Capacity ${isF("capacity") || !capacityUnlocked ? "🔒" : "🔓"}</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${!capacityUnlocked || isF("capacity") ? 'readonly data-locked-field="1" style="background:#f3ede4; cursor:pointer;"' : ""} /></label>
+                <label class="field"><span>Guest Capacity ${isF("capacity") ? "🔒" : ""}</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${ro("capacity")} /></label>
                 <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">

@@ -169,6 +169,7 @@ public class SiteApiController {
             if (extras.containsKey("roomAddons")) residency.put("roomAddons", extras.get("roomAddons"));
             if (extras.containsKey("roomMedia")) residency.put("roomMedia", extras.get("roomMedia"));
             if (extras.containsKey("roomMediaByRoom")) residency.put("roomMediaByRoom", extras.get("roomMediaByRoom"));
+            if (extras.containsKey("scheduledOffersByRoom")) residency.put("scheduledOffersByRoom", extras.get("scheduledOffersByRoom"));
             if (extras.get("bookedDatesByRoom") instanceof Map<?, ?> bd) {
                 bd.forEach((k, v) -> {
                     if (v instanceof List<?> list) {
@@ -312,6 +313,7 @@ public class SiteApiController {
             if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
             if (res.containsKey("roomMediaByRoom")) extras.put("roomMediaByRoom", res.get("roomMediaByRoom"));
             if (res.containsKey("bookedDatesByRoom")) extras.put("bookedDatesByRoom", res.get("bookedDatesByRoom"));
+            if (res.containsKey("scheduledOffersByRoom")) extras.put("scheduledOffersByRoom", res.get("scheduledOffersByRoom"));
             if (payload.containsKey("siteTexts")) extras.put("siteTexts", payload.get("siteTexts"));
             s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
             settingsRepo.save(s);

@@ -103,6 +103,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!siteData.residency.bookedDatesByRoom || typeof siteData.residency.bookedDatesByRoom !== "object") {
       siteData.residency.bookedDatesByRoom = {};
     }
+    if (!siteData.residency.scheduledOffersByRoom || typeof siteData.residency.scheduledOffersByRoom !== "object") {
+      siteData.residency.scheduledOffersByRoom = {};
+    }
     const grid = document.getElementById("inventoryRoomsGrid");
     if (!grid) return;
     grid.innerHTML = rooms
@@ -165,6 +168,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
               </div>
               <label class="field" style="margin-top:8px;"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" /></label>
+              <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-cream);">
+                <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Scheduled Offers (Date &amp; Time)</span>
+                  <button type="button" class="btn btn-outline btn-sm" data-add-sched-offer="${escapeAttr(r.id)}" data-sched-idx="${idx}">+ Add Offer</button>
+                </div>
+                <div class="stack-list" data-sched-offers-list="${escapeAttr(r.id)}" style="gap:8px;"></div>
+              </div>
               <div class="admin-cal-wrap" data-room-cal="${escapeAttr(r.id)}" data-cal-idx="${idx}"></div>
             </div>
           </div>
@@ -295,7 +305,70 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    rooms.forEach((r, idx) => renderRoomCalendar(r.id, idx));
+    function renderScheduledOffers(roomId) {
+      const listEl = grid.querySelector(`[data-sched-offers-list="${roomId}"]`);
+      if (!listEl) return;
+      const offers = siteData.residency.scheduledOffersByRoom[roomId] || [];
+      if (!offers.length) {
+        listEl.innerHTML = `<p class="helper-text" style="font-size:12px;">No scheduled festival offers yet. Click "+ Add Offer" to schedule.</p>`;
+        return;
+      }
+      listEl.innerHTML = offers
+        .map(
+          (o, oi) => `
+        <div class="inline-row" data-sched-row="${oi}" style="align-items:flex-end; gap:8px; background:var(--bg-page); padding:8px; border-radius:6px; border:1px solid var(--border-cream); flex-wrap:wrap;">
+          <label class="field" style="flex:1; min-width:130px;">
+            <span>Offer (e.g. 20% OFF)</span>
+            <input type="text" data-so-label value="${escapeAttr(o.label || "")}" placeholder="20% OFF" />
+          </label>
+          <label class="field" style="min-width:165px;">
+            <span>From (Date &amp; Time)</span>
+            <input type="datetime-local" data-so-start value="${escapeAttr(o.startDateTime || "")}" />
+          </label>
+          <label class="field" style="min-width:165px;">
+            <span>To (Date &amp; Time)</span>
+            <input type="datetime-local" data-so-end value="${escapeAttr(o.endDateTime || "")}" />
+          </label>
+          <button type="button" class="btn btn-danger btn-sm" data-del-so="${oi}">×</button>
+        </div>
+      `
+        )
+        .join("");
+
+      listEl.querySelectorAll("[data-so-label], [data-so-start], [data-so-end]").forEach((inp) => {
+        inp.addEventListener("change", () => {
+          const rows = listEl.querySelectorAll("[data-sched-row]");
+          siteData.residency.scheduledOffersByRoom[roomId] = Array.from(rows).map((row) => ({
+            label: row.querySelector("[data-so-label]")?.value.trim() || "",
+            startDateTime: row.querySelector("[data-so-start]")?.value || "",
+            endDateTime: row.querySelector("[data-so-end]")?.value || "",
+          }));
+        });
+      });
+
+      listEl.querySelectorAll("[data-del-so]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          siteData.residency.scheduledOffersByRoom[roomId].splice(Number(btn.dataset.delSo), 1);
+          renderScheduledOffers(roomId);
+        });
+      });
+    }
+
+    rooms.forEach((r, idx) => {
+      renderRoomCalendar(r.id, idx);
+      renderScheduledOffers(r.id);
+    });
+
+    grid.querySelectorAll("[data-add-sched-offer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const roomId = btn.dataset.addSchedOffer;
+        if (!Array.isArray(siteData.residency.scheduledOffersByRoom[roomId])) {
+          siteData.residency.scheduledOffersByRoom[roomId] = [];
+        }
+        siteData.residency.scheduledOffersByRoom[roomId].push({ label: "", startDateTime: "", endDateTime: "" });
+        renderScheduledOffers(roomId);
+      });
+    });
 
     grid.querySelectorAll("[data-toggle-room-details]").forEach((btn) => {
       btn.addEventListener("click", () => {

@@ -638,7 +638,24 @@ document.addEventListener("DOMContentLoaded", async () => {
         : "",
     ].filter(Boolean).join("");
     const metaGridHtml = metaBoxesHtml ? `<div class="room-meta-grid">${metaBoxesHtml}</div>` : "";
-    const offerText = (room.offer || "").trim();
+    const scheduledList = (siteData.residency.scheduledOffersByRoom || {})[room.id] || [];
+    const activeScheduledOffer = scheduledList.find((o) => {
+      if (!o || !o.label || !o.startDateTime || !o.endDateTime) return false;
+      const startD = o.startDateTime.slice(0, 10);
+      const endD = o.endDateTime.slice(0, 10);
+      if (selectedCheckDate < startD || selectedCheckDate > endD) return false;
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      if (selectedCheckDate === todayIso) {
+        const sMs = new Date(o.startDateTime).getTime();
+        const eMs = new Date(o.endDateTime).getTime();
+        if (!Number.isNaN(sMs) && !Number.isNaN(eMs)) {
+          return now.getTime() >= sMs && now.getTime() <= eMs;
+        }
+      }
+      return true;
+    });
+    const offerText = ((activeScheduledOffer ? activeScheduledOffer.label : room.offer) || "").trim();
     const offerBadgeHtml = offerText ? `<span class="room-offer-badge">🏷️ ${escapeHtml(offerText)}</span>` : "";
 
     const applicableAddons = getRoomAddonsFor(room);

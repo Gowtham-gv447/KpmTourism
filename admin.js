@@ -172,14 +172,20 @@ document.addEventListener("DOMContentLoaded", () => {
                     <input type="checkbox" data-r-ac-avail ${r.acAvailable !== false ? "checked" : ""} ${dis("ac")} />
                     <span>AC Available ${isF("ac") ? "🔒" : ""}</span>
                   </label>
-                  <input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" placeholder="₹ 1,800" ${ro("ac")} />
+                  <div class="inr-input-wrap">
+                    <span class="inr-prefix" aria-hidden="true">₹</span>
+                    <input type="text" data-r-field="acPrice" value="${escapeAttr(stripInrPrefix(r.acPrice))}" placeholder="1,800" ${ro("ac")} />
+                  </div>
                 </div>
                 <div class="field">
                   <label class="checkbox-inline" style="margin-bottom:4px;">
                     <input type="checkbox" data-r-nonac-avail ${r.nonAcAvailable !== false ? "checked" : ""} ${dis("nonac")} />
                     <span>Non-AC Available ${isF("nonac") ? "🔒" : ""}</span>
                   </label>
-                  <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" placeholder="₹ 1,300" ${ro("nonac")} />
+                  <div class="inr-input-wrap">
+                    <span class="inr-prefix" aria-hidden="true">₹</span>
+                    <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(stripInrPrefix(r.nonAcPrice))}" placeholder="1,300" ${ro("nonac")} />
+                  </div>
                 </div>
               </div>
               <label class="field" style="margin-top:8px;"><span>Description ${isF("description") ? "🔒" : ""}</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" ${ro("description")} /></label>
@@ -1557,10 +1563,10 @@ document.addEventListener("DOMContentLoaded", () => {
           </label>
           <label class="field" style="width:140px;">
             <span>Amount (₹)</span>
-            <span style="display:flex; align-items:center; gap:4px;">
-              <span style="font-weight:700; color:#5a1e24;">₹</span>
-              <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} style="flex:1;" />
-            </span>
+            <div class="inr-input-wrap">
+              <span class="inr-prefix" aria-hidden="true">₹</span>
+              <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} />
+            </div>
           </label>
           <label class="field" style="width:auto; min-width:110px; justify-content:center;">
             <span>Count Limit</span>
@@ -1645,9 +1651,12 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Vehicle / Transport Name</span>
             <input type="text" data-tr-name value="${escapeAttr(tr.name || tr.id || "")}" placeholder="e.g. 4-Seater Car (AC)" ${isEnabled ? "" : "disabled"} />
           </label>
-          <label class="field" style="width:150px;">
+          <label class="field" style="width:160px;">
             <span>Price (₹)</span>
-            <input type="text" data-tr-price value="${escapeAttr(ensureInrPrefix(tr.price || ""))}" placeholder="₹ 3,000" ${isEnabled ? "" : "disabled"} />
+            <div class="inr-input-wrap">
+              <span class="inr-prefix" aria-hidden="true">₹</span>
+              <input type="text" data-tr-price value="${escapeAttr(stripInrPrefix(tr.price || ""))}" placeholder="3,000" ${isEnabled ? "" : "disabled"} />
+            </div>
           </label>
           <button type="button" class="btn btn-danger btn-sm" data-del-tr="${i}">Remove</button>
         </div>
@@ -1737,10 +1746,10 @@ document.addEventListener("DOMContentLoaded", () => {
               return `
               <div class="inline-row" data-pkg-temple-row>
                 <input type="text" data-p-temple-name value="${escapeAttr(tName)}" placeholder="Temple Name" style="flex:2;" />
-                <span style="display:flex; align-items:center; gap:4px;">
-                  <span style="font-weight:700; color:#5a1e24;">₹</span>
-                  <input type="number" min="0" data-p-temple-price value="${tPrice}" placeholder="0" style="width:100px;" title="Temple Price (₹)" />
-                </span>
+                <div class="inr-input-wrap" style="width:130px;">
+                  <span class="inr-prefix" aria-hidden="true">₹</span>
+                  <input type="number" min="0" data-p-temple-price value="${tPrice}" placeholder="0" title="Temple Price (₹)" />
+                </div>
                 <button type="button" class="btn btn-danger btn-sm" data-del-pkg-temple="${i}:${ti}">Remove</button>
               </div>
             `;
@@ -2668,6 +2677,10 @@ document.addEventListener("DOMContentLoaded", () => {
       toast.textContent = "Changes saved! Refresh the main website to view updates.";
     }, 3000);
   });
+
+  function stripInrPrefix(val) {
+    return String(val ?? "").replace(/^₹\s*/g, "").trim();
+  }
 
   function ensureInrPrefix(val) {
     const s = String(val ?? "").trim();

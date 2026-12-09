@@ -971,3 +971,38 @@ button {
     padding: 18px 16px 40px;
   }
 }
+
+.inr-input-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid #d9cbb3;
+  border-radius: 6px;
+  background-color: #fff;
+  overflow: hidden;
+}
+
+.inr-input-wrap:focus-within {
+  border-color: #8c2d38;
+}
+
+.inr-prefix {
+  padding: 0 10px;
+  font-weight: 700;
+  color: #5a1e24;
+  background-color: #f7f1e6;
+  border-right: 1px solid #e5d8c0;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+.inr-input-wrap input {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}

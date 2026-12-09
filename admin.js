@@ -1664,6 +1664,7 @@ document.addEventListener("DOMContentLoaded", () => {
           .map((t, i) => {
             const isExp = expandedMasterTempleIdx === i;
             const pkgIds = Array.isArray(t.packageIds) ? t.packageIds : [];
+            const pkgNames = Array.isArray(t.packageNames) ? t.packageNames : [];
             const media = Array.isArray(t.media) ? t.media : [];
             return `
       <div class="item-box" data-mt-idx="${i}">
@@ -1674,10 +1675,10 @@ document.addEventListener("DOMContentLoaded", () => {
           </label>
           <div style="display:flex; align-items:center; gap:10px; flex:1; justify-content:center; flex-wrap:wrap;">
             ${pkgs.map((p, pi) => {
-              const checked = pkgIds.includes(p.id);
+              const checked = pkgIds.includes(p.id) || (p.name && pkgNames.includes(p.name));
               return `
                 <label class="checkbox-inline" title="${escapeAttr(p.name || `Package ${pi + 1}`)}" style="font-size:12px; font-weight:600; color:#5a1e24; cursor:pointer;">
-                  <input type="checkbox" data-mt-pkg="${escapeAttr(p.id)}" ${checked ? "checked" : ""} />
+                  <input type="checkbox" data-mt-pkg="${escapeAttr(p.id)}" data-mt-pkg-name="${escapeAttr(p.name || "")}" ${checked ? "checked" : ""} />
                   <span>P${pi + 1}</span>
                 </label>
               `;
@@ -1825,11 +1826,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = box.querySelector("[data-mt-name]")?.value.trim() || "";
         const price = Math.max(0, Number(box.querySelector("[data-mt-price]")?.value || 0));
         const packageIds = Array.from(box.querySelectorAll("[data-mt-pkg]:checked")).map((cb) => cb.dataset.mtPkg);
+        const packageNames = Array.from(box.querySelectorAll("[data-mt-pkg]:checked")).map((cb) => cb.dataset.mtPkgName).filter(Boolean);
         return {
           id: prev.id || `mt-${idx + 1}`,
           name,
           price,
           packageIds,
+          packageNames,
           media: Array.isArray(prev.media) ? prev.media : [],
         };
       })

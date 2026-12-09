@@ -1289,7 +1289,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   function getTemplesForPkg(pkg) {
     const master = Array.isArray(siteData.masterTemples) ? siteData.masterTemples : [];
     const assigned = master
-      .filter((t) => Array.isArray(t.packageIds) && t.packageIds.includes(pkg.id) && t.name)
+      .filter((t) => {
+        if (!t.name) return false;
+        const byId = Array.isArray(t.packageIds) && t.packageIds.includes(pkg.id);
+        const byName = pkg.name && Array.isArray(t.packageNames) && t.packageNames.includes(pkg.name);
+        return byId || byName;
+      })
       .map((t) => ({
         name: String(t.name).trim(),
         price: Math.max(0, Number(t.price || 0)),

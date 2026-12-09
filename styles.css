@@ -2836,6 +2836,19 @@ body.intro-running .logo-link .logo-img {
   display: none !important;
 }
 
+.room-pref-guests-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 14px;
+}
+
+@media (max-width: 600px) {
+  .room-pref-guests-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .guest-stepper {
   display: inline-flex;
   align-items: center;

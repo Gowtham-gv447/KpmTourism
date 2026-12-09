@@ -817,21 +817,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       ${metaGridHtml}
 
-      ${hasClimate ? `
-      <div class="config-block">
-        <p class="temples-label">ROOM PREFERENCE</p>
-        <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-          ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">AC (${escapeHtml(room.acPrice)})</button>` : ""}
-          ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">Non-AC (${escapeHtml(room.nonAcPrice)})</button>` : ""}
-        </div>
-      </div>` : ""}
+      <div class="${hasClimate ? "room-pref-guests-grid" : ""}">
+        ${hasClimate ? `
+        <div class="config-block">
+          <p class="temples-label">ROOM PREFERENCE</p>
+          <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
+            ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">AC (${escapeHtml(room.acPrice)})</button>` : ""}
+            ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">Non-AC (${escapeHtml(room.nonAcPrice)})</button>` : ""}
+          </div>
+        </div>` : ""}
 
-      <div class="config-block">
-        <p class="temples-label">GUESTS (MAX ${maxGuests})</p>
-        <div class="guest-stepper">
-          <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
-          <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
-          <button type="button" class="guest-step-btn" id="guestPlusBtn" aria-label="Increase guests" ${selectedGuestCount >= maxGuests ? "disabled" : ""}>+</button>
+        <div class="config-block">
+          <p class="temples-label">GUESTS (MAX ${maxGuests})</p>
+          <div class="guest-stepper">
+            <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
+            <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
+            <button type="button" class="guest-step-btn" id="guestPlusBtn" aria-label="Increase guests" ${selectedGuestCount >= maxGuests ? "disabled" : ""}>+</button>
+          </div>
         </div>
       </div>
 

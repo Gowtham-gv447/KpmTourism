@@ -114,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const onlineDates = new Set(activeBookings.map((b) => b.preferredDate).filter(Boolean));
         const allDates = Array.from(new Set([...(siteData.residency.bookedDatesByRoom[r.id] || []), ...onlineDates])).sort();
         return `
-          <div class="item-box" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"};">
+          <div class="item-box" data-room-idx="${idx}" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"};">
             <div class="inline-row" style="justify-content:space-between; align-items:center;">
               <div>
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -124,19 +124,53 @@ document.addEventListener("DOMContentLoaded", () => {
                   </span>
                 </div>
                 <p class="helper-text" style="margin-top:4px;">
-                  AC: ${escapeAttr(r.acPrice || "—")} · Non-AC: ${r.nonAcAvailable !== false ? escapeAttr(r.nonAcPrice || "—") : "Disabled"}
+                  ${r.acAvailable !== false ? `AC: ${escapeAttr(r.acPrice || "—")}` : "AC: Off"} · ${r.nonAcAvailable !== false ? `Non-AC: ${escapeAttr(r.nonAcPrice || "—")}` : "Non-AC: Off"} · ${escapeAttr(r.capacity || "2 Guests")}
                   ${r.offer ? ` · Offer: ${escapeAttr(r.offer)}` : ""}
                 </p>
                 ${activeBookings.length ? `<p class="helper-text" style="margin-top:2px; color:#991b1b;">Online Booked: ${activeBookings.map((b) => `<strong>${escapeAttr(b.customerName || "Guest")}</strong> (${escapeAttr(b.preferredDate || "")})`).join(", ")}</p>` : ""}
               </div>
-              <button
-                type="button"
-                class="btn btn-sm ${isLocked ? "btn-maroon" : "btn-danger"}"
-                data-toggle-lock="${escapeAttr(r.id)}"
-                data-next-avail="${isLocked ? "Available" : "Unavailable"}"
-              >
-                ${isLocked ? "Unlock (Make Available)" : "Lock All Dates"}
-              </button>
+              <div class="inline-row" style="gap:8px; align-items:center;">
+                <button
+                  type="button"
+                  class="btn btn-sm ${isLocked ? "btn-maroon" : "btn-danger"}"
+                  data-toggle-lock="${escapeAttr(r.id)}"
+                  data-next-avail="${isLocked ? "Available" : "Unavailable"}"
+                >
+                  ${isLocked ? "Unlock (Make Available)" : "Lock All Dates"}
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" data-toggle-room-details="${idx}">▾ Details</button>
+              </div>
+            </div>
+            <div class="room-details-dropdown" data-room-details-body="${idx}" hidden style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-cream);">
+              <div class="grid-2">
+                <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" /></label>
+                <label class="field"><span>Guest Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" /></label>
+                <label class="field"><span>Availability</span>
+                  <select data-r-field="availability">
+                    <option value="Available" ${(r.availability || "Available") === "Available" ? "selected" : ""}>Available</option>
+                    <option value="On Request" ${r.availability === "On Request" ? "selected" : ""}>On Request</option>
+                    <option value="Unavailable" ${r.availability === "Unavailable" ? "selected" : ""}>Unavailable</option>
+                  </select>
+                </label>
+                <label class="field"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" /></label>
+              </div>
+              <div class="grid-2" style="margin-top:8px;">
+                <div class="field">
+                  <label class="checkbox-inline" style="margin-bottom:4px;">
+                    <input type="checkbox" data-r-ac-avail ${r.acAvailable !== false ? "checked" : ""} />
+                    <span>AC Available</span>
+                  </label>
+                  <input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" placeholder="₹ 1,800" />
+                </div>
+                <div class="field">
+                  <label class="checkbox-inline" style="margin-bottom:4px;">
+                    <input type="checkbox" data-r-nonac-avail ${r.nonAcAvailable !== false ? "checked" : ""} />
+                    <span>Non-AC Available</span>
+                  </label>
+                  <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" placeholder="₹ 1,300" />
+                </div>
+              </div>
+              <label class="field" style="margin-top:8px;"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" /></label>
             </div>
             <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-cream);">
               <div class="inline-row" style="align-items:center; gap:8px; flex-wrap:wrap;">
@@ -158,6 +192,16 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
       })
       .join("");
+
+    grid.querySelectorAll("[data-toggle-room-details]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = btn.dataset.toggleRoomDetails;
+        const body = grid.querySelector(`[data-room-details-body="${idx}"]`);
+        if (!body) return;
+        body.hidden = !body.hidden;
+        btn.textContent = body.hidden ? "▾ Details" : "▴ Hide Details";
+      });
+    });
 
     grid.querySelectorAll("[data-add-date-btn]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -799,63 +843,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderRoomsEditor() {
-    const container = document.getElementById("roomsEditor");
-    container.innerHTML = siteData.residency.roomOptions
-      .map(
-        (r, i) => `
-      <div class="item-box" data-room-idx="${i}">
-        <div class="item-box-head">
-          <span class="item-box-title">Room ${i + 1}</span>
-          <button type="button" class="btn btn-danger btn-sm" data-del-room="${i}">Remove</button>
-        </div>
-        <div class="grid-2">
-          <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${i + 1}`)}" /></label>
-          <label class="field"><span>Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity)}" /></label>
-          <label class="field"><span>Availability</span>
-            <select data-r-field="availability">
-              <option value="Available" ${(r.availability || "Available") === "Available" ? "selected" : ""}>Available</option>
-              <option value="On Request" ${r.availability === "On Request" ? "selected" : ""}>On Request</option>
-              <option value="Unavailable" ${r.availability === "Unavailable" ? "selected" : ""}>Unavailable</option>
-            </select>
-          </label>
-          <label class="field"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description)}" /></label>
-          <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off Today" /></label>
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label class="checkbox-inline" style="margin-bottom:4px;">
-              <input type="checkbox" data-r-ac-avail ${r.acAvailable !== false ? "checked" : ""} />
-              <span>AC Available</span>
-            </label>
-            <input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" placeholder="₹ 1,800" />
-          </div>
-          <div class="field">
-            <label class="checkbox-inline" style="margin-bottom:4px;">
-              <input type="checkbox" data-r-nonac-avail ${r.nonAcAvailable !== false ? "checked" : ""} />
-              <span>Non-AC Available</span>
-            </label>
-            <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" placeholder="₹ 1,300" />
-          </div>
-        </div>
-        <label class="field"><span>Photo URLs (one per line)</span>
-          <textarea rows="2" data-r-photos>${escapeAttr((r.photos || ["assets/34efc.png"]).join("\n"))}</textarea>
-        </label>
-      </div>
-    `
-      )
-      .join("");
-
-    container.querySelectorAll("[data-del-room]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        collectRooms();
-        siteData.residency.roomOptions.splice(Number(btn.dataset.delRoom), 1);
-        renderRoomsEditor();
-        renderRoomMediaEditor();
-        renderBenefitsMasterEditor();
-        renderCompEditor();
-        renderAddonsMasterEditor();
-      });
-    });
+    renderInventoryEditor(typeof cachedBookings !== "undefined" ? cachedBookings : []);
   }
 
   function renderBenefitsMasterEditor() {
@@ -1205,19 +1193,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function collectRooms() {
-    const boxes = document.querySelectorAll("#roomsEditor .item-box");
+    const boxes = document.querySelectorAll("#inventoryRoomsGrid .item-box[data-room-idx]");
+    if (!boxes.length) return;
     siteData.residency.roomOptions = Array.from(boxes).map((box, idx) => ({
       id: siteData.residency.roomOptions[idx]?.id || `room-${idx + 1}`,
-      name: box.querySelector('[data-r-field="name"]').value.trim(),
-      capacity: box.querySelector('[data-r-field="capacity"]').value.trim(),
-      availability: box.querySelector('[data-r-field="availability"]').value,
-      acAvailable: box.querySelector("[data-r-ac-avail]").checked,
-      nonAcAvailable: box.querySelector("[data-r-nonac-avail]").checked,
-      acPrice: box.querySelector('[data-r-field="acPrice"]').value.trim(),
-      nonAcPrice: box.querySelector('[data-r-field="nonAcPrice"]').value.trim(),
+      name: box.querySelector('[data-r-field="name"]')?.value.trim() || `Room ${idx + 1}`,
+      capacity: box.querySelector('[data-r-field="capacity"]')?.value.trim() || "2 Guests",
+      availability: box.querySelector('[data-r-field="availability"]')?.value || "Available",
+      acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
+      nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
+      acPrice: box.querySelector('[data-r-field="acPrice"]')?.value.trim() || "",
+      nonAcPrice: box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || "",
       offer: box.querySelector('[data-r-field="offer"]')?.value.trim() || "",
-      description: box.querySelector('[data-r-field="description"]').value.trim(),
-      photos: box.querySelector("[data-r-photos]").value.split("\n").map((s) => s.trim()).filter(Boolean),
+      description: box.querySelector('[data-r-field="description"]')?.value.trim() || "",
+      photos: siteData.residency.roomOptions[idx]?.photos || [],
     }));
   }
 

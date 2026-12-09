@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261209r" />
+  <link rel="stylesheet" href="admin.css?v=20261209s" />
 </head>
 <body>
   <!-- Login View -->
@@ -436,7 +436,34 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261209r"></script>
-  <script src="admin.js?v=20261209r"></script>
+  <!-- Offline Calendar Booking Confirmation Modal -->
+  <div id="adminCalModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:420px;" role="dialog" aria-modal="true" aria-labelledby="adminCalModalTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">OFFLINE BOOKING</p>
+          <h2 id="adminCalModalTitle">Mark Date as Booked</h2>
+        </div>
+      </div>
+      <p class="helper-text" id="adminCalModalSub" style="margin-bottom:10px;"></p>
+      <div class="stack-list">
+        <label class="field">
+          <span>Guest Name (Optional)</span>
+          <input type="text" id="calGuestName" placeholder="e.g. Ramesh" />
+        </label>
+        <label class="field">
+          <span>Phone Number (Optional)</span>
+          <input type="tel" id="calGuestPhone" placeholder="e.g. 9876543210" />
+        </label>
+      </div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="adminCalCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
+        <button type="button" id="adminCalConfirmBtn" class="btn btn-maroon btn-sm">Book</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="store.js?v=20261209s"></script>
+  <script src="admin.js?v=20261209s"></script>
 </body>
 </html>

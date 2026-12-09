@@ -273,7 +273,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     pendingBookingMeta = meta || {};
     bookingExperience.value = experienceLabel;
     const guestsInput = bookingForm?.querySelector('input[name="guests"]');
-    if (guestsInput && meta?.guests) guestsInput.value = meta.guests;
+    if (guestsInput) {
+      if (meta?.maxGuests) guestsInput.max = String(meta.maxGuests);
+      else guestsInput.removeAttribute("max");
+      if (meta?.guests) guestsInput.value = meta.guests;
+    }
     const dateInput = bookingForm?.querySelector('input[name="date"]');
     if (dateInput && (meta?.date || selectedCheckDate)) dateInput.value = meta?.date || selectedCheckDate;
     bookingForm.hidden = false;
@@ -497,6 +501,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function ensureValidAcMode(room) {
+    const maxGuests = (() => {
+      const nums = String(room.capacity || "2").match(/\d+/g);
+      return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
+    })();
+    if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
+
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
     if (selectedAcMode === "ac" && !acOk && nonAcOk) selectedAcMode = "non-ac";
@@ -595,6 +605,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     ensureValidAcMode(room);
     if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
+
+    const maxGuests = (() => {
+      const nums = String(room.capacity || "2").match(/\d+/g);
+      return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
+    })();
+    if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
@@ -770,11 +786,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>` : ""}
 
       <div class="config-block">
-        <p class="temples-label">GUESTS</p>
+        <p class="temples-label">GUESTS (MAX ${maxGuests})</p>
         <div class="guest-stepper">
-          <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests">−</button>
+          <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
           <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
-          <button type="button" class="guest-step-btn" id="guestPlusBtn" aria-label="Increase guests">+</button>
+          <button type="button" class="guest-step-btn" id="guestPlusBtn" aria-label="Increase guests" ${selectedGuestCount >= maxGuests ? "disabled" : ""}>+</button>
         </div>
       </div>
 
@@ -857,7 +873,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     document.getElementById("guestPlusBtn")?.addEventListener("click", () => {
-      selectedGuestCount = Math.min(12, selectedGuestCount + 1);
+      selectedGuestCount = Math.min(maxGuests, selectedGuestCount + 1);
       renderResidencyForm();
     });
 
@@ -873,6 +889,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           roomName: roomTitle,
           acMode: modeLabel,
           guests: selectedGuestCount,
+          maxGuests,
           addons: addonLabels.join(", "),
           estimatedTotal: totalDisplay,
         }

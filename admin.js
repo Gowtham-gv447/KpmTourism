@@ -128,16 +128,16 @@ document.addEventListener("DOMContentLoaded", () => {
                   ${r.offer ? ` · Offer: ${escapeAttr(r.offer)}` : ""}
                 </p>
               </div>
-              <div class="inline-row" style="gap:8px; align-items:center; flex-wrap:wrap;">
-                <input type="date" data-add-date-input="${escapeAttr(r.id)}" style="padding:6px 8px; border:1px solid var(--border-cream); border-radius:4px; font-size:12px;" />
-                <button type="button" class="btn btn-outline btn-sm" data-add-date-btn="${escapeAttr(r.id)}">+ Mark as Booked</button>
+              <div class="inline-row" style="gap:8px; align-items:center;">
                 <button
                   type="button"
-                  class="btn btn-sm ${isLocked ? "btn-maroon" : "btn-danger"}"
+                  class="btn btn-sm ${isLocked ? "btn-danger" : "btn-outline"}"
                   data-toggle-lock="${escapeAttr(r.id)}"
                   data-next-avail="${isLocked ? "Available" : "Unavailable"}"
+                  title="${isLocked ? "Room Locked (Click to Unlock)" : "Room Unlocked (Click to Lock)"}"
+                  style="min-width:36px; padding:6px 10px; font-size:15px;"
                 >
-                  ${isLocked ? "Unlock Room" : "Lock Room"}
+                  ${isLocked ? "🔒" : "🔓"}
                 </button>
                 <button type="button" class="btn btn-outline btn-sm" data-toggle-room-details="${idx}" title="Toggle Room Details & Calendar" style="min-width:34px; padding:6px 10px;">▾</button>
               </div>
@@ -146,14 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <div class="grid-2">
                 <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" /></label>
                 <label class="field"><span>Guest Capacity</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" /></label>
-                <label class="field"><span>Availability</span>
-                  <select data-r-field="availability">
-                    <option value="Available" ${(r.availability || "Available") === "Available" ? "selected" : ""}>Available</option>
-                    <option value="On Request" ${r.availability === "On Request" ? "selected" : ""}>On Request</option>
-                    <option value="Unavailable" ${r.availability === "Unavailable" ? "selected" : ""}>Unavailable</option>
-                  </select>
-                </label>
-                <label class="field"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" /></label>
+                <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field">
@@ -272,13 +265,32 @@ document.addEventListener("DOMContentLoaded", () => {
           if (onlineMap.has(iso) || isFullLocked) return;
           const list = siteData.residency.bookedDatesByRoom[roomId] || [];
           if (list.includes(iso)) {
+            if (!confirm(`Make Room ${idx + 1} available on ${iso}?`)) return;
             siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
-          } else {
-            list.push(iso);
-            siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+            renderRoomCalendar(roomId, idx);
+            await persistAllToServer("Successfully saved!");
+            return;
           }
-          renderRoomCalendar(roomId, idx);
-          await persistAllToServer("Successfully saved!");
+          const calModal = document.getElementById("adminCalModal");
+          const subEl = document.getElementById("adminCalModalSub");
+          const nameEl = document.getElementById("calGuestName");
+          const phoneEl = document.getElementById("calGuestPhone");
+          if (!calModal) return;
+          if (subEl) subEl.textContent = `Room ${idx + 1} · Date: ${iso}`;
+          if (nameEl) nameEl.value = "";
+          if (phoneEl) phoneEl.value = "";
+          calModal.hidden = false;
+
+          const cancelBtn = document.getElementById("adminCalCancelBtn");
+          const confirmBtn = document.getElementById("adminCalConfirmBtn");
+          cancelBtn.onclick = () => { calModal.hidden = true; };
+          confirmBtn.onclick = async () => {
+            calModal.hidden = true;
+            if (!list.includes(iso)) list.push(iso);
+            siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+            renderRoomCalendar(roomId, idx);
+            await persistAllToServer("Successfully saved!");
+          };
         });
       });
     }
@@ -1292,7 +1304,7 @@ document.addEventListener("DOMContentLoaded", () => {
       id: siteData.residency.roomOptions[idx]?.id || `room-${idx + 1}`,
       name: box.querySelector('[data-r-field="name"]')?.value.trim() || `Room ${idx + 1}`,
       capacity: box.querySelector('[data-r-field="capacity"]')?.value.trim() || "2 Guests",
-      availability: box.querySelector('[data-r-field="availability"]')?.value || "Available",
+      availability: siteData.residency.roomOptions[idx]?.availability || "Available",
       acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
       nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
       acPrice: box.querySelector('[data-r-field="acPrice"]')?.value.trim() || "",

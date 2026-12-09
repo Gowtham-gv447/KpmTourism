@@ -149,56 +149,41 @@ document.addEventListener("DOMContentLoaded", () => {
               </div>
             </div>
             <div class="room-details-dropdown" data-room-details-body="${idx}">
+              ${(() => {
+                const fl = (siteData.residency.fieldLocks || {})[r.id] || [];
+                const isF = (k) => !capacityUnlocked && fl.includes(k);
+                const ro = (k) => (isF(k) ? 'readonly data-locked-field="1" style="background:#f3ede4; cursor:pointer;"' : "");
+                const dis = (k) => (isF(k) ? 'disabled data-locked-field="1"' : "");
+                return `
               <div class="grid-2">
-                <label class="field"><span>Room Name</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" /></label>
-                <label class="field"><span>Guest Capacity ${capacityUnlocked ? "🔓" : "🔒"}</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${capacityUnlocked ? "" : "readonly style=\"background:#f3ede4; cursor:pointer;\""} /></label>
-                <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional)</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" /></label>
+                <label class="field"><span>Room Name ${isF("name") ? "🔒" : ""}</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" ${ro("name")} /></label>
+                <label class="field"><span>Guest Capacity ${isF("capacity") || !capacityUnlocked ? "🔒" : "🔓"}</span><input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${!capacityUnlocked || isF("capacity") ? 'readonly data-locked-field="1" style="background:#f3ede4; cursor:pointer;"' : ""} /></label>
+                <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field">
                   <label class="checkbox-inline" style="margin-bottom:4px;">
-                    <input type="checkbox" data-r-ac-avail ${r.acAvailable !== false ? "checked" : ""} />
-                    <span>AC Available</span>
+                    <input type="checkbox" data-r-ac-avail ${r.acAvailable !== false ? "checked" : ""} ${dis("ac")} />
+                    <span>AC Available ${isF("ac") ? "🔒" : ""}</span>
                   </label>
-                  <input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" placeholder="₹ 1,800" />
+                  <input type="text" data-r-field="acPrice" value="${escapeAttr(r.acPrice)}" placeholder="₹ 1,800" ${ro("ac")} />
                 </div>
                 <div class="field">
                   <label class="checkbox-inline" style="margin-bottom:4px;">
-                    <input type="checkbox" data-r-nonac-avail ${r.nonAcAvailable !== false ? "checked" : ""} />
-                    <span>Non-AC Available</span>
+                    <input type="checkbox" data-r-nonac-avail ${r.nonAcAvailable !== false ? "checked" : ""} ${dis("nonac")} />
+                    <span>Non-AC Available ${isF("nonac") ? "🔒" : ""}</span>
                   </label>
-                  <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" placeholder="₹ 1,300" />
+                  <input type="text" data-r-field="nonAcPrice" value="${escapeAttr(r.nonAcPrice)}" placeholder="₹ 1,300" ${ro("nonac")} />
                 </div>
               </div>
-              <label class="field" style="margin-top:8px;"><span>Description</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" /></label>
+              <label class="field" style="margin-top:8px;"><span>Description ${isF("description") ? "🔒" : ""}</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" ${ro("description")} /></label>
               <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-cream);">
                 <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Calendar Offers</span>
-                  <button type="button" class="btn btn-outline btn-sm" data-add-sched-offer="${escapeAttr(r.id)}" data-sched-idx="${idx}">+ Add Offer</button>
+                  <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Calendar Offers ${isF("addOffer") ? "🔒" : ""}</span>
+                  <button type="button" class="btn btn-outline btn-sm" data-add-sched-offer="${escapeAttr(r.id)}" data-sched-idx="${idx}" ${dis("addOffer")}>+ Add Offer</button>
                 </div>
-                <div data-offer-composer="${escapeAttr(r.id)}" hidden style="background:var(--bg-page); padding:10px; border-radius:6px; border:1px solid var(--border-cream); margin-bottom:8px;">
-                  <div class="inline-row" style="align-items:flex-end; gap:8px; flex-wrap:wrap;">
-                    <label class="field" style="width:100px;">
-                      <span>Offer %</span>
-                      <input type="number" data-co-pct min="0" max="99" placeholder="20" />
-                    </label>
-                    <label class="field" style="width:110px;">
-                      <span>OR Amt (₹)</span>
-                      <input type="number" data-co-amt min="0" placeholder="500" />
-                    </label>
-                    <label class="field" style="min-width:165px;">
-                      <span>From (Date &amp; Time)</span>
-                      <input type="datetime-local" data-co-start />
-                    </label>
-                    <label class="field" style="min-width:165px;">
-                      <span>To (Date &amp; Time)</span>
-                      <input type="datetime-local" data-co-end />
-                    </label>
-                    <button type="button" class="btn btn-maroon btn-sm" data-co-tick="${escapeAttr(r.id)}" title="Apply Offer to Calendar">✓</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-co-cancel="${escapeAttr(r.id)}" title="Cancel">✕</button>
-                  </div>
-                </div>
-              </div>
+              </div>`;
+              })()}
               <div class="admin-cal-wrap" data-room-cal="${escapeAttr(r.id)}" data-cal-idx="${idx}"></div>
             </div>
           </div>
@@ -588,9 +573,10 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    grid.querySelectorAll('[data-r-field="capacity"]').forEach((inp) => {
-      inp.addEventListener("click", () => {
+    grid.querySelectorAll('[data-locked-field="1"]').forEach((inp) => {
+      inp.addEventListener("click", (e) => {
         if (capacityUnlocked) return;
+        e.preventDefault();
         const pinModal = document.getElementById("adminPinModal");
         const pinInput = document.getElementById("adminPinInput");
         const pinErr = document.getElementById("adminPinError");
@@ -600,17 +586,13 @@ document.addEventListener("DOMContentLoaded", () => {
         pinModal.hidden = false;
         setTimeout(() => pinInput.focus(), 50);
 
+        const activePin = siteData.residency.fieldLockPin || CAPACITY_PIN;
         document.getElementById("adminPinCancelBtn").onclick = () => { pinModal.hidden = true; };
         document.getElementById("adminPinUnlockBtn").onclick = () => {
-          if (pinInput.value.trim() === CAPACITY_PIN) {
+          if (pinInput.value.trim() === activePin) {
             capacityUnlocked = true;
             pinModal.hidden = true;
-            grid.querySelectorAll('[data-r-field="capacity"]').forEach((cInp) => {
-              cInp.removeAttribute("readonly");
-              cInp.style.background = "";
-              cInp.style.cursor = "";
-            });
-            inp.focus();
+            renderInventoryEditor(bookingsList);
           } else if (pinErr) {
             pinErr.hidden = false;
           }
@@ -655,30 +637,110 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
+    const FIELD_LOCK_DEFS = [
+      { key: "name", label: "Room Name" },
+      { key: "capacity", label: "Guest Capacity" },
+      { key: "offer", label: "Offer Text" },
+      { key: "ac", label: "AC Available & Price" },
+      { key: "nonac", label: "Non-AC Available & Price" },
+      { key: "description", label: "Description" },
+      { key: "addOffer", label: "Add Offer" },
+      { key: "calendar", label: "Calendar Update" },
+    ];
+
+    function openFieldLockModal() {
+      const flModal = document.getElementById("adminFieldLockModal");
+      const flList = document.getElementById("fieldLockList");
+      const flPin = document.getElementById("fieldLockPinInput");
+      if (!flModal || !flList || !flPin) return;
+
+      if (!siteData.residency.fieldLocks || typeof siteData.residency.fieldLocks !== "object") {
+        siteData.residency.fieldLocks = {};
+      }
+      flPin.value = siteData.residency.fieldLockPin || CAPACITY_PIN;
+
+      flList.innerHTML = FIELD_LOCK_DEFS.map((f) => {
+        const roomChecks = rooms
+          .map((rm, rIdx) => {
+            const checked = (siteData.residency.fieldLocks[rm.id] || []).includes(f.key);
+            return `
+              <label class="checkbox-inline" style="font-size:12px;">
+                <input type="checkbox" data-fl-room="${escapeAttr(rm.id)}" data-fl-key="${escapeAttr(f.key)}" ${checked ? "checked" : ""} />
+                <span>R${rIdx + 1}</span>
+              </label>
+            `;
+          })
+          .join("");
+        return `
+          <div class="inline-row" style="justify-content:space-between; align-items:center; padding:6px 8px; background:#fff; border:1px solid var(--border-cream); border-radius:4px;">
+            <strong style="font-size:13px; color:var(--bg-maroon);">${escapeAttr(f.label)}</strong>
+            <div class="inline-row" style="gap:10px;">${roomChecks}</div>
+          </div>
+        `;
+      }).join("");
+
+      flModal.hidden = false;
+      document.getElementById("fieldLockCancelBtn").onclick = () => { flModal.hidden = true; };
+      document.getElementById("fieldLockSaveBtn").onclick = async () => {
+        const newLocks = {};
+        rooms.forEach((rm) => { newLocks[rm.id] = []; });
+        flList.querySelectorAll("input[data-fl-room]:checked").forEach((cb) => {
+          newLocks[cb.dataset.flRoom].push(cb.dataset.flKey);
+        });
+        siteData.residency.fieldLocks = newLocks;
+        const pinVal = flPin.value.trim();
+        if (/^\d{4}$/.test(pinVal)) {
+          siteData.residency.fieldLockPin = pinVal;
+        }
+        flModal.hidden = true;
+        capacityUnlocked = false;
+        renderInventoryEditor(bookingsList);
+        await persistAllToServer("Field locks saved!");
+      };
+    }
+
     grid.querySelectorAll("[data-toggle-lock]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const roomId = btn.dataset.toggleLock;
         const nextAvail = btn.dataset.nextAvail;
-        const room = (siteData.residency.roomOptions || []).find((rm) => rm.id === roomId);
-        if (room) room.availability = nextAvail;
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/admin/rooms/${encodeURIComponent(roomId)}/availability`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-            },
-            body: JSON.stringify({ availability: nextAvail }),
-          });
-          if (!res.ok) throw new Error("Failed");
-          toast.textContent = "Successfully saved!";
-          toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 2500);
-        } catch {
-          await persistAllToServer("Successfully saved!");
-        }
-        renderInventoryEditor(bookingsList);
-        renderRoomsEditor();
+        const choiceModal = document.getElementById("adminLockChoiceModal");
+        if (!choiceModal) return;
+        const rIdx = rooms.findIndex((rm) => rm.id === roomId);
+        const isCurrentlyLocked = nextAvail === "Available";
+        document.getElementById("adminLockChoiceSub").textContent = `Room ${rIdx + 1} · Choose Room Lock or Field Lock.`;
+        const rLockBtn = document.getElementById("choiceRoomLockBtn");
+        rLockBtn.textContent = isCurrentlyLocked ? "🔓 Unlock Room" : "🔒 Lock Room";
+        choiceModal.hidden = false;
+
+        document.getElementById("choiceLockCloseBtn").onclick = () => { choiceModal.hidden = true; };
+        document.getElementById("choiceFieldLockBtn").onclick = () => {
+          choiceModal.hidden = true;
+          openFieldLockModal();
+        };
+        rLockBtn.onclick = async () => {
+          choiceModal.hidden = true;
+          const room = (siteData.residency.roomOptions || []).find((rm) => rm.id === roomId);
+          if (room) room.availability = nextAvail;
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/admin/rooms/${encodeURIComponent(roomId)}/availability`, {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+              },
+              body: JSON.stringify({ availability: nextAvail }),
+            });
+            if (!res.ok) throw new Error("Failed");
+            toast.textContent = "Successfully saved!";
+            toast.hidden = false;
+            setTimeout(() => { toast.hidden = true; }, 2500);
+          } catch {
+            await persistAllToServer("Successfully saved!");
+          }
+          renderInventoryEditor(bookingsList);
+          renderRoomsEditor();
+        };
       });
     });
   }

@@ -569,6 +569,48 @@
     </div>
   </div>
 
+  <!-- Lock Choice Modal (Room Lock vs Field Lock) -->
+  <div id="adminLockChoiceModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:380px;" role="dialog" aria-modal="true" aria-labelledby="adminLockChoiceTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">LOCK OPTIONS</p>
+          <h2 id="adminLockChoiceTitle">Choose Lock Type</h2>
+        </div>
+      </div>
+      <p class="helper-text" id="adminLockChoiceSub" style="margin-bottom:14px;"></p>
+      <div class="stack-list" style="gap:10px;">
+        <button type="button" id="choiceRoomLockBtn" class="btn btn-maroon">🔒 Room Lock / Unlock</button>
+        <button type="button" id="choiceFieldLockBtn" class="btn btn-outline">🛡️ Field Lock (R1 / R2 / R3)</button>
+      </div>
+      <div class="crop-actions" style="margin-top:14px; display:flex; justify-content:flex-end;">
+        <button type="button" id="choiceLockCloseBtn" class="btn btn-outline btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Lock Manager Modal -->
+  <div id="adminFieldLockModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:520px;" role="dialog" aria-modal="true" aria-labelledby="adminFieldLockTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">FIELD AUTHORIZATION</p>
+          <h2 id="adminFieldLockTitle">Field Lock Settings</h2>
+        </div>
+      </div>
+      <p class="helper-text" style="margin-bottom:10px;">Tick which rooms (R1, R2, R3) should lock each field behind a PIN.</p>
+      <div id="fieldLockList" class="stack-list" style="max-height:290px; overflow-y:auto; padding-right:4px; gap:8px; border:1px solid var(--border-cream); border-radius:6px; padding:10px; background:var(--bg-page);"></div>
+      <label class="field" style="margin-top:12px;">
+        <span>Set 4-Digit Lock Password / PIN</span>
+        <input type="password" id="fieldLockPinInput" maxlength="4" inputmode="numeric" placeholder="e.g. 2026" style="letter-spacing:0.25em; font-size:16px;" />
+      </label>
+      <div class="crop-actions" style="margin-top:14px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="fieldLockCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
+        <button type="button" id="fieldLockSaveBtn" class="btn btn-maroon btn-sm">🔒 Save &amp; Lock</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Cancel Booking Confirmation Modal -->
   <div id="adminCancelBookingModal" class="crop-backdrop" hidden>
     <div class="crop-dialog" style="max-width:380px;" role="dialog" aria-modal="true" aria-labelledby="adminCancelBookingTitle">

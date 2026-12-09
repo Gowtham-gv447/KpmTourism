@@ -615,14 +615,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             )
             .join("")}
         </div>
-        <div class="room-date-nav">
+        <div class="room-date-nav" id="roomDateNavWrap">
           <button type="button" class="room-date-step" id="roomDatePrevBtn" aria-label="Previous Day" title="Previous Day">‹</button>
-          <label class="room-date-picker" id="roomDatePickerLabel" title="Select Check-in Date">
+          <button type="button" class="room-date-picker" id="roomDatePickerLabel" title="Select Check-in Date">
             <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
             <span aria-hidden="true">📅</span>
-            <input type="date" id="roomCheckDateInput" class="room-date-native" value="${escapeHtml(selectedCheckDate)}" />
-          </label>
+          </button>
           <button type="button" class="room-date-step" id="roomDateNextBtn" aria-label="Next Day" title="Next Day">›</button>
+          <div id="userCalPopover" class="user-cal-popover" hidden></div>
         </div>
       </div>
     `;
@@ -965,16 +965,96 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderResidencyForm();
   }
 
+  let userCalView = null;
+
+  function renderUserCalPopover() {
+    const pop = document.getElementById("userCalPopover");
+    if (!pop) return;
+    const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length
+      ? siteData.residency.roomOptions
+      : DEFAULT_SITE_DATA.residency.roomOptions;
+    const room = rooms[selectedRoomIndex] || rooms[0];
+    const bookedDates = new Set(((siteData.residency.bookedDatesByRoom || {})[room?.id] || []));
+    const isFullLocked = room?.availability === "Unavailable";
+
+    if (!userCalView) {
+      const parts = selectedCheckDate.split("-");
+      userCalView = { year: Number(parts[0]), month: Number(parts[1]) - 1 };
+    }
+    const { year, month } = userCalView;
+    const monthTitle = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const firstDow = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const cells = [];
+    for (let e = 0; e < firstDow; e++) cells.push(`<div class="user-cal-day is-empty"></div>`);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const isBooked = isFullLocked || bookedDates.has(iso);
+      const isSel = iso === selectedCheckDate;
+      const cls = ["user-cal-day", isBooked ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}">${d}</button>`);
+    }
+
+    pop.innerHTML = `
+      <div class="user-cal-head">
+        <button type="button" class="user-cal-nav-btn" id="uCalPrevBtn">‹</button>
+        <span class="user-cal-title">${escapeHtml(monthTitle)}</span>
+        <button type="button" class="user-cal-nav-btn" id="uCalNextBtn">›</button>
+      </div>
+      <div class="user-cal-grid">
+        <div class="user-cal-dow">S</div><div class="user-cal-dow">M</div><div class="user-cal-dow">T</div>
+        <div class="user-cal-dow">W</div><div class="user-cal-dow">T</div><div class="user-cal-dow">F</div><div class="user-cal-dow">S</div>
+        ${cells.join("")}
+      </div>
+    `;
+
+    pop.querySelector("#uCalPrevBtn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      userCalView.month -= 1;
+      if (userCalView.month < 0) { userCalView.month = 11; userCalView.year -= 1; }
+      renderUserCalPopover();
+    });
+    pop.querySelector("#uCalNextBtn")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      userCalView.month += 1;
+      if (userCalView.month > 11) { userCalView.month = 0; userCalView.year += 1; }
+      renderUserCalPopover();
+    });
+    pop.querySelectorAll("[data-ucal-day]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectedCheckDate = btn.dataset.ucalDay;
+        pop.hidden = true;
+        renderResidencyForm();
+      });
+    });
+  }
+
   function bindRoomDateNav() {
     document.getElementById("roomDatePrevBtn")?.addEventListener("click", () => shiftCheckDate(-1));
     document.getElementById("roomDateNextBtn")?.addEventListener("click", () => shiftCheckDate(1));
-    document.getElementById("roomDatePickerLabel")?.addEventListener("click", () => {
-      const inp = document.getElementById("roomCheckDateInput");
-      if (inp && typeof inp.showPicker === "function") {
-        try { inp.showPicker(); } catch {}
+    document.getElementById("roomDatePickerLabel")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = document.getElementById("userCalPopover");
+      if (!pop) return;
+      const willOpen = pop.hidden;
+      if (willOpen) {
+        const parts = selectedCheckDate.split("-");
+        userCalView = { year: Number(parts[0]), month: Number(parts[1]) - 1 };
+        renderUserCalPopover();
       }
+      pop.hidden = !willOpen;
     });
   }
+
+  document.addEventListener("click", (e) => {
+    const pop = document.getElementById("userCalPopover");
+    const navWrap = document.getElementById("roomDateNavWrap");
+    if (pop && !pop.hidden && navWrap && !navWrap.contains(e.target)) {
+      pop.hidden = true;
+    }
+  });
 
   function updateRoomMedia(animateSwipe = false) {
     if (!roomPhotoImgEl || !roomVideoEl) return;

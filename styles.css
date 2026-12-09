@@ -2321,10 +2321,102 @@ body.intro-running .logo-link .logo-img {
 }
 
 .room-date-nav {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+}
+
+.user-cal-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-cream);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(34, 8, 10, 0.18);
+  padding: 12px;
+  z-index: 50;
+}
+
+.user-cal-popover[hidden] {
+  display: none !important;
+}
+
+.user-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.user-cal-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bg-maroon);
+}
+
+.user-cal-nav-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border-cream);
+  background: var(--bg-cream);
+  color: var(--bg-maroon);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.user-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.user-cal-dow {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-muted);
+  padding-bottom: 4px;
+}
+
+.user-cal-day {
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #ffffff;
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.user-cal-day:hover:not(.is-empty) {
+  border-color: var(--bg-maroon);
+}
+
+.user-cal-day.is-empty {
+  cursor: default;
+  pointer-events: none;
+}
+
+.user-cal-day.is-booked {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.user-cal-day.is-selected {
+  outline: 2px solid var(--bg-maroon);
+  font-weight: 800;
 }
 
 .room-date-step {

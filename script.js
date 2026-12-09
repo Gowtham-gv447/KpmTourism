@@ -1261,10 +1261,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         .filter((t) => t.enabled !== false && (t.name || t.id))
         .map((t) => {
           const name = t.name || t.id;
+          const rawPrice = String(t.price || "").trim();
+          const price = rawPrice && !rawPrice.startsWith("₹") && /\d/.test(rawPrice) ? `₹ ${rawPrice}` : rawPrice;
           return {
             id: t.id || name,
             label: name,
-            price: t.price || "",
+            price,
           };
         });
     }

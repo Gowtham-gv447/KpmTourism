@@ -422,9 +422,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       guestsInput.value = String(initialGuests);
     }
     if (guestsLabel) {
-      guestsLabel.textContent = bookingType === "RESIDENCY" && guestLimitOn
-        ? `Number of Guests (Max ${maxLimit})`
-        : "Number of Guests";
+      guestsLabel.textContent = "Number of Guests";
     }
     const dateInput = bookingForm?.querySelector('input[name="date"]');
     if (dateInput) {

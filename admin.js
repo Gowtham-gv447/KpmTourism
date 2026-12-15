@@ -2850,9 +2850,11 @@ document.addEventListener("DOMContentLoaded", () => {
                   <td><strong>${roomLabel}</strong></td>
                   <td><strong>${escapeAttr(b.customerName || "—")}</strong><br/><span class="helper-text">${escapeAttr(b.phone || "")}</span></td>
                   <td>${sourceBadge}</td>
-                  <td style="white-space:nowrap; font-size:12px;">
-                    <div><strong>In:</strong> ${escapeAttr(checkInStr)}</div>
-                    <div class="helper-text"><strong>Out:</strong> ${escapeAttr(checkOutStr)}</div>
+                  <td style="white-space:nowrap;">
+                    <div class="booking-checkinout-grid">
+                      <span><strong>In:</strong></span><span>${escapeAttr(checkInStr)}</span>
+                      <span><strong>Out:</strong></span><span>${escapeAttr(checkOutStr)}</span>
+                    </div>
                   </td>
                   <td style="white-space:nowrap;">${daysCount} ${daysCount === 1 ? "Day" : "Days"}</td>
                   <td>${escapeAttr(b.acMode || "—")}</td>

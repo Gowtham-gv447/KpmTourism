@@ -1994,6 +1994,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const selectedPkgTemples = new Map();
+  const customExtraTemplesByPkg = new Map();
   let focusedTempleName = "";
 
   function normalizeTemple(t) {
@@ -2145,6 +2146,12 @@ document.addEventListener("DOMContentLoaded", async () => {
               `;
             }).join("")}
           </div>
+          <div style="margin-top: 12px;">
+            <label class="form-field" style="gap: 6px;">
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--bg-maroon);">Apart from the above list, would you like to visit any other temple(s)?</span>
+              <input type="text" class="custom-place-input" data-custom-place-pkg="${escapeHtml(pkg.id)}" value="${escapeHtml(customExtraTemplesByPkg.get(pkg.id) || "")}" placeholder="Enter other temple name(s) (optional)" style="padding: 8px 11px; border: 1px solid #d5c1a4; border-radius: 6px; background: #fffdf9; font-size: 13px;" />
+            </label>
+          </div>
         `;
 
       return `
@@ -2293,7 +2300,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
-    document.getElementById("customPlaceInput")?.addEventListener("input", updateTourPreview);
+    tourAccordionListEl.querySelectorAll("[data-custom-place-pkg]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const pkgId = inp.getAttribute("data-custom-place-pkg");
+        if (pkgId) customExtraTemplesByPkg.set(pkgId, inp.value);
+        updateTourPreview();
+      });
+    });
     updateTourPreview();
   }
 
@@ -2406,7 +2419,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const selectedTemples = getSelectedTemplesForPkg(pkg);
     const templeNames = selectedTemples.map((t) => t.name);
-    const extra = document.getElementById("customPlaceInput")?.value.trim();
+    const extra = !pkg.fixedTemples ? (customExtraTemplesByPkg.get(pkg.id) || "").trim() : "";
     if (extra) templeNames.push(extra);
 
     const templesTotal = selectedTemples.reduce((sum, t) => sum + Number(t.price || 0), 0);
@@ -2513,7 +2526,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const priceText = tourSelectedPriceEl?.textContent || p.price || "";
     const saree = getSilkSareeConfig();
     const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
-    openModal(`${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
+    const extraTemples = !p.fixedTemples ? (customExtraTemplesByPkg.get(p.id) || "").trim() : "";
+    const extraSuffix = extraTemples ? ` + Other Temples: ${extraTemples}` : "";
+    openModal(`${p.name}${durText ? ` (${durText})` : ""}${extraSuffix}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
   });
 
   // Render Facilities

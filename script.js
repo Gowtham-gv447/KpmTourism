@@ -278,7 +278,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const facilitiesGridEl = document.getElementById("facilitiesGrid");
   const footerContactEl = document.getElementById("footerContact");
 
-  let selectedTourIndex = 0; // tracks last selected package for Right preview
+  let selectedTourIndex = -1; // -1 = no package selected until user chooses one
   let expandedTourIndex = -1; // -1 = all collapsed by default
   let currentTourPhotoIndex = 0;
   let tourAutoTimer = null;
@@ -2093,11 +2093,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (expandedTourIndex >= pkgs.length) expandedTourIndex = -1;
-    if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length) selectedTourIndex = 0;
+    if (selectedTourIndex >= pkgs.length) selectedTourIndex = -1;
 
     const transportOptions = getEnabledTransportOptions();
-    if (selectedTransport && !transportOptions.some((t) => t.id === selectedTransport)) {
-      selectedTransport = "";
+    if (!selectedTransport || !transportOptions.some((t) => t.id === selectedTransport)) {
+      const autoOpt = transportOptions.find((t) => /\bauto\b/i.test(t.label || t.id || ""));
+      selectedTransport = autoOpt ? autoOpt.id : (transportOptions[0]?.id || "");
     }
 
     const pkgsHtml = pkgs.map((pkg, idx) => {
@@ -2162,7 +2163,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="room-acc-collapse-inner">
               <div class="room-acc-body">
                 ${templesHtml}
-                <p class="room-option-desc" style="margin-top: 14px;">Choose your preferred transport (Optional):</p>
+                <p class="room-option-desc" style="margin-top: 14px;">Select Transport <span style="color:#b91c1c;">*</span> (Mandatory):</p>
                 <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
                   ${(() => {
                     const groups = [];
@@ -2221,7 +2222,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     tourAccordionListEl.querySelectorAll("[data-transport]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const clickedId = btn.dataset.transport;
-        selectedTransport = selectedTransport === clickedId ? "" : clickedId;
+        if (!clickedId || selectedTransport === clickedId) return;
+        selectedTransport = clickedId;
         tourAccordionListEl.querySelectorAll("[data-transport]").forEach((b) => {
           const active = b.dataset.transport === selectedTransport;
           b.classList.toggle("selected", active);
@@ -2301,8 +2303,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getCurrentTourSlides() {
     const pkgs = getTempleTourPackages();
-    const pkg = pkgs[selectedTourIndex] || pkgs[0];
-    if (!pkg) return [{ name: "Tour Package", src: "assets/acea1.png", type: "image" }];
+    const pkg = selectedTourIndex >= 0 ? pkgs[selectedTourIndex] : null;
+    if (!pkg) return [{ name: "Select a Tour Package", src: pkgs[0]?.image || "assets/acea1.png", type: "image" }];
     const title = pkg.name || "Tour Package";
     const fallbackImg = pkg.image || "assets/acea1.png";
     const selectedTemples = getSelectedTemplesForPkg(pkg);
@@ -2363,8 +2365,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!tourPhotoImgEl) return;
 
     const pkgs = getTempleTourPackages();
-    const pkg = pkgs[selectedTourIndex] || pkgs[0];
-    if (!pkg) return;
+    const pkg = selectedTourIndex >= 0 ? pkgs[selectedTourIndex] : null;
+    if (!pkg) {
+      const saree = getSilkSareeConfig();
+      const sareeIncluded = saree.enabled && selectedSilkSaree;
+      const slides = getCurrentTourSlides();
+      const stageEl = tourPhotoImgEl.closest(".room-photo-stage");
+      stageEl?.classList.remove("is-video");
+      if (tourVideoEl) {
+        tourVideoEl.hidden = true;
+        tourVideoEl.pause?.();
+      }
+      tourPhotoImgEl.hidden = false;
+      tourPhotoImgEl.src = slides[0]?.src || "assets/acea1.png";
+      tourPhotoImgEl.alt = "Select a Tour Package";
+      if (tourPhotoPrevBtn) tourPhotoPrevBtn.hidden = true;
+      if (tourPhotoNextBtn) tourPhotoNextBtn.hidden = true;
+      tourPhotoTitleEl.textContent = "Select a Tour Package";
+      tourPhotoCounterEl.textContent = "1 / 1";
+      scheduleTourSlideAdvance(slides);
+      tourDurationBadgeEl.textContent = "Select a Package";
+      tourCoveredTemplesEl.innerHTML = `<span class="tour-temple-chip">Please select a package on the left</span>`;
+      tourBreakdownListEl.innerHTML = "";
+      tourBreakdownListEl.hidden = true;
+      tourSelectedPriceEl.textContent = sareeIncluded && saree.price > 0 ? formatRupees(saree.price) : "₹ 0";
+      tourSelectedMetaEl.textContent = "Choose a package on the left to view temples & pricing";
+      const sareeTagEl = document.getElementById("tourSareeAddedTag");
+      if (sareeTagEl) {
+        sareeTagEl.textContent = `✓ ${saree.title} — Added`;
+        sareeTagEl.hidden = !sareeIncluded;
+      }
+      return;
+    }
 
     const title = pkg.name || "Tour Package";
     const enabledTransports = getEnabledTransportOptions();
@@ -2467,19 +2499,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   bookTourBtn?.addEventListener("click", () => {
     const pkgs = getTempleTourPackages();
-    if (selectedTourIndex < pkgs.length && pkgs[selectedTourIndex]) {
-      const p = pkgs[selectedTourIndex];
-      const durText = tourDurationBadgeEl?.textContent || p.duration || "";
-      const priceText = tourSelectedPriceEl?.textContent || p.price || "";
-      const saree = getSilkSareeConfig();
-      const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
-      openModal(`${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
-    } else {
-      const selected = Array.from(selectedCustomTemples);
-      const extra = document.getElementById("customPlaceInput")?.value.trim();
-      if (extra) selected.push(`Custom: ${extra}`);
-      openModal(selected.length ? `Custom Tour (${selected.join(", ")})` : "Custom Tour — Kanchipuram");
+    if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length || !pkgs[selectedTourIndex]) {
+      showUserCenterAlert("Please select a tour package on the left before booking.", "Select Tour Package");
+      return;
     }
+    const enabledTransports = getEnabledTransportOptions();
+    if (enabledTransports.length && !selectedTransport) {
+      showUserCenterAlert("Please select a transport option to continue.", "Transport Mandatory");
+      return;
+    }
+    const p = pkgs[selectedTourIndex];
+    const durText = tourDurationBadgeEl?.textContent || p.duration || "";
+    const priceText = tourSelectedPriceEl?.textContent || p.price || "";
+    const saree = getSilkSareeConfig();
+    const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
+    openModal(`${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
   });
 
   // Render Facilities

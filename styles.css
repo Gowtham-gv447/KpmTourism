@@ -2287,9 +2287,9 @@ body.intro-running .logo-link .logo-img {
 }
 
 .tour-covered-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .tour-temple-chip {
@@ -2298,8 +2298,19 @@ body.intro-running .logo-link .logo-img {
   color: var(--bg-maroon);
   background-color: var(--bg-page);
   border: 1px solid var(--border-gold);
-  border-radius: 999px;
-  padding: 4px 10px;
+  border-radius: 6px;
+  padding: 5px 9px;
+  display: block;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .tour-covered-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1180px) {
@@ -3204,21 +3215,35 @@ body.intro-running .logo-link .logo-img {
 }
 
 .silk-saree-spotlight {
+  position: relative;
+  overflow: hidden;
   margin-top: 14px;
   padding: 16px 18px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #fffaf0 0%, #fcf1db 100%);
-  border: 1.5px solid #c99d66;
-  box-shadow: 0 4px 16px rgba(154, 107, 47, 0.1);
+  background: linear-gradient(135deg, #f8f9fb 0%, #dfe4ea 22%, #f4e3c1 48%, #d8dee6 74%, #f2ddb6 100%);
+  border: 1.5px solid #bfa06a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 22px rgba(92, 60, 20, 0.14);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
+.silk-saree-spotlight::before {
+  content: "";
+  position: absolute;
+  top: -40%;
+  left: -30%;
+  width: 65%;
+  height: 190%;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 20%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 80%);
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+
 .silk-saree-spotlight.is-added {
   border-color: var(--bg-maroon);
-  background: linear-gradient(135deg, #fff8ee 0%, #faebd0 100%);
-  box-shadow: 0 6px 20px rgba(101, 20, 20, 0.12);
+  background: linear-gradient(135deg, #fffdf9 0%, #e7eaef 22%, #f7e4bc 50%, #dde2e9 75%, #f5daa7 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px rgba(101, 20, 20, 0.18);
 }
 
 .silk-saree-head {

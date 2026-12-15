@@ -2068,15 +2068,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     tourDurationBadgeEl.textContent = duration;
     tourCoveredTemplesEl.innerHTML = templeNames.length
-      ? templeNames.map((t) => `<span class="tour-temple-chip">${escapeHtml(t)}</span>`).join("")
+      ? templeNames.map((t) => `<span class="tour-temple-chip" title="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join("")
       : `<span class="tour-temple-chip">Select temples on the left</span>`;
 
     const breakdownRows = [];
-    selectedTemples.forEach((t) => {
-      breakdownRows.push(
-        `<div class="price-line muted"><span>✓ ${escapeHtml(t.name)}</span><span>${t.price > 0 ? escapeHtml(formatRupees(t.price)) : "Included"}</span></div>`
-      );
-    });
     if (selectedTr) {
       breakdownRows.push(
         `<div class="price-line muted"><span>✓ Transport: ${escapeHtml(selectedTr.label)}</span><span>${escapeHtml(selectedTr.price || "Included")}</span></div>`
@@ -2088,6 +2083,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       );
     }
     tourBreakdownListEl.innerHTML = breakdownRows.join("");
+    tourBreakdownListEl.hidden = breakdownRows.length === 0;
 
     tourSelectedPriceEl.textContent = priceDisplay;
     tourSelectedMetaEl.textContent = meta;

@@ -2486,6 +2486,11 @@ body.intro-running .logo-link .logo-img {
   background-color: #fee2e2;
   color: #991b1b;
   border-color: #fca5a5;
+  cursor: not-allowed;
+}
+
+.user-cal-day.is-range-blocked {
+  cursor: not-allowed;
 }
 
 .user-cal-day.is-selected {

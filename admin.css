@@ -1647,6 +1647,11 @@ button {
   background-color: #fee2e2;
   color: #991b1b;
   border-color: #fca5a5;
+  cursor: not-allowed;
+}
+
+.eb-cal-day.is-range-blocked {
+  cursor: not-allowed;
 }
 
 .eb-cal-day.is-selected {

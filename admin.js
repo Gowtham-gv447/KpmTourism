@@ -3843,17 +3843,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return false;
     });
-    if (availNote) {
-      if (room.availability === "Unavailable") {
-        availNote.textContent = "Note: Selected room is currently locked (Unavailable).";
-        availNote.hidden = false;
-      } else if (conflictBooking) {
-        availNote.textContent = `Warning: Room already has an active booking (#${conflictBooking.id}) overlapping these dates.`;
-        availNote.hidden = false;
-      } else {
-        availNote.hidden = true;
-      }
-    }
+    if (availNote) availNote.hidden = true;
 
     // 3. Add-ons applicable to this room
     const masterAddons = Array.isArray(siteData.residency?.roomAddons) ? siteData.residency.roomAddons : [];
@@ -4046,11 +4036,13 @@ document.addEventListener("DOMContentLoaded", () => {
     for (let e = 0; e < firstDow; e++) cells.push(`<div class="eb-cal-day is-empty"></div>`);
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      const isDisabled = iso < minSelectableIso;
+      const isPast = iso < minSelectableIso;
       const isBooked = isFullLocked || bookedDates.has(iso);
+      const isConflict = mode === "out" && !isPast && hasConflict(checkIn, iso);
+      const isBlocked = isPast || (mode === "in" && isBooked);
       const isSel = mode === "in" ? iso === checkIn : iso === checkOut;
-      const cls = ["eb-cal-day", isDisabled ? "is-past" : "", isBooked && !isDisabled ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
-      cells.push(`<button type="button" class="${cls}" data-ebcal-day="${iso}" ${isDisabled ? "disabled" : ""}>${d}</button>`);
+      const cls = ["eb-cal-day", isPast ? "is-past" : "", isBooked && !isPast ? "is-booked" : "", isConflict ? "is-range-blocked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ebcal-day="${iso}" ${isBlocked ? "disabled" : ""}>${d}</button>`);
     }
 
     pop.innerHTML = `
@@ -4104,6 +4096,8 @@ document.addEventListener("DOMContentLoaded", () => {
         e.stopPropagation();
         const picked = btn.dataset.ebcalDay;
         if (picked < minSelectableIso) return;
+        if (mode === "in" && (isFullLocked || bookedDates.has(picked))) return;
+        if (mode === "out" && hasConflict(checkIn, picked)) return;
         if (mode === "in") {
           document.getElementById("ebCheckIn").value = picked;
           if (!document.getElementById("ebCheckOut").value || document.getElementById("ebCheckOut").value < picked) {

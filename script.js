@@ -1322,11 +1322,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     for (let e = 0; e < firstDow; e++) cells.push(`<div class="user-cal-day is-empty"></div>`);
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      const isDisabled = iso < minSelectableIso;
+      const isPast = iso < minSelectableIso;
       const isBooked = isFullLocked || bookedDates.has(iso);
+      const isConflict = mode === "out" && !isPast && hasConflictInRange(checkIn, iso);
+      const isBlocked = isPast || (mode === "in" && isBooked);
       const isSel = mode === "in" ? iso === checkIn : iso === checkOut;
-      const cls = ["user-cal-day", isDisabled ? "is-past" : "", isBooked && !isDisabled ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
-      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}" ${isDisabled ? "disabled" : ""}>${d}</button>`);
+      const cls = ["user-cal-day", isPast ? "is-past" : "", isBooked && !isPast ? "is-booked" : "", isConflict ? "is-range-blocked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}" ${isBlocked ? "disabled" : ""}>${d}</button>`);
     }
 
     pop.innerHTML = `
@@ -1385,6 +1387,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (btn.dataset.ucalDay < minSelectableIso) return;
+        if (mode === "in" && (isFullLocked || bookedDates.has(btn.dataset.ucalDay))) return;
+        if (mode === "out" && hasConflictInRange(checkIn, btn.dataset.ucalDay)) return;
         onSelect(btn.dataset.ucalDay);
       });
     });

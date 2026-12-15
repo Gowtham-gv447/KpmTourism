@@ -3749,9 +3749,25 @@ body.intro-running .logo-link .logo-img {
 }
 
 #tourAccordionList .room-acc-item.expanded .room-acc-body {
-  max-height: 380px;
+  max-height: 540px;
   overflow-y: auto;
   padding-bottom: 16px;
+}
+
+#tourAccordionList .temple-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#tourAccordionList .temple-choice {
+  padding: 10px 12px;
+}
+
+@media (max-width: 600px) {
+  #tourAccordionList .temple-choices {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Booking Confirmed Animated Popup */

@@ -1710,7 +1710,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       mount.innerHTML = "";
       return;
     }
-    const sareePriceLabel = saree.price > 0 ? formatRupees(saree.price) : "Complimentary";
+    const sareePriceLabel = saree.price > 0 ? formatRupees(saree.price) : "";
     mount.innerHTML = `
       <div class="silk-saree-spotlight ${selectedSilkSaree ? "is-added" : ""}">
         <div class="silk-saree-head">
@@ -1718,7 +1718,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <span class="silk-saree-eyebrow">Exclusive Guest Privilege</span>
             <h3 class="silk-saree-title">${escapeHtml(saree.title)}</h3>
           </div>
-          <span class="silk-saree-price-tag">${escapeHtml(sareePriceLabel)}</span>
+          ${sareePriceLabel ? `<span class="silk-saree-price-tag">${escapeHtml(sareePriceLabel)}</span>` : ""}
         </div>
         <p class="silk-saree-desc">${escapeHtml(saree.subtitle)}</p>
         <div class="silk-saree-perks">
@@ -2079,7 +2079,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     if (sareeIncluded) {
       breakdownRows.push(
-        `<div class="price-line muted"><span>✓ ${escapeHtml(saree.title)}</span><span>${saree.price > 0 ? escapeHtml(formatRupees(saree.price)) : "Complimentary"}</span></div>`
+        `<div class="price-line muted"><span>✓ ${escapeHtml(saree.title)}</span><span>${saree.price > 0 ? escapeHtml(formatRupees(saree.price)) : "Included"}</span></div>`
       );
     }
     tourBreakdownListEl.innerHTML = breakdownRows.join("");

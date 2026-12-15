@@ -3629,9 +3629,15 @@ body.intro-running .logo-link .logo-img {
   border-radius: 6px;
 }
 
-.user-cal-day.range-hover-ok {
+.user-cal-day.range-hover-ok:not(.is-booked) {
   background-color: #dcfce7 !important;
   color: #166534 !important;
+  border-color: #22c55e !important;
+}
+
+.user-cal-day.range-hover-ok.is-booked {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
   border-color: #22c55e !important;
 }
 

@@ -1774,10 +1774,10 @@ document.addEventListener("DOMContentLoaded", () => {
             </select>
           </label>
           <label class="field" style="width:140px;">
-            <span>Amount (₹)</span>
-            <div class="inr-input-wrap">
-              <span class="inr-prefix" aria-hidden="true">₹</span>
-              <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} />
+            <span data-a-price-label style="color:${a.pricingType === "variable" ? "#8b7a72" : ""};">Amount (₹)</span>
+            <div class="inr-input-wrap" data-a-price-wrap style="${a.pricingType === "variable" ? "background:#f5f2ed; opacity:0.7; cursor:not-allowed;" : ""}">
+              <span class="inr-prefix" aria-hidden="true" style="${a.pricingType === "variable" ? "color:#8b7a72;" : ""}">₹</span>
+              <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} style="${a.pricingType === "variable" ? "background:#f5f2ed; color:#6b5c54; cursor:not-allowed;" : ""}" />
             </div>
           </label>
           <label class="field" style="width:auto; min-width:115px; justify-content:center;">
@@ -1801,12 +1801,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-a-type]").forEach((sel) => {
       sel.addEventListener("change", () => {
-        const priceInput = sel.closest(".item-box").querySelector("[data-a-price]");
-        if (sel.value === "variable") {
-          priceInput.disabled = true;
-          priceInput.value = "0";
-        } else {
-          priceInput.disabled = false;
+        const box = sel.closest(".item-box");
+        const priceInput = box.querySelector("[data-a-price]");
+        const priceLabel = box.querySelector("[data-a-price-label]");
+        const priceWrap = box.querySelector("[data-a-price-wrap]");
+        const isVar = sel.value === "variable";
+        if (priceLabel) priceLabel.style.color = isVar ? "#8b7a72" : "";
+        if (priceWrap) {
+          priceWrap.style.background = isVar ? "#f5f2ed" : "";
+          priceWrap.style.opacity = isVar ? "0.7" : "";
+          priceWrap.style.cursor = isVar ? "not-allowed" : "";
+        }
+        if (priceInput) {
+          priceInput.disabled = isVar;
+          priceInput.style.background = isVar ? "#f5f2ed" : "";
+          priceInput.style.color = isVar ? "#6b5c54" : "";
+          priceInput.style.cursor = isVar ? "not-allowed" : "";
+          if (isVar) priceInput.value = "0";
         }
       });
     });

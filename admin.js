@@ -2930,55 +2930,27 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     container.querySelectorAll("[data-b-edit]").forEach((btn) => {
-      btn.addEventListener("click", async (e) => {
+      btn.addEventListener("click", (e) => {
         e.stopPropagation();
         const id = Number(btn.dataset.bEdit);
         const b = cachedBookings.find((x) => Number(x.id) === id);
         if (!b) return;
         const parsed = parseBookingGuestNotes(b.notes);
-        const newRoom = window.prompt("Room Name:", b.roomName || "");
-        if (newRoom === null) return;
-        const newDate = window.prompt("Check-in Date (YYYY-MM-DD):", b.preferredDate || "");
-        if (newDate === null) return;
-        const newDaysStr = window.prompt("Number of Days:", String(parsed.days || 1));
-        if (newDaysStr === null) return;
-        const newDays = Math.max(1, Number(newDaysStr || 1));
-        const newAc = window.prompt("Preference (AC / Non-AC):", b.acMode || "AC");
-        if (newAc === null) return;
-        const newTotal = window.prompt("Estimated Amount:", b.estimatedTotal || "");
-        if (newTotal === null) return;
-        const newGuestsStr = window.prompt("Number of Guests:", String(b.guestCount || 1));
-        if (newGuestsStr === null) return;
-
-        parsed.days = newDays;
-        parsed.checkOut = addDaysIso(newDate.trim(), newDays);
-        const updatedNotes = rebuildBookingGuestNotes(parsed, parsed.guests);
-
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${id}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-            },
-            body: JSON.stringify({
-              roomName: newRoom.trim(),
-              preferredDate: newDate.trim(),
-              acMode: newAc.trim(),
-              estimatedTotal: newTotal.trim(),
-              guestCount: Math.max(1, Number(newGuestsStr || 1)),
-              notes: updatedNotes,
-            }),
-          });
-          if (!res.ok) {
-            showToast("Failed to update booking.", "error");
-            return;
-          }
-          showToast("Booking updated!");
-          await loadBookings();
-        } catch {
-          showToast("Network error updating booking.", "error");
-        }
+        const modal = document.getElementById("adminEditBookingModal");
+        if (!modal) return;
+        modal.dataset.bookingId = String(id);
+        document.getElementById("ebName").value = b.customerName || "";
+        document.getElementById("ebPhone").value = b.phone || "";
+        document.getElementById("ebRoom").value = b.roomName || "";
+        document.getElementById("ebAc").value = b.acMode === "Non-AC" ? "Non-AC" : "AC";
+        document.getElementById("ebCheckIn").value = b.preferredDate || "";
+        const days = parsed.days || 1;
+        document.getElementById("ebCheckOut").value = parsed.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, days) : "");
+        document.getElementById("ebGuests").value = String(b.guestCount || 1);
+        document.getElementById("ebTotal").value = b.estimatedTotal || "";
+        document.getElementById("ebAddons").value = b.addons || "";
+        document.getElementById("ebStatus").value = b.status || "Confirmed";
+        modal.hidden = false;
       });
     });
 
@@ -3814,6 +3786,61 @@ document.addEventListener("DOMContentLoaded", () => {
       URL.revokeObjectURL(url);
     } catch {
       showToast("Network error while downloading Excel CSV.", "error");
+    }
+  });
+
+  const closeEditBookingModal = () => {
+    const m = document.getElementById("adminEditBookingModal");
+    if (m) m.hidden = true;
+  };
+  document.getElementById("adminEditBookingCloseBtn")?.addEventListener("click", closeEditBookingModal);
+  document.getElementById("adminEditBookingCancelBtn")?.addEventListener("click", closeEditBookingModal);
+  document.getElementById("adminEditBookingSaveBtn")?.addEventListener("click", async () => {
+    const modal = document.getElementById("adminEditBookingModal");
+    const id = Number(modal?.dataset.bookingId || 0);
+    const b = cachedBookings.find((x) => Number(x.id) === id);
+    if (!b) return;
+    const parsed = parseBookingGuestNotes(b.notes);
+    const checkIn = document.getElementById("ebCheckIn").value.trim();
+    const checkOut = document.getElementById("ebCheckOut").value.trim();
+    let days = parsed.days || 1;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(checkIn) && /^\d{4}-\d{2}-\d{2}$/.test(checkOut)) {
+      const diff = Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000);
+      if (diff >= 1) days = diff;
+    }
+    parsed.days = days;
+    parsed.checkOut = checkOut || (checkIn ? addDaysIso(checkIn, days) : "");
+    const updatedNotes = rebuildBookingGuestNotes(parsed, parsed.guests);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify({
+          customerName: document.getElementById("ebName").value.trim(),
+          phone: document.getElementById("ebPhone").value.trim(),
+          roomName: document.getElementById("ebRoom").value.trim(),
+          acMode: document.getElementById("ebAc").value,
+          preferredDate: checkIn,
+          guestCount: Math.max(1, Number(document.getElementById("ebGuests").value || 1)),
+          estimatedTotal: document.getElementById("ebTotal").value.trim(),
+          addons: document.getElementById("ebAddons").value.trim(),
+          status: document.getElementById("ebStatus").value,
+          notes: updatedNotes,
+        }),
+      });
+      if (!res.ok) {
+        showToast("Failed to update booking.", "error");
+        return;
+      }
+      closeEditBookingModal();
+      showToast("Booking updated!");
+      await loadBookings();
+    } catch {
+      showToast("Network error updating booking.", "error");
     }
   });
 

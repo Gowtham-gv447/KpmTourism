@@ -348,31 +348,31 @@ document.addEventListener("DOMContentLoaded", async () => {
           </div>
           <div class="guest-card-grid">
             <label class="form-field">
-              <span>Full Name</span>
+              <span>Full Name <span style="color:#b91c1c;">*</span></span>
               <input type="text" data-g-name value="${escapeHtml(g.name || "")}" placeholder="Guest ${idx + 1} name" required />
             </label>
             <label class="form-field">
-              <span>Age</span>
+              <span>Age <span style="color:#b91c1c;">*</span></span>
               <input type="number" data-g-age min="1" max="120" value="${escapeHtml(g.age || "")}" placeholder="Age" required />
             </label>
             <label class="form-field">
-              <span>Aadhaar Number</span>
+              <span>Aadhaar Number <span style="color:#b91c1c;">*</span></span>
               <input type="text" data-g-aadhaar maxlength="14" value="${escapeHtml(g.aadhaar || "")}" placeholder="12-digit Aadhaar" required />
             </label>
           </div>
           ${isPrimary ? `
           <div class="guest-contact-grid">
             <label class="form-field">
-              <span>Phone / WhatsApp</span>
+              <span>Phone / WhatsApp <span style="color:#b91c1c;">*</span></span>
               <input type="tel" data-g-phone value="${escapeHtml(g.phone || "")}" placeholder="+91 98765 43210" required />
             </label>
             <label class="form-field">
-              <span>Mail ID</span>
-              <input type="email" data-g-email value="${escapeHtml(g.email || "")}" placeholder="name@example.com" required />
+              <span>Mail ID (Optional)</span>
+              <input type="email" data-g-email value="${escapeHtml(g.email || "")}" placeholder="name@example.com" />
             </label>
             <label class="form-field guest-address-field">
-              <span>Address</span>
-              <input type="text" data-g-address value="${escapeHtml(g.address || "")}" placeholder="Full residential address" required />
+              <span>Address (Optional)</span>
+              <input type="text" data-g-address value="${escapeHtml(g.address || "")}" placeholder="Full residential address" />
             </label>
           </div>` : ""}
         </div>

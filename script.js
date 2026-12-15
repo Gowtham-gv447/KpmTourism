@@ -2077,16 +2077,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         `<div class="price-line muted"><span>✓ Transport: ${escapeHtml(selectedTr.label)}</span><span>${escapeHtml(selectedTr.price || "Included")}</span></div>`
       );
     }
-    if (sareeIncluded) {
-      breakdownRows.push(
-        `<div class="price-line muted"><span>✓ ${escapeHtml(saree.title)}</span><span>${saree.price > 0 ? escapeHtml(formatRupees(saree.price)) : "Included"}</span></div>`
-      );
-    }
     tourBreakdownListEl.innerHTML = breakdownRows.join("");
     tourBreakdownListEl.hidden = breakdownRows.length === 0;
 
     tourSelectedPriceEl.textContent = priceDisplay;
     tourSelectedMetaEl.textContent = meta;
+    const sareeTagEl = document.getElementById("tourSareeAddedTag");
+    if (sareeTagEl) {
+      sareeTagEl.textContent = `✓ ${saree.title} — Added`;
+      sareeTagEl.hidden = !sareeIncluded;
+    }
   }
 
   tourPhotoPrevBtn?.addEventListener("click", () => {

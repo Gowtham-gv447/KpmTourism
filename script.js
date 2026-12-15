@@ -684,15 +684,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       const nums = String(room.capacity || "2").match(/\d+/g);
       return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
     })();
-    const applicableBedAddon = (Array.isArray(roomAddons) ? roomAddons : []).find(
-      (a) => Array.isArray(a.roomIds) && a.roomIds.includes(room.id) && (a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""))
+    const applicableBedAddon = getRoomAddonsFor(room).find(
+      (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const selectedBeds = applicableBedAddon && selectedAddons.has(applicableBedAddon.id)
-      ? getAddonQty(applicableBedAddon)
-      : 0;
-    const maxGuests = baseAllowedGuests + selectedBeds;
-    const maxModalGuests = baseAllowedGuests + allowedBeds;
+    const maxGuests = baseAllowedGuests + allowedBeds;
+    const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     const acOk = room.acAvailable !== false;
@@ -800,15 +797,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       const nums = String(room.capacity || "2").match(/\d+/g);
       return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
     })();
-    const applicableBedAddon = (Array.isArray(roomAddons) ? roomAddons : []).find(
-      (a) => Array.isArray(a.roomIds) && a.roomIds.includes(room.id) && (a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""))
+    const applicableBedAddon = getRoomAddonsFor(room).find(
+      (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const selectedBeds = applicableBedAddon && selectedAddons.has(applicableBedAddon.id)
-      ? getAddonQty(applicableBedAddon)
-      : 0;
-    const maxGuests = baseAllowedGuests + selectedBeds;
-    const maxModalGuests = baseAllowedGuests + allowedBeds;
+    const maxGuests = baseAllowedGuests + allowedBeds;
+    const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     const acOk = room.acAvailable !== false;

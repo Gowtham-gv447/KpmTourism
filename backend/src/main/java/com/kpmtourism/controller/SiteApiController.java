@@ -32,6 +32,7 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -1239,16 +1240,30 @@ public class SiteApiController {
                 for (Object item : numbers) {
                     if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
                         String num = strVal(m.get("number"));
+                        String apiKey = strVal(m.get("apiKey"));
                         if (!num.isEmpty()) {
+                            String rawNotesWa = saved.getNotes() != null ? saved.getNotes().trim() : "";
+                            String checkOutWa = extractNoteField(rawNotesWa, "Check-out");
+                            String dateLine = saved.getPreferredDate()
+                                    + (!checkOutWa.isBlank() && !checkOutWa.equals(saved.getPreferredDate()) ? " to " + checkOutWa : "");
                             String msgText = "New Booking #" + saved.getId()
                                     + "\nName: " + saved.getCustomerName()
                                     + "\nPhone: " + saved.getPhone()
-                                    + "\nDate: " + saved.getPreferredDate()
-                                    + "\nDetails: " + saved.getExperience()
+                                    + "\nDate: " + dateLine
+                                    + "\nRoom/Pkg: " + saved.getExperience()
+                                    + (saved.getAcMode() != null && !saved.getAcMode().isBlank() ? " (" + saved.getAcMode() + ")" : "")
                                     + "\nGuests: " + saved.getGuestCount()
+                                    + (saved.getAddons() != null && !saved.getAddons().isBlank() ? "\nAdd-ons: " + saved.getAddons() : "")
                                     + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
                             System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num + " | " + msgText.replace("\n", " | "));
-                            if (whatsappWebhookUrl != null && !whatsappWebhookUrl.isBlank()) {
+                            if (!apiKey.isEmpty()) {
+                                String waErr = sendCallMeBotWhatsApp(num, apiKey, msgText);
+                                if (waErr == null) {
+                                    System.out.println("[BOOKING ALERT][WHATSAPP][CALLMEBOT] Sent to " + num + " for Booking#" + saved.getId());
+                                } else {
+                                    System.err.println("[BOOKING ALERT][WHATSAPP][CALLMEBOT][ERROR] To=" + num + " | " + waErr);
+                                }
+                            } else if (whatsappWebhookUrl != null && !whatsappWebhookUrl.isBlank()) {
                                 try {
                                     HttpClient.newHttpClient().send(
                                             HttpRequest.newBuilder()
@@ -1617,6 +1632,84 @@ public class SiteApiController {
             System.err.println("[BOOKING PDF][ERROR] " + ex.getMessage());
             return null;
         }
+    }
+
+    private String sendCallMeBotWhatsApp(String rawPhone, String apiKey, String message) {
+        try {
+            String digits = rawPhone == null ? "" : rawPhone.replaceAll("\\D", "");
+            if (digits.length() == 10) digits = "91" + digits;
+            if (digits.isEmpty() || apiKey == null || apiKey.isBlank()) {
+                return "Missing phone number or CallMeBot API key.";
+            }
+            String url = "https://api.callmebot.com/whatsapp.php?phone="
+                    + URLEncoder.encode(digits, StandardCharsets.UTF_8)
+                    + "&text=" + URLEncoder.encode(message, StandardCharsets.UTF_8)
+                    + "&apikey=" + URLEncoder.encode(apiKey.trim(), StandardCharsets.UTF_8);
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+            HttpResponse<String> resp = client.send(
+                    HttpRequest.newBuilder().uri(URI.create(url)).timeout(Duration.ofSeconds(12)).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return null;
+            }
+            return "CallMeBot HTTP " + resp.statusCode() + ": " + resp.body();
+        } catch (Exception ex) {
+            return ex.getMessage() != null ? ex.getMessage() : "CallMeBot request failed";
+        }
+    }
+
+    @PostMapping("/admin/booking-alerts/test-whatsapp")
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<Map<String, Object>> sendTestAlertWhatsApp(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody(required = false) Map<String, Object> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        List<Map<String, String>> targets = new ArrayList<>();
+        if (body != null && body.get("recipients") instanceof List<?> reqList) {
+            for (Object item : reqList) {
+                if (item instanceof Map<?, ?> m) {
+                    String num = strVal(m.get("number"));
+                    String key = strVal(m.get("apiKey"));
+                    if (!num.isEmpty()) targets.add(Map.of("number", num, "apiKey", key));
+                }
+            }
+        }
+        if (targets.isEmpty()) {
+            try {
+                SiteSettings s = settingsRepo.findById(1L).orElse(null);
+                if (s != null && s.getResidencyExtrasJson() != null) {
+                    Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
+                    if (extras.get("bookingAlerts") instanceof Map<?, ?> alerts
+                            && alerts.get("whatsappNumbers") instanceof List<?> savedNums) {
+                        for (Object item : savedNums) {
+                            if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                                String num = strVal(m.get("number"));
+                                String key = strVal(m.get("apiKey"));
+                                if (!num.isEmpty()) targets.add(Map.of("number", num, "apiKey", key));
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        if (targets.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Add at least one WhatsApp number with a CallMeBot API Key first."));
+        }
+        List<String> sentTo = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        String testMsg = "Test WhatsApp Alert from Srineevasa Residency & Kanchi Tours Admin.\nBooking WhatsApp alerts are connected!";
+        for (Map<String, String> t : targets) {
+            String err = sendCallMeBotWhatsApp(t.get("number"), t.get("apiKey"), testMsg);
+            if (err == null) sentTo.add(t.get("number"));
+            else errors.add(t.get("number") + ": " + err);
+        }
+        if (sentTo.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", String.join("; ", errors)));
+        }
+        return ResponseEntity.ok(Map.of("ok", true, "sentTo", sentTo, "errors", errors));
     }
 
     @PostMapping("/admin/booking-alerts/test-email")

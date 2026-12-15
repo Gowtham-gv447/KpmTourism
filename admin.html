@@ -517,9 +517,14 @@
                   </label>
                 </summary>
                 <div class="alert-channel-body">
-                  <div class="alert-add-row">
-                    <input type="text" id="alertWaNewInput" placeholder="Enter WhatsApp number (e.g. +91 98765 43210)" />
+                  <p class="helper-text" style="margin-bottom:8px; font-size:12px;">
+                    <strong>Free CallMeBot Setup:</strong> Save <code>+34 644 71 98 38</code> in WhatsApp, send <code>I allow callmebot to send me messages</code>, then paste your API Key below.
+                  </p>
+                  <div class="alert-add-row" style="flex-wrap:wrap;">
+                    <input type="text" id="alertWaNewInput" placeholder="WhatsApp number (e.g. +91 98765 43210)" style="flex:1.2; min-width:180px;" />
+                    <input type="text" id="alertWaApiKeyInput" placeholder="CallMeBot API Key (e.g. 123456)" style="flex:1; min-width:150px;" />
                     <button type="button" id="alertWaAddBtn" class="btn btn-maroon btn-sm">+ Add Number</button>
+                    <button type="button" id="alertWaTestBtn" class="btn btn-outline btn-sm">Send Test WhatsApp</button>
                   </div>
                   <div id="alertWaList" class="alert-recipient-list"></div>
                 </div>
@@ -935,7 +940,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261215p82"></script>
-  <script src="admin.js?v=20261215p82"></script>
+  <script src="store.js?v=20261215p84"></script>
+  <script src="admin.js?v=20261215p84"></script>
 </body>
 </html>

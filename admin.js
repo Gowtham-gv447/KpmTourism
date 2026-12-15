@@ -3718,6 +3718,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <label class="alert-recipient-left" style="cursor:pointer;">
           <input type="checkbox" data-alert-toggle="${idx}" ${item.enabled !== false ? "checked" : ""} />
           <span class="alert-recipient-text">${escapeAttr(item[keyField] || "")}</span>
+          ${keyField === "number" ? `<span class="helper-text" style="font-size:11px; margin-left:8px;">${item.apiKey ? `API Key: ${escapeAttr(item.apiKey)}` : "No API Key"}</span>` : ""}
         </label>
         <div class="alert-item-actions">
           <button type="button" class="btn btn-outline btn-sm" data-alert-edit="${idx}">Update</button>
@@ -3747,6 +3748,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const trimmed = next.trim();
         if (!trimmed) return;
         items[i][keyField] = trimmed;
+        if (keyField === "number") {
+          const curKey = items[i].apiKey || "";
+          const nextKey = window.prompt("Update CallMeBot API Key (optional):", curKey);
+          if (nextKey !== null) items[i].apiKey = nextKey.trim();
+        }
         renderBookingAlertsEditor();
         setUnsavedChanges(true);
       });
@@ -3817,16 +3823,60 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("alertWaAddBtn")?.addEventListener("click", () => {
     const inp = document.getElementById("alertWaNewInput");
+    const keyInp = document.getElementById("alertWaApiKeyInput");
     const val = (inp?.value || "").trim();
+    const apiKey = (keyInp?.value || "").trim();
     if (!val) {
       showToast("Enter a WhatsApp number first.", "warning");
       return;
     }
     const ba = ensureBookingAlerts();
-    ba.whatsappNumbers.push({ id: `wa-${Date.now()}`, number: val, enabled: true });
+    ba.whatsappNumbers.push({ id: `wa-${Date.now()}`, number: val, apiKey, enabled: true });
     if (inp) inp.value = "";
+    if (keyInp) keyInp.value = "";
     renderBookingAlertsEditor();
     setUnsavedChanges(true);
+  });
+
+  document.getElementById("alertWaTestBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const ba = ensureBookingAlerts();
+    const recipients = (ba.whatsappNumbers || [])
+      .filter((item) => item && item.enabled !== false && String(item.number || "").trim())
+      .map((item) => ({ number: String(item.number).trim(), apiKey: String(item.apiKey || "").trim() }));
+    const typedNum = (document.getElementById("alertWaNewInput")?.value || "").trim();
+    const typedKey = (document.getElementById("alertWaApiKeyInput")?.value || "").trim();
+    if (!recipients.length && typedNum) {
+      recipients.push({ number: typedNum, apiKey: typedKey });
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/booking-alerts/test-whatsapp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify({ recipients }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "Failed to send test WhatsApp.", "warning");
+      } else {
+        const toList = Array.isArray(data.sentTo) ? data.sentTo.join(", ") : "configured number";
+        showToast(`Test WhatsApp sent to ${toList}`, "success");
+      }
+    } catch {
+      showToast("Network error sending test WhatsApp.", "warning");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Send Test WhatsApp";
+      }
+    }
   });
 
   document.getElementById("alertEmailAddBtn")?.addEventListener("click", () => {

@@ -377,7 +377,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             </label>
             <label class="form-field guest-address-field">
               <span>Address</span>
-              <input type="text" data-g-address maxlength="100" value="${escapeHtml(g.address || "")}" placeholder="Full residential address (max 100 chars)" />
+              <input type="text" data-g-address maxlength="40" value="${escapeHtml(g.address || "")}" placeholder="Full residential address (max 40 chars)" />
             </label>
           </div>` : ""}
         </div>
@@ -439,7 +439,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     listEl.querySelectorAll("[data-g-address]").forEach((inp) => {
-      const cleanAddress = (raw) => String(raw || "").replace(/[^\p{L}\p{N}\s,.\-/#()]/gu, "").slice(0, 100);
+      const cleanAddress = (raw) => String(raw || "").replace(/[^\p{L}\p{N}\s,.\-/#()]/gu, "").slice(0, 40);
       inp.value = cleanAddress(inp.value);
       inp.addEventListener("input", () => {
         const cleaned = cleanAddress(inp.value);

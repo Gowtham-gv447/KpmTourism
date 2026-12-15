@@ -2616,6 +2616,82 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let cachedBookings = [];
 
+  const expandedBookingIds = new Set();
+
+  function parseBookingGuestNotes(notes) {
+    const raw = String(notes || "").trim();
+    if (!raw) return { email: "", address: "", guests: [], rawNote: "" };
+    const emailMatch = raw.match(/(?:^|\|\s*)Email:\s*([^|]+)/i);
+    const addrMatch = raw.match(/(?:^|\|\s*)Address:\s*([^|]+)/i);
+    const guestsMatch = raw.match(/(?:^|\|\s*)Guests:\s*(.+)$/i);
+    const email = emailMatch ? emailMatch[1].trim() : "";
+    const address = addrMatch ? addrMatch[1].trim() : "";
+    const guests = [];
+    if (guestsMatch) {
+      const parts = guestsMatch[1].split(/\s*;\s*/);
+      parts.forEach((p) => {
+        const m = p.match(/^\d+\)\s*(.+?)\s*\(Age\s*([^,]+),\s*Aadhaar\s*([^,)]+)(?:,\s*(Primary))?\)\s*$/i);
+        if (m) {
+          guests.push({
+            name: m[1].trim(),
+            age: m[2].trim(),
+            aadhaar: m[3].trim(),
+            isPrimary: Boolean(m[4]),
+          });
+        }
+      });
+    }
+    const isStructured = Boolean(email || address || guests.length);
+    return { email, address, guests, rawNote: isStructured ? "" : raw };
+  }
+
+  function renderBookingGuestDetailsHtml(b) {
+    const parsed = parseBookingGuestNotes(b.notes);
+    const guestRows = parsed.guests.length
+      ? parsed.guests
+      : [{ name: b.customerName || "—", age: "—", aadhaar: "—", isPrimary: true }];
+
+    return `
+      <div class="booking-detail-card">
+        <div class="booking-detail-contact">
+          <div><strong>Primary Contact:</strong> ${escapeAttr(b.customerName || "—")}</div>
+          <div><strong>Phone:</strong> ${escapeAttr(b.phone || "—")}</div>
+          <div><strong>Email:</strong> ${escapeAttr(parsed.email || "—")}</div>
+          <div><strong>Address:</strong> ${escapeAttr(parsed.address || "—")}</div>
+          ${parsed.rawNote ? `<div><strong>Note:</strong> ${escapeAttr(parsed.rawNote)}</div>` : ""}
+        </div>
+        <table class="booking-guest-subtable">
+          <thead>
+            <tr>
+              <th>Guest #</th>
+              <th>Guest Name</th>
+              <th>Age</th>
+              <th>Aadhaar Number</th>
+              <th>Phone</th>
+              <th>Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${guestRows
+              .map(
+                (g, idx) => `
+              <tr>
+                <td>Guest ${idx + 1}</td>
+                <td><strong>${escapeAttr(g.name)}</strong></td>
+                <td>${escapeAttr(g.age)}</td>
+                <td>${escapeAttr(g.aadhaar)}</td>
+                <td>${g.isPrimary ? escapeAttr(b.phone || "—") : "—"}</td>
+                <td>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
   function renderBookingsTable() {
     const container = document.getElementById("bookingsEditor");
     if (!container) return;
@@ -2699,8 +2775,11 @@ document.addEventListener("DOMContentLoaded", () => {
               }
 
               return `
-                <tr>
-                  <td>${filtered.length - i}</td>
+                <tr class="booking-summary-row ${expandedBookingIds.has(String(b.id)) ? "is-expanded" : ""}" data-booking-row="${b.id}" title="Click to view guest details">
+                  <td>
+                    <span class="booking-expand-caret" aria-hidden="true">${expandedBookingIds.has(String(b.id)) ? "▾" : "▸"}</span>
+                    ${filtered.length - i}
+                  </td>
                   <td>
                     <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>
                     ${timePart ? `<div class="helper-text" style="font-size:11px; white-space:nowrap;">${escapeAttr(timePart)}</div>` : ""}
@@ -2708,7 +2787,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   <td><strong>${escapeAttr(b.customerName || "—")}</strong><br/><span class="helper-text">${escapeAttr(b.phone || "")}</span></td>
                   <td>${roomOrType}</td>
                   <td>${sourceBadge}</td>
-                  <td>${escapeAttr(pref)}${b.notes && !isOffline ? `<br/><span class="helper-text">Note: ${escapeAttr(b.notes)}</span>` : ""}</td>
+                  <td>${escapeAttr(pref)}</td>
                   <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
                   <td style="white-space:nowrap; font-weight:600;">${escapeAttr((String(b.estimatedTotal || "").match(/₹\s*[\d,]+/) || [b.estimatedTotal || "—"])[0])}</td>
                   <td>
@@ -2727,12 +2806,37 @@ document.addEventListener("DOMContentLoaded", () => {
                     >✕</button>
                   </td>
                 </tr>
+                <tr class="booking-detail-row" data-booking-detail="${b.id}" ${expandedBookingIds.has(String(b.id)) ? "" : "hidden"}>
+                  <td colspan="11">
+                    ${renderBookingGuestDetailsHtml(b)}
+                  </td>
+                </tr>
               `;
             })
             .join("")}
         </tbody>
       </table>
     `;
+
+    container.querySelectorAll("[data-booking-row]").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("button, a, input, select")) return;
+        const id = String(row.dataset.bookingRow || "");
+        const detailRow = container.querySelector(`[data-booking-detail="${id}"]`);
+        const caret = row.querySelector(".booking-expand-caret");
+        if (expandedBookingIds.has(id)) {
+          expandedBookingIds.delete(id);
+          row.classList.remove("is-expanded");
+          if (detailRow) detailRow.hidden = true;
+          if (caret) caret.textContent = "▸";
+        } else {
+          expandedBookingIds.add(id);
+          row.classList.add("is-expanded");
+          if (detailRow) detailRow.hidden = false;
+          if (caret) caret.textContent = "▾";
+        }
+      });
+    });
 
     container.querySelectorAll("[data-b-status]").forEach((sel) => {
       sel.addEventListener("change", async () => {

@@ -911,24 +911,60 @@ public class SiteApiController {
             return b.getCreatedAt().compareTo(a.getCreatedAt());
         });
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("S.No,Booking ID,Created At,Type,Customer Name,Phone,Preferred Date,Experience / Room,Room Count,Guests,AC Preference,Add-ons,Estimated Total,Status,Notes\n");
+        sb.append("S.No,Booking ID,Created At,Type,Primary Guest,Phone,Email,Address,Preferred Date,Experience / Room,Room Count,Total Guests,Guest #,Guest Name,Age,Aadhaar Number,Guest Role,AC Preference,Add-ons,Estimated Total,Status\n");
         int sNo = list.size();
+        Pattern emailPat = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
+        Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
+        Pattern guestsPat = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+        Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+
         for (BookingRequest b : list) {
-            sb.append(csvCell(sNo--)).append(',')
-              .append(csvCell(b.getId())).append(',')
-              .append(csvCell(b.getCreatedAt())).append(',')
-              .append(csvCell(b.getBookingType())).append(',')
-              .append(csvCell(b.getCustomerName())).append(',')
-              .append(csvCell(b.getPhone())).append(',')
-              .append(csvCell(b.getPreferredDate())).append(',')
-              .append(csvCell(b.getExperience())).append(',')
-              .append(csvCell(b.getRoomCount())).append(',')
-              .append(csvCell(b.getGuestCount())).append(',')
-              .append(csvCell(b.getAcMode())).append(',')
-              .append(csvCell(b.getAddons())).append(',')
-              .append(csvCell(b.getEstimatedTotal())).append(',')
-              .append(csvCell(b.getStatus())).append(',')
-              .append(csvCell(b.getNotes())).append('\n');
+            int currentSno = sNo--;
+            String rawNotes = b.getNotes() != null ? b.getNotes().trim() : "";
+            Matcher em = emailPat.matcher(rawNotes);
+            String email = em.find() ? em.group(1).trim() : "";
+            Matcher am = addrPat.matcher(rawNotes);
+            String address = am.find() ? am.group(1).trim() : "";
+            Matcher gm = guestsPat.matcher(rawNotes);
+            List<String[]> guestRows = new ArrayList<>();
+            if (gm.find()) {
+                for (String part : gm.group(1).split("\\s*;\\s*")) {
+                    Matcher sg = singleGuestPat.matcher(part.trim());
+                    if (sg.matches()) {
+                        boolean isPrim = sg.group(4) != null && !sg.group(4).isBlank();
+                        guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest" });
+                    }
+                }
+            }
+            if (guestRows.isEmpty()) {
+                guestRows.add(new String[] { b.getCustomerName() != null ? b.getCustomerName() : "", "", "", "Primary" });
+            }
+
+            for (int idx = 0; idx < guestRows.size(); idx++) {
+                String[] g = guestRows.get(idx);
+                boolean first = (idx == 0);
+                sb.append(csvCell(first ? currentSno : "")).append(',')
+                  .append(csvCell(b.getId())).append(',')
+                  .append(csvCell(first ? b.getCreatedAt() : "")).append(',')
+                  .append(csvCell(first ? b.getBookingType() : "")).append(',')
+                  .append(csvCell(first ? b.getCustomerName() : "")).append(',')
+                  .append(csvCell(first && "Primary".equals(g[3]) || (!first && "Primary".equals(g[3])) ? b.getPhone() : "")).append(',')
+                  .append(csvCell("Primary".equals(g[3]) ? email : "")).append(',')
+                  .append(csvCell("Primary".equals(g[3]) ? address : "")).append(',')
+                  .append(csvCell(first ? b.getPreferredDate() : "")).append(',')
+                  .append(csvCell(first ? b.getExperience() : "")).append(',')
+                  .append(csvCell(first ? b.getRoomCount() : "")).append(',')
+                  .append(csvCell(first ? b.getGuestCount() : "")).append(',')
+                  .append(csvCell("Guest " + (idx + 1))).append(',')
+                  .append(csvCell(g[0])).append(',')
+                  .append(csvCell(g[1])).append(',')
+                  .append(csvCell(g[2])).append(',')
+                  .append(csvCell(g[3])).append(',')
+                  .append(csvCell(first ? b.getAcMode() : "")).append(',')
+                  .append(csvCell(first ? b.getAddons() : "")).append(',')
+                  .append(csvCell(first ? b.getEstimatedTotal() : "")).append(',')
+                  .append(csvCell(first ? b.getStatus() : "")).append('\n');
+            }
         }
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"kpmtourism-bookings.csv\"")

@@ -3510,7 +3510,6 @@ document.addEventListener("DOMContentLoaded", () => {
       showToast("Network error while downloading Excel CSV.", "error");
     }
   });
-});
 
   document.getElementById("alertPdfDownloadBtn")?.addEventListener("click", () => {
     const rows = Array.isArray(allBookings) ? allBookings : [];
@@ -3545,3 +3544,4 @@ document.addEventListener("DOMContentLoaded", () => {
     win.focus();
     win.print();
   });
+});

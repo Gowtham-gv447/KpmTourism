@@ -13,51 +13,59 @@ document.addEventListener("DOMContentLoaded", async () => {
   const headerLogo = document.querySelector(".logo-link .logo-img");
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  let introDonePromise = Promise.resolve();
   if (introSplash && introLogo && headerLogo && !prefersReducedMotion) {
     document.body.classList.add("intro-running");
+    let resolveIntroDone = () => {};
+    introDonePromise = new Promise((res) => { resolveIntroDone = res; });
 
-    // Realistic organic dust/fog cloud burst on <canvas>
+    // Lightweight GPU-friendly fog burst using a single pre-rendered sprite stamp
     let fogRunning = true;
     const particles = [];
     const ctx = fogCanvas?.getContext("2d");
 
     function spawnFogBurst() {
       if (!fogCanvas || !ctx) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      fogCanvas.width = window.innerWidth * dpr;
-      fogCanvas.height = window.innerHeight * dpr;
-      ctx.scale(dpr, dpr);
+      fogCanvas.width = window.innerWidth;
+      fogCanvas.height = window.innerHeight;
 
       const isMobile = window.innerWidth <= 768;
       const logoRect = introLogo.getBoundingClientRect();
       const cx = logoRect.left + logoRect.width / 2;
       const cy = logoRect.top + logoRect.height / 2;
-      const rx = Math.max(logoRect.width * 0.46, isMobile ? 110 : 220);
-      const ry = Math.max(logoRect.height * 0.42, isMobile ? 70 : 130);
+      const rx = Math.max(logoRect.width * 0.42, isMobile ? 90 : 160);
+      const ry = Math.max(logoRect.height * 0.38, isMobile ? 60 : 100);
 
-      // 85 smoky dust/fog plumes erupting outward from the logo's edges
-      for (let i = 0; i < 85; i++) {
-        const angle = (Math.PI * 2 * i) / 85 + (Math.random() - 0.5) * 0.25;
-        const speed = isMobile ? 2.2 + Math.random() * 4.2 : 3.8 + Math.random() * 7.5;
-        const palettes = ["125, 98, 80", "150, 120, 92", "105, 85, 75"];
-        const color = palettes[i % palettes.length];
+      // Pre-render 1 soft dust puff sprite instead of 85 gradients per frame
+      const stamp = document.createElement("canvas");
+      stamp.width = 128;
+      stamp.height = 128;
+      const sctx = stamp.getContext("2d");
+      const g = sctx.createRadialGradient(64, 64, 6, 64, 64, 64);
+      g.addColorStop(0, "rgba(135, 108, 86, 0.38)");
+      g.addColorStop(0.55, "rgba(135, 108, 86, 0.16)");
+      g.addColorStop(1, "rgba(135, 108, 86, 0)");
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, 128, 128);
+
+      for (let i = 0; i < 24; i++) {
+        const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+        const speed = isMobile ? 2.0 + Math.random() * 3.0 : 3.2 + Math.random() * 5.0;
         particles.push({
-          x: cx + Math.cos(angle) * rx * (0.65 + Math.random() * 0.4),
-          y: cy + Math.sin(angle) * ry * (0.65 + Math.random() * 0.4),
-          vx: Math.cos(angle) * speed * (1.15 + Math.random() * 0.5),
-          vy: Math.sin(angle) * speed * 0.75 - Math.random() * 0.6,
-          radius: isMobile ? 26 + Math.random() * 44 : 48 + Math.random() * 82,
-          growth: isMobile ? 0.8 + Math.random() * 1.1 : 1.4 + Math.random() * 1.8,
-          alpha: 0.36 + Math.random() * 0.26,
+          x: cx + Math.cos(angle) * rx * 0.75,
+          y: cy + Math.sin(angle) * ry * 0.75,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed * 0.75,
+          size: isMobile ? 70 + Math.random() * 60 : 110 + Math.random() * 100,
+          growth: isMobile ? 1.4 : 2.2,
           life: 0,
-          maxLife: 48 + Math.random() * 32,
-          color,
+          maxLife: 44 + Math.random() * 20,
         });
       }
 
       function renderFog() {
         if (!fogRunning) return;
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        ctx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
         let alive = 0;
         for (const pt of particles) {
           pt.life += 1;
@@ -65,42 +73,22 @@ document.addEventListener("DOMContentLoaded", async () => {
           alive++;
           pt.x += pt.vx;
           pt.y += pt.vy;
-          pt.vx *= 0.945; // air drag like real dust
-          pt.vy *= 0.945;
-          pt.radius += pt.growth;
+          pt.vx *= 0.94;
+          pt.vy *= 0.94;
+          pt.size += pt.growth;
 
           const t = pt.life / pt.maxLife;
           const fade = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
-          const a = Math.max(0, pt.alpha * fade);
-
-          const grad = ctx.createRadialGradient(pt.x, pt.y, pt.radius * 0.08, pt.x, pt.y, pt.radius);
-          grad.addColorStop(0, `rgba(${pt.color}, ${a})`);
-          grad.addColorStop(0.55, `rgba(${pt.color}, ${a * 0.45})`);
-          grad.addColorStop(1, `rgba(${pt.color}, 0)`);
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = Math.max(0, fade);
+          ctx.drawImage(stamp, pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
         }
-        if (alive > 0) {
-          requestAnimationFrame(renderFog);
-        }
+        ctx.globalAlpha = 1;
+        if (alive > 0) requestAnimationFrame(renderFog);
       }
       requestAnimationFrame(renderFog);
     }
 
-    // Stage 1: Heavy zoom-out slam -> immediate organic fog burst + tagline split
-    requestAnimationFrame(() => {
-      introLogo.classList.add("zoomed-in");
-      setTimeout(() => {
-        spawnFogBurst();
-        introTagline?.classList.add("expand");
-      }, 260);
-    });
-
     const startAnimation = () => {
-      // Clear CSS transition and flush layout so rAF glides smoothly via pure GPU transform
       introLogo.style.transition = "none";
       void introLogo.offsetWidth;
       const startRect = introLogo.getBoundingClientRect();
@@ -110,27 +98,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       const dy = (targetRect.top + targetRect.height / 2) - (startRect.top + startRect.height / 2);
       const targetScale = startRect.width > 0 ? targetRect.width / startRect.width : 0.2;
 
-      const duration = 950;
+      const duration = 800;
       const startTime = performance.now();
 
       function tick(now) {
         const raw = Math.min(1, (now - startTime) / duration);
-        // Smooth ease-out cubic: 0% -> 100%
         const p = 1 - Math.pow(1 - raw, 3);
 
-        const curDx = dx * p;
-        const curDy = dy * p;
-        const curScale = 1 + (targetScale - 1) * p;
-        introLogo.style.transform = `translate(calc(-50% + ${curDx}px), calc(-50% + ${curDy}px)) scale(${curScale})`;
-
-        // Lock white background & tagline alpha directly to remaining progress (50% moved -> 50% white)
+        introLogo.style.transform = `translate(calc(-50% + ${dx * p}px), calc(-50% + ${dy * p}px)) scale(${1 + (targetScale - 1) * p})`;
         introSplash.style.backgroundColor = `rgba(255, 255, 255, ${1 - p})`;
-        if (introTagline) {
-          introTagline.style.opacity = String(1 - p);
-        }
-        if (fogCanvas) {
-          fogCanvas.style.opacity = String(1 - p);
-        }
+        if (introTagline) introTagline.style.opacity = String(1 - p);
+        if (fogCanvas) fogCanvas.style.opacity = String(1 - p);
 
         if (raw < 1) {
           requestAnimationFrame(tick);
@@ -138,6 +116,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           fogRunning = false;
           document.body.classList.remove("intro-running");
           introSplash.remove();
+          resolveIntroDone();
         }
       }
 
@@ -145,8 +124,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       requestAnimationFrame(tick);
     };
 
-    // Glide to top-left cleanly right after zoom-out finishes (920ms)
-    setTimeout(startAnimation, 920);
+    const runIntro = async () => {
+      try { if (introLogo.decode) await introLogo.decode(); } catch {}
+      requestAnimationFrame(() => {
+        introLogo.classList.add("zoomed-in");
+        setTimeout(() => {
+          spawnFogBurst();
+          introTagline?.classList.add("expand");
+        }, 200);
+      });
+      setTimeout(startAnimation, 820);
+    };
+    runIntro();
   } else if (introSplash) {
     introSplash.remove();
   }
@@ -200,7 +189,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     return data;
   }
 
-  let siteData = normalizeSiteData(await fetchSiteDataFromApi());
+  const [fetchedSiteData] = await Promise.all([fetchSiteDataFromApi(), introDonePromise]);
+  let siteData = normalizeSiteData(fetchedSiteData);
   let roomAddons = Array.isArray(siteData.residency.roomAddons)
     ? siteData.residency.roomAddons
     : DEFAULT_SITE_DATA.residency.roomAddons;

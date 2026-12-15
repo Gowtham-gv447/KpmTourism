@@ -1066,6 +1066,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     residencyFormCardEl.innerHTML = `
       ${roomTabsHtml}
+      ${stayDatesRowHtml}
       <div class="residency-form-head">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <h3 class="residency-form-title">${escapeHtml(roomTitle)}</h3>
@@ -1074,7 +1075,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
 
       ${metaGridHtml}
-      ${stayDatesRowHtml}
 
       <div class="${hasClimate ? "room-pref-guests-grid" : ""}">
         ${hasClimate ? `

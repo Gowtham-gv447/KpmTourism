@@ -3291,12 +3291,21 @@ body.intro-running .logo-link .logo-img {
   color: #ffffff;
 }
 
+#bookingModal .modal {
+  max-width: 640px;
+  width: 94vw;
+  max-height: 92vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .guest-details-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: 330px;
+  max-height: 290px;
   overflow-y: auto;
+  overflow-x: hidden;
   padding-right: 4px;
 }
 
@@ -3308,6 +3317,18 @@ body.intro-running .logo-link .logo-img {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.guest-card .form-field {
+  min-width: 0;
+}
+
+.guest-card .form-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .guest-card.is-primary {
@@ -3343,13 +3364,13 @@ body.intro-running .logo-link .logo-img {
 
 .guest-card-grid {
   display: grid;
-  grid-template-columns: 2fr 0.8fr 1.4fr;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1.3fr);
   gap: 8px;
 }
 
 .guest-contact-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   padding-top: 6px;
   border-top: 1px dashed #eadbc8;

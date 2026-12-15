@@ -750,8 +750,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
-    const maxModalGuests = maxGuests;
+    const maxGuests = guestLimitEnabled ? baseAllowedGuests : 30;
+    const maxModalGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     const acOk = room.acAvailable !== false;
@@ -883,8 +883,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
-    const maxModalGuests = maxGuests;
+    const maxGuests = guestLimitEnabled ? baseAllowedGuests : 30;
+    const maxModalGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     if (!selectedCheckOutDate || selectedCheckOutDate < selectedCheckDate) {

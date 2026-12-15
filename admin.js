@@ -2833,16 +2833,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? escapeAttr(String(b.roomName).replace(/^room\s*/i, "").trim() || b.roomName)
                 : escapeAttr(b.bookingType || "TOUR");
               const parsedNotes = parseBookingGuestNotes(b.notes);
+              const checkInStr = b.preferredDate || "—";
+              const baseDays = parsedNotes.days || 1;
+              const checkOutStr = parsedNotes.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, baseDays) : "—");
               const nightsCount = (() => {
                 if (/^\d{4}-\d{2}-\d{2}$/.test(checkInStr) && /^\d{4}-\d{2}-\d{2}$/.test(checkOutStr)) {
                   const diff = Math.round((new Date(checkOutStr) - new Date(checkInStr)) / 86400000);
                   if (diff >= 1) return diff;
                 }
-                return parsedNotes.days || 1;
+                return baseDays;
               })();
               const daysDisplay = nightsCount + 1;
-              const checkInStr = b.preferredDate || "—";
-              const checkOutStr = parsedNotes.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, daysCount) : "—");
               const addonsItems = String(b.addons || "")
                 .split(",")
                 .map((s) => s.trim())

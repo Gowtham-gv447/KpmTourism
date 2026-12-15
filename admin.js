@@ -3468,12 +3468,22 @@ document.addEventListener("DOMContentLoaded", () => {
     setUnsavedChanges(true);
   });
 
-  document.getElementById("alertExcelCopyFeedBtn")?.addEventListener("click", async () => {
+  document.getElementById("alertExcelCopyFeedBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
     const val = document.getElementById("alertExcelFeedUrl")?.value || "";
-    if (!val) return;
+    if (!val || !btn) return;
     try {
       await navigator.clipboard.writeText(val);
-      showToast("Live Excel Feed URL copied!");
+      btn.textContent = "Link Copied";
+      btn.style.backgroundColor = "#166534";
+      btn.style.color = "#ffffff";
+      btn.style.borderColor = "#166534";
+      setTimeout(() => {
+        btn.textContent = "Copy Feed Link";
+        btn.style.backgroundColor = "";
+        btn.style.color = "";
+        btn.style.borderColor = "";
+      }, 2000);
     } catch {
       showToast("Copy failed — please copy manually.", "warning");
     }

@@ -867,20 +867,54 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  padding: 9px 14px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #6b1d1d 0%, #4e1313 100%);
+  color: #fffaf2;
+  box-shadow: 0 3px 10px rgba(78, 19, 19, 0.18);
+}
+
+.admin-cal-head .btn {
+  background: rgba(255, 250, 242, 0.16);
+  color: #fffaf2;
+  border-color: rgba(255, 250, 242, 0.35);
+}
+
+.admin-cal-head .btn:hover {
+  background: rgba(255, 250, 242, 0.28);
 }
 
 .admin-cal-title {
   font-family: var(--font-serif);
   font-size: 16px;
   font-weight: 700;
-  color: var(--bg-maroon);
+  color: #fffaf2;
+  letter-spacing: 0.3px;
 }
 
 .admin-cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
+}
+
+@keyframes calSlideInFromRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes calSlideInFromLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.admin-cal-grid.slide-next {
+  animation: calSlideInFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-cal-grid.slide-prev {
+  animation: calSlideInFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .admin-cal-dow {

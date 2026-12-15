@@ -370,6 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const calMonths = {};
 
+    let calNavDir = "";
     function renderRoomCalendar(roomId, idx) {
       const wrap = grid.querySelector(`[data-room-cal="${roomId}"]`);
       if (!wrap) return;
@@ -464,7 +465,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="admin-cal-title">${escapeAttr(monthName)} ${isCalLocked ? "🔒" : ""}</span>
           <button type="button" class="btn btn-outline btn-sm" data-cal-next="${roomId}">Next ›</button>
         </div>
-        <div class="admin-cal-grid">
+        <div class="admin-cal-grid ${calNavDir === "next" ? "slide-next" : calNavDir === "prev" ? "slide-prev" : ""}">
           <div class="admin-cal-dow">SUN</div>
           <div class="admin-cal-dow">MON</div>
           <div class="admin-cal-dow">TUE</div>
@@ -477,6 +478,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
 
       wrap.querySelector(`[data-cal-prev="${roomId}"]`)?.addEventListener("click", () => {
+        calNavDir = "prev";
         calMonths[roomId].month -= 1;
         if (calMonths[roomId].month < 0) {
           calMonths[roomId].month = 11;
@@ -486,6 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       wrap.querySelector(`[data-cal-next="${roomId}"]`)?.addEventListener("click", () => {
+        calNavDir = "next";
         calMonths[roomId].month += 1;
         if (calMonths[roomId].month > 11) {
           calMonths[roomId].month = 0;

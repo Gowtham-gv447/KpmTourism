@@ -2630,14 +2630,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const expandedBookingIds = new Set();
 
+  function rebuildBookingGuestNotes(parsed, guestRows) {
+    const parts = [];
+    if (parsed.email) parts.push(`Email: ${parsed.email}`);
+    if (parsed.address) parts.push(`Address: ${parsed.address}`);
+    if (parsed.checkOut) parts.push(`Check-out: ${parsed.checkOut}`);
+    if (parsed.days) parts.push(`Days: ${parsed.days}`);
+    if (guestRows.length) {
+      const gStr = guestRows
+        .map((g, idx) => `${idx + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${g.isPrimary ? ", Primary" : ""})`)
+        .join("; ");
+      parts.push(`Guests: ${gStr}`);
+    }
+    if (parsed.rawNote) parts.push(parsed.rawNote);
+    return parts.join(" | ");
+  }
+
+  function formatAadhaar444(raw) {
+    const digits = String(raw || "").replace(/\D/g, "").slice(0, 12);
+    return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+  }
+
+  function addDaysIso(iso, days) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "—";
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + Math.max(1, Number(days || 1)));
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
   function parseBookingGuestNotes(notes) {
     const raw = String(notes || "").trim();
-    if (!raw) return { email: "", address: "", guests: [], rawNote: "" };
+    if (!raw) return { email: "", address: "", checkOut: "", days: 0, guests: [], rawNote: "" };
     const emailMatch = raw.match(/(?:^|\|\s*)Email:\s*([^|]+)/i);
     const addrMatch = raw.match(/(?:^|\|\s*)Address:\s*([^|]+)/i);
+    const outMatch = raw.match(/(?:^|\|\s*)Check-out:\s*([^|]+)/i);
+    const daysMatch = raw.match(/(?:^|\|\s*)Days:\s*(\d+)/i);
     const guestsMatch = raw.match(/(?:^|\|\s*)Guests:\s*(.+)$/i);
     const email = emailMatch ? emailMatch[1].trim() : "";
     const address = addrMatch ? addrMatch[1].trim() : "";
+    const checkOut = outMatch ? outMatch[1].trim() : "";
+    const days = daysMatch ? Math.max(1, Number(daysMatch[1])) : 0;
     const guests = [];
     if (guestsMatch) {
       const parts = guestsMatch[1].split(/\s*;\s*/);
@@ -2653,8 +2686,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     }
-    const isStructured = Boolean(email || address || guests.length);
-    return { email, address, guests, rawNote: isStructured ? "" : raw };
+    const isStructured = Boolean(email || address || checkOut || days || guests.length);
+    return { email, address, checkOut, days, guests, rawNote: isStructured ? "" : raw };
   }
 
   function renderBookingGuestDetailsHtml(b) {
@@ -2687,13 +2720,21 @@ document.addEventListener("DOMContentLoaded", () => {
             ${guestRows
               .map(
                 (g, idx) => `
-              <tr>
+              <tr class="booking-guest-row">
                 <td>Guest ${idx + 1}</td>
                 <td><strong>${escapeAttr(g.name)}</strong></td>
                 <td>${escapeAttr(g.age)}</td>
                 <td>${escapeAttr(g.aadhaar)}</td>
                 <td>${g.isPrimary ? escapeAttr(b.phone || "—") : "—"}</td>
-                <td>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</td>
+                <td>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <span>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</span>
+                    <span class="guest-row-hover-actions">
+                      <button type="button" class="btn btn-outline btn-sm" data-g-edit="${b.id}:${idx}">Update</button>
+                      ${guestRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" data-g-del="${b.id}:${idx}">Delete</button>` : ""}
+                    </span>
+                  </div>
+                </td>
               </tr>
             `
               )
@@ -2737,17 +2778,19 @@ document.addEventListener("DOMContentLoaded", () => {
       <table class="bookings-table">
         <thead>
           <tr>
-            <th>#</th>
+            <th>S.No</th>
             <th>Booked On</th>
-            <th>Guest &amp; Phone</th>
-            <th>Type / Room</th>
+            <th>Room</th>
+            <th>Primary Guest</th>
             <th>Source</th>
-            <th>Preference &amp; Guests</th>
-            <th>Check-in Date</th>
-            <th>Est. Total</th>
+            <th>Check-in / Out</th>
+            <th>Days</th>
+            <th>Preference</th>
+            <th>Guests</th>
+            <th>Add-ons</th>
+            <th>Est. Amount</th>
             <th>Status</th>
             <th>Stay Status</th>
-            <th>Cancel</th>
           </tr>
         </thead>
         <tbody>
@@ -2763,12 +2806,20 @@ document.addEventListener("DOMContentLoaded", () => {
               const sourceBadge = isOffline
                 ? `<span class="status-pill" style="background:#fef3c7; color:#92400e;">Offline Booking</span>`
                 : `<span class="status-pill" style="background:#dbeafe; color:#1e40af;">Online Booking</span>`;
-              const roomOrType = b.roomName
-                ? `${escapeAttr(b.roomName)} (${escapeAttr(b.bookingType || "RESIDENCY")})`
+              const roomLabel = b.roomName
+                ? escapeAttr(b.roomName)
                 : escapeAttr(b.bookingType || "TOUR");
-              const pref = [b.acMode, b.guestCount ? `${b.guestCount} Guests` : "", b.addons ? `Add-ons: ${b.addons}` : ""]
-                .filter(Boolean)
-                .join(" · ") || escapeAttr(b.experience || "—");
+              const parsedNotes = parseBookingGuestNotes(b.notes);
+              const daysCount = parsedNotes.days || 1;
+              const checkInStr = b.preferredDate || "—";
+              const checkOutStr = parsedNotes.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, daysCount) : "—");
+              const addonsItems = String(b.addons || "")
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+              const addonsHtml = addonsItems.length
+                ? `<ul class="booking-addons-list">${addonsItems.map((a) => `<li>${escapeAttr(a)}</li>`).join("")}</ul>`
+                : `<span class="helper-text">—</span>`;
 
               const todayIso = (() => {
                 const n = new Date();
@@ -2796,30 +2847,41 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>
                     ${timePart ? `<div class="helper-text" style="font-size:11px; white-space:nowrap;">${escapeAttr(timePart)}</div>` : ""}
                   </td>
+                  <td><strong>${roomLabel}</strong></td>
                   <td><strong>${escapeAttr(b.customerName || "—")}</strong><br/><span class="helper-text">${escapeAttr(b.phone || "")}</span></td>
-                  <td>${roomOrType}</td>
                   <td>${sourceBadge}</td>
-                  <td>${escapeAttr(pref)}</td>
-                  <td style="white-space:nowrap;">${escapeAttr(b.preferredDate || "—")}</td>
+                  <td style="white-space:nowrap; font-size:12px;">
+                    <div><strong>In:</strong> ${escapeAttr(checkInStr)}</div>
+                    <div class="helper-text"><strong>Out:</strong> ${escapeAttr(checkOutStr)}</div>
+                  </td>
+                  <td style="white-space:nowrap;">${daysCount} ${daysCount === 1 ? "Day" : "Days"}</td>
+                  <td>${escapeAttr(b.acMode || "—")}</td>
+                  <td>${b.guestCount ?? 1}</td>
+                  <td>${addonsHtml}</td>
                   <td style="white-space:nowrap; font-weight:600;">${escapeAttr((String(b.estimatedTotal || "").match(/₹\s*[\d,]+/) || [b.estimatedTotal || "—"])[0])}</td>
                   <td>
                     <span class="status-pill ${escapeAttr(stClass)}">${escapeAttr(statusVal)}</span>
                   </td>
-                  <td>${stayBadge}</td>
                   <td>
-                    <button
-                      type="button"
-                      class="btn btn-danger btn-sm"
-                      data-b-cancel="${b.id}"
-                      data-b-cancel-room="${escapeAttr(b.roomId || "")}"
-                      data-b-cancel-date="${escapeAttr(b.preferredDate || "")}"
-                      title="${isCancelled ? "Already Cancelled" : "Cancel Booking"}"
-                      ${isCancelled ? "disabled style=\"opacity:0.4; cursor:not-allowed;\"" : ""}
-                    >✕</button>
+                    <div class="booking-stay-actions-cell">
+                      <span>${stayBadge}</span>
+                      <span class="booking-row-hover-actions">
+                        <button type="button" class="btn btn-outline btn-sm" data-b-edit="${b.id}">Update</button>
+                        <button
+                          type="button"
+                          class="btn btn-danger btn-sm"
+                          data-b-cancel="${b.id}"
+                          data-b-cancel-room="${escapeAttr(b.roomId || "")}"
+                          data-b-cancel-date="${escapeAttr(b.preferredDate || "")}"
+                          title="${isCancelled ? "Already Cancelled" : "Cancel Booking"}"
+                          ${isCancelled ? "disabled style=\"opacity:0.4; cursor:not-allowed;\"" : ""}
+                        >Cancel</button>
+                      </span>
+                    </div>
                   </td>
                 </tr>
                 <tr class="booking-detail-row" data-booking-detail="${b.id}" ${expandedBookingIds.has(String(b.id)) ? "" : "hidden"}>
-                  <td colspan="11">
+                  <td colspan="13">
                     ${renderBookingGuestDetailsHtml(b)}
                   </td>
                 </tr>
@@ -2829,6 +2891,164 @@ document.addEventListener("DOMContentLoaded", () => {
         </tbody>
       </table>
     `;
+
+    container.querySelectorAll("[data-b-edit]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const id = Number(btn.dataset.bEdit);
+        const b = cachedBookings.find((x) => Number(x.id) === id);
+        if (!b) return;
+        const parsed = parseBookingGuestNotes(b.notes);
+        const newRoom = window.prompt("Room Name:", b.roomName || "");
+        if (newRoom === null) return;
+        const newDate = window.prompt("Check-in Date (YYYY-MM-DD):", b.preferredDate || "");
+        if (newDate === null) return;
+        const newDaysStr = window.prompt("Number of Days:", String(parsed.days || 1));
+        if (newDaysStr === null) return;
+        const newDays = Math.max(1, Number(newDaysStr || 1));
+        const newAc = window.prompt("Preference (AC / Non-AC):", b.acMode || "AC");
+        if (newAc === null) return;
+        const newTotal = window.prompt("Estimated Amount:", b.estimatedTotal || "");
+        if (newTotal === null) return;
+        const newGuestsStr = window.prompt("Number of Guests:", String(b.guestCount || 1));
+        if (newGuestsStr === null) return;
+
+        parsed.days = newDays;
+        parsed.checkOut = addDaysIso(newDate.trim(), newDays);
+        const updatedNotes = rebuildBookingGuestNotes(parsed, parsed.guests);
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${id}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify({
+              roomName: newRoom.trim(),
+              preferredDate: newDate.trim(),
+              acMode: newAc.trim(),
+              estimatedTotal: newTotal.trim(),
+              guestCount: Math.max(1, Number(newGuestsStr || 1)),
+              notes: updatedNotes,
+            }),
+          });
+          if (!res.ok) {
+            showToast("Failed to update booking.", "error");
+            return;
+          }
+          showToast("Booking updated!");
+          await loadBookings();
+        } catch {
+          showToast("Network error updating booking.", "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-g-edit]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const [idStr, idxStr] = String(btn.dataset.gEdit || "").split(":");
+        const id = Number(idStr);
+        const gIdx = Number(idxStr);
+        const b = cachedBookings.find((x) => Number(x.id) === id);
+        if (!b) return;
+        const parsed = parseBookingGuestNotes(b.notes);
+        const guestRows = parsed.guests.length
+          ? parsed.guests
+          : [{ name: b.customerName || "", age: "", aadhaar: "", isPrimary: true }];
+        const g = guestRows[gIdx];
+        if (!g) return;
+
+        const newName = window.prompt(`Guest ${gIdx + 1} Name:`, g.name || "");
+        if (newName === null) return;
+        const newAge = window.prompt(`Guest ${gIdx + 1} Age:`, g.age || "");
+        if (newAge === null) return;
+        const newAadhaar = window.prompt(`Guest ${gIdx + 1} Aadhaar (12 digits):`, g.aadhaar || "");
+        if (newAadhaar === null) return;
+
+        g.name = newName.trim() || g.name;
+        g.age = newAge.trim();
+        g.aadhaar = formatAadhaar444(newAadhaar) || g.aadhaar;
+
+        const patchBody = {};
+        if (g.isPrimary) {
+          const newPhone = window.prompt("Primary Guest Phone:", b.phone || "");
+          if (newPhone === null) return;
+          const newEmail = window.prompt("Primary Guest Email:", parsed.email || "");
+          if (newEmail === null) return;
+          const newAddr = window.prompt("Primary Guest Address (max 100 chars):", parsed.address || "");
+          if (newAddr === null) return;
+          patchBody.customerName = g.name;
+          patchBody.phone = newPhone.trim();
+          parsed.email = newEmail.trim();
+          parsed.address = newAddr.trim().slice(0, 100);
+        }
+        patchBody.notes = rebuildBookingGuestNotes(parsed, guestRows);
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${id}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify(patchBody),
+          });
+          if (!res.ok) {
+            showToast("Failed to update guest details.", "error");
+            return;
+          }
+          showToast("Guest details updated!");
+          await loadBookings();
+        } catch {
+          showToast("Network error updating guest.", "error");
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-g-del]").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        const [idStr, idxStr] = String(btn.dataset.gDel || "").split(":");
+        const id = Number(idStr);
+        const gIdx = Number(idxStr);
+        const b = cachedBookings.find((x) => Number(x.id) === id);
+        if (!b) return;
+        const parsed = parseBookingGuestNotes(b.notes);
+        if (parsed.guests.length <= 1) {
+          showToast("At least one guest is required.", "warning");
+          return;
+        }
+        parsed.guests.splice(gIdx, 1);
+        if (!parsed.guests.some((x) => x.isPrimary) && parsed.guests[0]) {
+          parsed.guests[0].isPrimary = true;
+        }
+        const primary = parsed.guests.find((x) => x.isPrimary) || parsed.guests[0];
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${id}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify({
+              customerName: primary?.name || b.customerName,
+              guestCount: parsed.guests.length,
+              notes: rebuildBookingGuestNotes(parsed, parsed.guests),
+            }),
+          });
+          if (!res.ok) {
+            showToast("Failed to remove guest.", "error");
+            return;
+          }
+          showToast("Guest removed!");
+          await loadBookings();
+        } catch {
+          showToast("Network error removing guest.", "error");
+        }
+      });
+    });
 
     container.querySelectorAll("[data-booking-row]").forEach((row) => {
       row.addEventListener("click", (e) => {

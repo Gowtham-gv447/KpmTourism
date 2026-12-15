@@ -631,17 +631,28 @@ public class SiteApiController {
     public ResponseEntity<?> updateBookingStatus(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @PathVariable Long id,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, Object> body) {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
         synchronized (siteWriteLock) {
             return txTemplate.execute(status -> bookingRepo.findById(id).map(b -> {
-                String newStatus = body.getOrDefault("status", b.getStatus());
-                b.setStatus(newStatus);
+                String newStatus = body.containsKey("status") ? strVal(body.get("status")) : b.getStatus();
+                if (newStatus != null && !newStatus.isBlank()) b.setStatus(newStatus);
+                if (body.containsKey("customerName")) b.setCustomerName(strVal(body.get("customerName")));
+                if (body.containsKey("phone")) b.setPhone(strVal(body.get("phone")));
+                if (body.containsKey("preferredDate")) b.setPreferredDate(strVal(body.get("preferredDate")));
+                if (body.containsKey("roomName")) b.setRoomName(strVal(body.get("roomName")));
+                if (body.containsKey("roomId")) b.setRoomId(strVal(body.get("roomId")));
+                if (body.containsKey("acMode")) b.setAcMode(strVal(body.get("acMode")));
+                if (body.containsKey("addons")) b.setAddons(strVal(body.get("addons")));
+                if (body.containsKey("estimatedTotal")) b.setEstimatedTotal(strVal(body.get("estimatedTotal")));
+                if (body.containsKey("guestCount")) b.setGuestCount(intVal(body.get("guestCount"), b.getGuestCount() != null ? b.getGuestCount() : 1));
+                if (body.containsKey("notes")) b.setNotes(strRaw(body.get("notes")));
+
                 BookingRequest saved = bookingRepo.save(b);
                 if ("RESIDENCY".equalsIgnoreCase(b.getBookingType())
-                        && ("Cancelled".equalsIgnoreCase(newStatus) || "Completed".equalsIgnoreCase(newStatus))) {
+                        && ("Cancelled".equalsIgnoreCase(saved.getStatus()) || "Completed".equalsIgnoreCase(saved.getStatus()))) {
                     releaseBookedDateIfUnused(b.getRoomId(), b.getPreferredDate(), b.getId());
                 }
                 invalidateSiteDataCache();

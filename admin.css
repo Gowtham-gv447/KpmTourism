@@ -1360,3 +1360,34 @@ button {
   font-size: 13px;
   color: #4b3e37;
 }
+
+.booking-addons-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+
+.booking-stay-actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.booking-row-hover-actions,
+.guest-row-hover-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.booking-summary-row:hover .booking-row-hover-actions,
+.booking-guest-row:hover .guest-row-hover-actions {
+  opacity: 1;
+  pointer-events: auto;
+}

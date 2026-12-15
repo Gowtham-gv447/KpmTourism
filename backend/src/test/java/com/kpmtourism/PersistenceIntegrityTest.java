@@ -228,4 +228,32 @@ class PersistenceIntegrityTest {
         List<String> room1Dates = datesAfter.getOrDefault("room-1", List.of());
         assertFalse(room1Dates.contains("2026-12-25"), "Cancelled booking date must be released");
     }
+
+    @Test
+    void bookingsPdfExportReturnsValidPdf() throws Exception {
+        mockMvc.perform(post("/api/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of(
+                                "bookingType", "RESIDENCY",
+                                "roomCount", 1,
+                                "roomId", "room-1",
+                                "roomName", "Room 1",
+                                "date", "2026-12-28",
+                                "name", "Asha",
+                                "phone", "9876543210",
+                                "estimatedTotal", "₹ 2,500",
+                                "guests", 2,
+                                "notes", "Email: asha@example.com | Address: 12 Temple St | Guests: 1) Asha (Age 30, Aadhaar 1234 5678 9012, Primary); 2) Ravi (Age 32, Aadhaar 2345 6789 0123)"
+                        ))))
+                .andExpect(status().isCreated());
+
+        MvcResult pdfRes = mockMvc.perform(get("/api/admin/bookings/export.pdf")
+                        .header("Authorization", basicAuth("admin", "srineevasa2026")))
+                .andExpect(status().isOk())
+                .andReturn();
+        byte[] bytes = pdfRes.getResponse().getContentAsByteArray();
+        assertTrue(bytes.length > 100, "PDF should be non-empty");
+        String header = new String(bytes, 0, 5, StandardCharsets.US_ASCII);
+        assertEquals("%PDF-", header, "Response must start with %PDF- signature");
+    }
 }

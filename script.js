@@ -1769,6 +1769,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Render Facilities
   function renderFacilities() {
+    if (!facilitiesGridEl) return;
     facilitiesGridEl.innerHTML = siteData.residency.facilities
       .map(
         (f) => `

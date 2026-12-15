@@ -2277,8 +2277,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const name = row.dataset.temple;
       const cbBtn = row.querySelector("[data-temple-cb]");
 
-      cbBtn?.addEventListener("click", (e) => {
-        e.stopPropagation();
+      const toggleTempleRow = () => {
+        if (!cbBtn) return;
         const set = selectedPkgTemples.get(pkgId) || new Set();
         const isSel = row.classList.toggle("selected");
         cbBtn.setAttribute("aria-pressed", String(isSel));
@@ -2288,9 +2288,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         selectedPkgTemples.set(pkgId, set);
         currentTourPhotoIndex = 0;
         updateTourPreview();
+      };
+
+      cbBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleTempleRow();
       });
 
       row.addEventListener("click", () => {
+        if (cbBtn) {
+          toggleTempleRow();
+          return;
+        }
         focusedTempleName = focusedTempleName === name ? "" : name;
         tourAccordionListEl.querySelectorAll(".temple-choice[data-pkg-id]").forEach((r) => {
           r.style.outline = r.dataset.temple === focusedTempleName ? "2px solid var(--gold-muted)" : "";

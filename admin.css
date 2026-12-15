@@ -1067,6 +1067,24 @@ button {
   display: none;
 }
 
+.alert-channel-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alert-channel-chevron {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--bg-maroon);
+  transform: rotate(-90deg);
+  transition: transform 0.18s ease;
+}
+
+.alert-channel-card[open] .alert-channel-chevron {
+  transform: rotate(0deg);
+}
+
 .alert-channel-title {
   font-family: var(--font-serif);
   font-size: 17px;
@@ -1098,6 +1116,20 @@ button {
 .alert-add-row input {
   flex: 1;
   min-width: 220px;
+  background-color: #fffdf9;
+  border: 1px solid #d9c5ae;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--text-body);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.alert-add-row input:focus {
+  border-color: var(--bg-maroon);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(101, 20, 20, 0.1);
 }
 
 .alert-recipient-list {

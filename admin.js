@@ -3288,6 +3288,19 @@ document.addEventListener("DOMContentLoaded", () => {
     setUnsavedChanges(true);
   });
 
+  document.getElementById("alertWaNewInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      document.getElementById("alertWaAddBtn")?.click();
+    }
+  });
+  document.getElementById("alertEmailNewInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      document.getElementById("alertEmailAddBtn")?.click();
+    }
+  });
+
   document.getElementById("alertWaAddBtn")?.addEventListener("click", () => {
     const inp = document.getElementById("alertWaNewInput");
     const val = (inp?.value || "").trim();

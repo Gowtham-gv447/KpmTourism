@@ -2466,11 +2466,11 @@ body.intro-running .logo-link .logo-img {
 }
 
 .user-cal-day.is-past {
-  opacity: 0.35;
-  background-color: #f3f0ec;
-  color: #9c8f86;
+  opacity: 1;
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  border-color: #e5e7eb;
   cursor: not-allowed;
-  pointer-events: none;
 }
 
 .room-date-step:disabled,

@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261215p50" />
+  <link rel="stylesheet" href="admin.css?v=20261215p51" />
 </head>
 <body>
   <!-- Login View -->
@@ -858,8 +858,22 @@
         <label class="field"><span>Phone</span><input type="tel" id="ebPhone" /></label>
         <label class="field"><span>Room</span><select id="ebRoom"></select></label>
         <label class="field"><span>Preference</span><select id="ebAc"></select></label>
-        <label class="field"><span>Check-in Date</span><input type="date" id="ebCheckIn" /></label>
-        <label class="field"><span>Check-out Date</span><input type="date" id="ebCheckOut" /></label>
+        <div class="field">
+          <span>Check-in Date</span>
+          <input type="hidden" id="ebCheckIn" />
+          <div class="eb-date-wrap">
+            <button type="button" id="ebCheckInBtn" class="eb-date-btn"><span id="ebCheckInText">—</span><span aria-hidden="true">📅</span></button>
+            <div id="ebCheckInCal" class="eb-cal-popover" hidden></div>
+          </div>
+        </div>
+        <div class="field">
+          <span>Check-out Date</span>
+          <input type="hidden" id="ebCheckOut" />
+          <div class="eb-date-wrap">
+            <button type="button" id="ebCheckOutBtn" class="eb-date-btn"><span id="ebCheckOutText">—</span><span aria-hidden="true">📅</span></button>
+            <div id="ebCheckOutCal" class="eb-cal-popover" hidden></div>
+          </div>
+        </div>
         <label class="field"><span id="ebGuestsLabel">Guests</span><input type="number" min="1" id="ebGuests" /></label>
         <label class="field"><span>Estimated Amount (Auto)</span><input type="text" id="ebTotal" readonly class="eb-readonly-total" /></label>
         <div class="field" style="grid-column:1 / -1;">
@@ -913,7 +927,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261215p50"></script>
-  <script src="admin.js?v=20261215p50"></script>
+  <script src="store.js?v=20261215p51"></script>
+  <script src="admin.js?v=20261215p51"></script>
 </body>
 </html>

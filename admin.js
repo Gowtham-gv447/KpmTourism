@@ -3816,9 +3816,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const inVal = checkInInp.value;
     if (inVal) {
       const minOut = addDaysIso(inVal, 1);
-      checkOutInp.min = minOut;
       if (!checkOutInp.value || checkOutInp.value <= inVal) checkOutInp.value = minOut;
     }
+    const inTextEl = document.getElementById("ebCheckInText");
+    const outTextEl = document.getElementById("ebCheckOutText");
+    if (inTextEl) inTextEl.textContent = checkInInp.value || "Select Check-in";
+    if (outTextEl) outTextEl.textContent = checkOutInp.value || "Select Check-out";
     const nights = (/^\d{4}-\d{2}-\d{2}$/.test(checkInInp.value) && /^\d{4}-\d{2}-\d{2}$/.test(checkOutInp.value))
       ? Math.max(1, Math.round((new Date(checkOutInp.value) - new Date(checkInInp.value)) / 86400000))
       : 1;
@@ -3976,7 +3979,182 @@ document.addEventListener("DOMContentLoaded", () => {
     modal.hidden = false;
   }
 
-  ["ebRoom", "ebAc", "ebCheckIn", "ebCheckOut"].forEach((eid) => {
+  let ebCalView = { in: null, out: null };
+
+  function getEbRoomBookedSet(roomId, excludeBookingId) {
+    const set = new Set();
+    cachedBookings.forEach((other) => {
+      if (Number(other.id) === excludeBookingId) return;
+      if (String(other.bookingType || "").toUpperCase() !== "RESIDENCY") return;
+      if (["Cancelled", "Completed"].includes(other.status)) return;
+      if (String(other.roomId || "").toLowerCase() !== String(roomId || "").toLowerCase()) return;
+      const op = parseBookingGuestNotes(other.notes);
+      const oIn = other.preferredDate;
+      const oNights = op.days || 1;
+      for (let j = 0; j < oNights; j++) {
+        if (oIn) set.add(addDaysIso(oIn, j));
+      }
+    });
+    return set;
+  }
+
+  function renderEbCalPopover(mode) {
+    const pop = document.getElementById(mode === "out" ? "ebCheckOutCal" : "ebCheckInCal");
+    if (!pop) return;
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const checkIn = document.getElementById("ebCheckIn").value || todayIso;
+    const checkOut = document.getElementById("ebCheckOut").value || addDaysIso(checkIn, 1);
+    const minSelectableIso = mode === "out" ? addDaysIso(checkIn, 1) : todayIso;
+    const minParts = minSelectableIso.split("-").map(Number);
+    const minYear = minParts[0];
+    const minMonth = minParts[1] - 1;
+
+    if (!ebCalView[mode]) {
+      const targetIso = mode === "out" ? checkOut : checkIn;
+      const p = targetIso.split("-").map(Number);
+      ebCalView[mode] = { year: p[0] || minYear, month: (p[1] ? p[1] - 1 : minMonth) };
+    }
+    const viewObj = ebCalView[mode];
+    if (viewObj.year < minYear || (viewObj.year === minYear && viewObj.month < minMonth)) {
+      viewObj.year = minYear;
+      viewObj.month = minMonth;
+    }
+    const { year, month } = viewObj;
+    const isPrevBlocked = year < minYear || (year === minYear && month <= minMonth);
+    const monthTitle = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const firstDow = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const roomId = document.getElementById("ebRoom")?.value || "";
+    const editId = Number(document.getElementById("adminEditBookingModal")?.dataset.bookingId || 0);
+    const rooms = getRoomsListForEdit();
+    const room = rooms.find((r) => r.id === roomId) || rooms[0];
+    const isFullLocked = room?.availability === "Unavailable";
+    const bookedDates = getEbRoomBookedSet(roomId, editId);
+
+    const hasConflict = (startIso, endExclusiveIso) => {
+      if (isFullLocked) return true;
+      let cur = startIso;
+      for (let g = 0; g < 60 && cur < endExclusiveIso; g++) {
+        if (bookedDates.has(cur)) return true;
+        cur = addDaysToIso(cur, 1);
+      }
+      return false;
+    };
+
+    const cells = [];
+    for (let e = 0; e < firstDow; e++) cells.push(`<div class="eb-cal-day is-empty"></div>`);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const isDisabled = iso < minSelectableIso;
+      const isBooked = isFullLocked || bookedDates.has(iso);
+      const isSel = mode === "in" ? iso === checkIn : iso === checkOut;
+      const cls = ["eb-cal-day", isDisabled ? "is-past" : "", isBooked && !isDisabled ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ebcal-day="${iso}" ${isDisabled ? "disabled" : ""}>${d}</button>`);
+    }
+
+    pop.innerHTML = `
+      <div class="eb-cal-head">
+        <button type="button" class="eb-cal-nav-btn" data-ebcal-prev ${isPrevBlocked ? "disabled" : ""}>‹</button>
+        <span class="eb-cal-title">${escapeAttr(monthTitle)}</span>
+        <button type="button" class="eb-cal-nav-btn" data-ebcal-next>›</button>
+      </div>
+      <div class="eb-cal-grid">
+        <div class="eb-cal-dow">S</div><div class="eb-cal-dow">M</div><div class="eb-cal-dow">T</div>
+        <div class="eb-cal-dow">W</div><div class="eb-cal-dow">T</div><div class="eb-cal-dow">F</div><div class="eb-cal-dow">S</div>
+        ${cells.join("")}
+      </div>
+    `;
+
+    const applyRange = (endIso) => {
+      pop.querySelectorAll("[data-ebcal-day]").forEach((btn) => btn.classList.remove("range-hover-ok", "range-hover-conflict"));
+      if (mode !== "out" || !endIso || endIso <= checkIn) return;
+      const cls = hasConflict(checkIn, endIso) ? "range-hover-conflict" : "range-hover-ok";
+      pop.querySelectorAll("[data-ebcal-day]").forEach((btn) => {
+        const dIso = btn.dataset.ebcalDay;
+        if (dIso >= checkIn && dIso <= endIso) btn.classList.add(cls);
+      });
+    };
+    if (mode === "out" && checkOut > checkIn) applyRange(checkOut);
+
+    pop.querySelector("[data-ebcal-prev]")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isPrevBlocked) return;
+      viewObj.month -= 1;
+      if (viewObj.month < 0) { viewObj.month = 11; viewObj.year -= 1; }
+      renderEbCalPopover(mode);
+    });
+    pop.querySelector("[data-ebcal-next]")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      viewObj.month += 1;
+      if (viewObj.month > 11) { viewObj.month = 0; viewObj.year += 1; }
+      renderEbCalPopover(mode);
+    });
+
+    const grid = pop.querySelector(".eb-cal-grid");
+    if (mode === "out" && grid) {
+      grid.addEventListener("mouseleave", () => applyRange(checkOut));
+    }
+
+    pop.querySelectorAll("[data-ebcal-day]:not(:disabled)").forEach((btn) => {
+      if (mode === "out") {
+        btn.addEventListener("mouseenter", () => applyRange(btn.dataset.ebcalDay));
+      }
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const picked = btn.dataset.ebcalDay;
+        if (picked < minSelectableIso) return;
+        if (mode === "in") {
+          document.getElementById("ebCheckIn").value = picked;
+          if (!document.getElementById("ebCheckOut").value || document.getElementById("ebCheckOut").value <= picked) {
+            document.getElementById("ebCheckOut").value = addDaysToIso(picked, 1);
+          }
+        } else {
+          document.getElementById("ebCheckOut").value = picked;
+        }
+        pop.hidden = true;
+        syncEditBookingDynamicUI();
+      });
+    });
+  }
+
+  document.getElementById("ebCheckInBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pop = document.getElementById("ebCheckInCal");
+    const other = document.getElementById("ebCheckOutCal");
+    if (other) other.hidden = true;
+    if (!pop) return;
+    const willOpen = pop.hidden;
+    if (willOpen) {
+      ebCalView.in = null;
+      renderEbCalPopover("in");
+    }
+    pop.hidden = !willOpen;
+  });
+
+  document.getElementById("ebCheckOutBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pop = document.getElementById("ebCheckOutCal");
+    const other = document.getElementById("ebCheckInCal");
+    if (other) other.hidden = true;
+    if (!pop) return;
+    const willOpen = pop.hidden;
+    if (willOpen) {
+      ebCalView.out = null;
+      renderEbCalPopover("out");
+    }
+    pop.hidden = !willOpen;
+  });
+
+  document.addEventListener("click", (e) => {
+    const inPop = document.getElementById("ebCheckInCal");
+    const outPop = document.getElementById("ebCheckOutCal");
+    if (inPop && !inPop.hidden && !e.target.closest(".eb-date-wrap")) inPop.hidden = true;
+    if (outPop && !outPop.hidden && !e.target.closest(".eb-date-wrap")) outPop.hidden = true;
+  });
+
+  ["ebRoom", "ebAc"].forEach((eid) => {
     document.getElementById(eid)?.addEventListener("change", syncEditBookingDynamicUI);
   });
 

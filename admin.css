@@ -1522,6 +1522,136 @@ button {
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
+  padding: 4px 0;
+  border-bottom: 1px dashed #efe4d6;
+}
+
+.eb-addon-row:last-child {
+  border-bottom: none;
+}
+
+.eb-addon-row input[type="checkbox"] {
+  width: auto !important;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.eb-date-wrap {
+  position: relative;
+}
+
+.eb-date-btn {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-color: #ffffff;
+  border: 1.5px solid #cbb292;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bg-maroon);
+  cursor: pointer;
+}
+
+.eb-cal-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 268px;
+  background: #ffffff;
+  border: 1.5px solid #c99d66;
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.eb-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.eb-cal-nav-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #d9c5ae;
+  background: #fffdf9;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.eb-cal-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.eb-cal-title {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--bg-maroon);
+}
+
+.eb-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.eb-cal-dow {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #8b7a72;
+}
+
+.eb-cal-day {
+  height: 28px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eb-cal-day:hover:not(.is-empty):not(:disabled) {
+  border-color: var(--bg-maroon);
+}
+
+.eb-cal-day.is-past {
+  background-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.eb-cal-day.is-booked {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.eb-cal-day.is-selected {
+  outline: 2px solid var(--bg-maroon);
+  font-weight: 800;
+}
+
+.eb-cal-day.range-hover-ok {
+  background-color: #dcfce7 !important;
+  color: #166534 !important;
+  border-color: #22c55e !important;
+}
+
+.eb-cal-day.range-hover-conflict {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+  border-color: #ef4444 !important;
 }
 
 .eb-addon-stepper {

@@ -849,19 +849,30 @@ document.addEventListener("DOMContentLoaded", async () => {
             )
             .join("")}
         </div>
-        <div class="room-date-nav" id="roomDateNavWrap" style="flex-wrap:wrap; gap:8px;">
-          <button type="button" class="room-date-step" id="roomDatePrevBtn" aria-label="Previous Day" title="Previous Day" ${selectedCheckDate <= getTodayIso() ? "disabled" : ""}>‹</button>
-          <button type="button" class="room-date-picker" id="roomDatePickerLabel" title="Select Check-in Date">
-            <span style="font-size:11px; color:var(--gold-muted); margin-right:3px;">In:</span>
-            <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
-            <span aria-hidden="true">📅</span>
-          </button>
-          <button type="button" class="room-date-step" id="roomDateNextBtn" aria-label="Next Day" title="Next Day">›</button>
-          <label class="room-date-picker" style="gap:5px; padding:4px 8px;" title="Select Check-out Date">
-            <span style="font-size:11px; color:var(--gold-muted);">Out:</span>
-            <input type="date" id="roomCheckOutInput" min="${addDaysToIso(selectedCheckDate, 1)}" value="${selectedCheckOutDate}" style="border:none; background:transparent; font-size:12px; font-weight:600; color:var(--bg-maroon); cursor:pointer; outline:none;" />
-          </label>
-          <div id="userCalPopover" class="user-cal-popover" hidden></div>
+      </div>
+    `;
+
+    const stayDatesRowHtml = `
+      <div class="stay-dates-row" id="roomDateNavWrap">
+        <div class="stay-date-col">
+          <p class="temples-label">CHECK-IN DATE</p>
+          <div class="stay-date-picker-wrap">
+            <button type="button" class="room-date-picker stay-date-btn" id="roomDatePickerLabel" title="Select Check-in Date">
+              <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
+              <span aria-hidden="true">📅</span>
+            </button>
+            <div id="userCalPopover" class="user-cal-popover" hidden></div>
+          </div>
+        </div>
+        <div class="stay-date-col">
+          <p class="temples-label">CHECK-OUT DATE</p>
+          <div class="stay-date-picker-wrap">
+            <button type="button" class="room-date-picker stay-date-btn" id="roomOutPickerLabel" title="Select Check-out Date">
+              <span id="roomOutDateText">${escapeHtml(formatDisplayDate(selectedCheckOutDate))}</span>
+              <span aria-hidden="true">📅</span>
+            </button>
+            <div id="userOutCalPopover" class="user-cal-popover" hidden></div>
+          </div>
         </div>
       </div>
     `;
@@ -983,6 +994,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <span class="availability-badge unavailable">Booked</span>
         </div>
         ${metaGridHtml}
+        ${stayDatesRowHtml}
         ${hasClimate ? `
         <div class="config-block">
           <p class="temples-label">ROOM PREFERENCE</p>
@@ -1076,6 +1088,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
 
       ${metaGridHtml}
+      ${stayDatesRowHtml}
 
       <div class="${hasClimate ? "room-pref-guests-grid" : ""}">
         ${hasClimate ? `
@@ -1286,52 +1299,52 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   let userCalView = null;
+  let userOutCalView = null;
 
-  function renderUserCalPopover() {
-    const pop = document.getElementById("userCalPopover");
+  function renderSharedCalPopover({ pop, mode, checkIn, checkOut, bookedDates, isFullLocked, viewObj, onNavigate, onSelect }) {
     if (!pop) return;
     const todayIso = getTodayIso();
-    const nowDate = new Date();
-    const todayYear = nowDate.getFullYear();
-    const todayMonth = nowDate.getMonth();
-    if (selectedCheckDate < todayIso) selectedCheckDate = todayIso;
+    const minSelectableIso = mode === "out" ? addDaysToIso(checkIn, 1) : todayIso;
+    const minParts = minSelectableIso.split("-").map(Number);
+    const minYear = minParts[0];
+    const minMonth = minParts[1] - 1;
 
-    const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length
-      ? siteData.residency.roomOptions
-      : DEFAULT_SITE_DATA.residency.roomOptions;
-    const room = rooms[selectedRoomIndex] || rooms[0];
-    const bookedDates = new Set(((siteData.residency.bookedDatesByRoom || {})[room?.id] || []));
-    const isFullLocked = room?.availability === "Unavailable";
-
-    if (!userCalView) {
-      const parts = selectedCheckDate.split("-");
-      userCalView = { year: Number(parts[0]), month: Number(parts[1]) - 1 };
+    if (viewObj.year < minYear || (viewObj.year === minYear && viewObj.month < minMonth)) {
+      viewObj.year = minYear;
+      viewObj.month = minMonth;
     }
-    if (userCalView.year < todayYear || (userCalView.year === todayYear && userCalView.month < todayMonth)) {
-      userCalView = { year: todayYear, month: todayMonth };
-    }
-    const { year, month } = userCalView;
-    const isPrevMonthBlocked = year < todayYear || (year === todayYear && month <= todayMonth);
+    const { year, month } = viewObj;
+    const isPrevMonthBlocked = year < minYear || (year === minYear && month <= minMonth);
     const monthTitle = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const firstDow = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const hasConflictInRange = (startIso, endExclusiveIso) => {
+      if (isFullLocked) return true;
+      let cur = startIso;
+      for (let guard = 0; guard < 60 && cur < endExclusiveIso; guard++) {
+        if (bookedDates.has(cur)) return true;
+        cur = addDaysToIso(cur, 1);
+      }
+      return false;
+    };
 
     const cells = [];
     for (let e = 0; e < firstDow; e++) cells.push(`<div class="user-cal-day is-empty"></div>`);
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      const isPast = iso < todayIso;
+      const isDisabled = iso < minSelectableIso;
       const isBooked = isFullLocked || bookedDates.has(iso);
-      const isSel = iso === selectedCheckDate;
-      const cls = ["user-cal-day", isPast ? "is-past" : "", isBooked && !isPast ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
-      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}" ${isPast ? "disabled" : ""}>${d}</button>`);
+      const isSel = mode === "in" ? iso === checkIn : iso === checkOut;
+      const cls = ["user-cal-day", isDisabled ? "is-past" : "", isBooked && !isDisabled ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}" ${isDisabled ? "disabled" : ""}>${d}</button>`);
     }
 
     pop.innerHTML = `
       <div class="user-cal-head">
-        <button type="button" class="user-cal-nav-btn" id="uCalPrevBtn" ${isPrevMonthBlocked ? "disabled" : ""}>‹</button>
+        <button type="button" class="user-cal-nav-btn" data-ucal-prev ${isPrevMonthBlocked ? "disabled" : ""}>‹</button>
         <span class="user-cal-title">${escapeHtml(monthTitle)}</span>
-        <button type="button" class="user-cal-nav-btn" id="uCalNextBtn">›</button>
+        <button type="button" class="user-cal-nav-btn" data-ucal-next>›</button>
       </div>
       <div class="user-cal-grid">
         <div class="user-cal-dow">S</div><div class="user-cal-dow">M</div><div class="user-cal-dow">T</div>
@@ -1340,44 +1353,119 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
     `;
 
-    pop.querySelector("#uCalPrevBtn")?.addEventListener("click", (e) => {
+    const applyRangeHighlight = (endIso) => {
+      pop.querySelectorAll("[data-ucal-day]").forEach((btn) => {
+        btn.classList.remove("range-hover-ok", "range-hover-conflict");
+      });
+      if (mode !== "out" || !endIso || endIso <= checkIn) return;
+      const conflict = hasConflictInRange(checkIn, endIso);
+      const cls = conflict ? "range-hover-conflict" : "range-hover-ok";
+      pop.querySelectorAll("[data-ucal-day]").forEach((btn) => {
+        const dIso = btn.dataset.ucalDay;
+        if (dIso >= checkIn && dIso <= endIso) {
+          btn.classList.add(cls);
+        }
+      });
+    };
+
+    if (mode === "out" && checkOut > checkIn) applyRangeHighlight(checkOut);
+
+    pop.querySelector("[data-ucal-prev]")?.addEventListener("click", (e) => {
       e.stopPropagation();
       if (isPrevMonthBlocked) return;
-      userCalView.month -= 1;
-      if (userCalView.month < 0) { userCalView.month = 11; userCalView.year -= 1; }
-      renderUserCalPopover();
+      viewObj.month -= 1;
+      if (viewObj.month < 0) { viewObj.month = 11; viewObj.year -= 1; }
+      onNavigate();
     });
-    pop.querySelector("#uCalNextBtn")?.addEventListener("click", (e) => {
+    pop.querySelector("[data-ucal-next]")?.addEventListener("click", (e) => {
       e.stopPropagation();
-      userCalView.month += 1;
-      if (userCalView.month > 11) { userCalView.month = 0; userCalView.year += 1; }
-      renderUserCalPopover();
+      viewObj.month += 1;
+      if (viewObj.month > 11) { viewObj.month = 0; viewObj.year += 1; }
+      onNavigate();
     });
+
+    const grid = pop.querySelector(".user-cal-grid");
+    if (mode === "out" && grid) {
+      grid.addEventListener("mouseleave", () => applyRangeHighlight(checkOut));
+    }
+
     pop.querySelectorAll("[data-ucal-day]:not(:disabled)").forEach((btn) => {
+      if (mode === "out") {
+        btn.addEventListener("mouseenter", () => applyRangeHighlight(btn.dataset.ucalDay));
+      }
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (btn.dataset.ucalDay < todayIso) return;
-        selectedCheckDate = btn.dataset.ucalDay;
-        pop.hidden = true;
-        renderResidencyForm();
+        if (btn.dataset.ucalDay < minSelectableIso) return;
+        onSelect(btn.dataset.ucalDay);
       });
     });
   }
 
-  function bindRoomDateNav() {
-    document.getElementById("roomCheckOutInput")?.addEventListener("change", (e) => {
-      if (e.target.value && e.target.value > selectedCheckDate) {
-        selectedCheckOutDate = e.target.value;
-      } else {
-        selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
-      }
-      renderResidencyForm();
+  function renderUserCalPopover() {
+    const pop = document.getElementById("userCalPopover");
+    const todayIso = getTodayIso();
+    if (selectedCheckDate < todayIso) selectedCheckDate = todayIso;
+    const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length ? siteData.residency.roomOptions : DEFAULT_SITE_DATA.residency.roomOptions;
+    const room = rooms[selectedRoomIndex] || rooms[0];
+    const bookedDates = new Set(((siteData.residency.bookedDatesByRoom || {})[room?.id] || []));
+    const isFullLocked = room?.availability === "Unavailable";
+    if (!userCalView) {
+      const p = selectedCheckDate.split("-");
+      userCalView = { year: Number(p[0]), month: Number(p[1]) - 1 };
+    }
+    renderSharedCalPopover({
+      pop,
+      mode: "in",
+      checkIn: selectedCheckDate,
+      checkOut: selectedCheckOutDate,
+      bookedDates,
+      isFullLocked,
+      viewObj: userCalView,
+      onNavigate: renderUserCalPopover,
+      onSelect: (iso) => {
+        selectedCheckDate = iso;
+        if (!selectedCheckOutDate || selectedCheckOutDate <= selectedCheckDate) {
+          selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
+        }
+        if (pop) pop.hidden = true;
+        renderResidencyForm();
+      },
     });
-    document.getElementById("roomDatePrevBtn")?.addEventListener("click", () => shiftCheckDate(-1));
-    document.getElementById("roomDateNextBtn")?.addEventListener("click", () => shiftCheckDate(1));
+  }
+
+  function renderUserOutCalPopover() {
+    const pop = document.getElementById("userOutCalPopover");
+    const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length ? siteData.residency.roomOptions : DEFAULT_SITE_DATA.residency.roomOptions;
+    const room = rooms[selectedRoomIndex] || rooms[0];
+    const bookedDates = new Set(((siteData.residency.bookedDatesByRoom || {})[room?.id] || []));
+    const isFullLocked = room?.availability === "Unavailable";
+    if (!userOutCalView) {
+      const p = (selectedCheckOutDate || addDaysToIso(selectedCheckDate, 1)).split("-");
+      userOutCalView = { year: Number(p[0]), month: Number(p[1]) - 1 };
+    }
+    renderSharedCalPopover({
+      pop,
+      mode: "out",
+      checkIn: selectedCheckDate,
+      checkOut: selectedCheckOutDate,
+      bookedDates,
+      isFullLocked,
+      viewObj: userOutCalView,
+      onNavigate: renderUserOutCalPopover,
+      onSelect: (iso) => {
+        selectedCheckOutDate = iso;
+        if (pop) pop.hidden = true;
+        renderResidencyForm();
+      },
+    });
+  }
+
+  function bindRoomDateNav() {
     document.getElementById("roomDatePickerLabel")?.addEventListener("click", (e) => {
       e.stopPropagation();
       const pop = document.getElementById("userCalPopover");
+      const outPop = document.getElementById("userOutCalPopover");
+      if (outPop) outPop.hidden = true;
       if (!pop) return;
       const willOpen = pop.hidden;
       if (willOpen) {
@@ -1387,13 +1475,30 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
       pop.hidden = !willOpen;
     });
+
+    document.getElementById("roomOutPickerLabel")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = document.getElementById("userOutCalPopover");
+      const inPop = document.getElementById("userCalPopover");
+      if (inPop) inPop.hidden = true;
+      if (!pop) return;
+      const willOpen = pop.hidden;
+      if (willOpen) {
+        const parts = (selectedCheckOutDate || addDaysToIso(selectedCheckDate, 1)).split("-");
+        userOutCalView = { year: Number(parts[0]), month: Number(parts[1]) - 1 };
+        renderUserOutCalPopover();
+      }
+      pop.hidden = !willOpen;
+    });
   }
 
   document.addEventListener("click", (e) => {
     const pop = document.getElementById("userCalPopover");
+    const outPop = document.getElementById("userOutCalPopover");
     const navWrap = document.getElementById("roomDateNavWrap");
-    if (pop && !pop.hidden && navWrap && !navWrap.contains(e.target)) {
-      pop.hidden = true;
+    if (navWrap && !navWrap.contains(e.target)) {
+      if (pop && !pop.hidden) pop.hidden = true;
+      if (outPop && !outPop.hidden) outPop.hidden = true;
     }
   });
 

@@ -1140,7 +1140,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <p class="price-label">Estimated Total</p>
           <p class="package-price-value">${origTotalStr}${escapeHtml(totalDisplay)}</p>
           ${savingsHtml}
-          <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayNights + 1} ${stayNights + 1 === 1 ? "Day" : "Days"} / ${stayNights} ${stayNights === 1 ? "Night" : "Nights"}</p>
+          <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel}</p>
         </div>
         <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
           <span>Book ${escapeHtml(roomTitle)}  ↗</span>

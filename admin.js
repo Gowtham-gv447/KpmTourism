@@ -2656,7 +2656,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "—";
     const [y, m, d] = iso.split("-").map(Number);
     const dt = new Date(y, m - 1, d);
-    dt.setDate(dt.getDate() + Math.max(1, Number(days || 1)));
+    dt.setDate(dt.getDate() + Number(days ?? 1));
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
   }
 

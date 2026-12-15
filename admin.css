@@ -1446,3 +1446,63 @@ button {
   text-align: center !important;
   white-space: nowrap;
 }
+
+/* Update Booking Details Modal */
+.eb-modal-card {
+  background-color: #fffdf9;
+  border: 1.5px solid #d4b895;
+  border-radius: 12px;
+  padding: 22px 26px;
+  max-width: 640px;
+  width: 94vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+}
+
+.eb-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #e5d5c1;
+}
+
+.eb-modal-head h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--bg-maroon);
+}
+
+.eb-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.eb-form-grid .field {
+  min-width: 0;
+}
+
+.eb-form-grid .field input,
+.eb-form-grid .field select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.eb-modal-actions {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #e5d5c1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .eb-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

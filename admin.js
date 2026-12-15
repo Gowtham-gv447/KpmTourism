@@ -2807,7 +2807,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? `<span class="status-pill" style="background:#fef3c7; color:#92400e;">Offline Booking</span>`
                 : `<span class="status-pill" style="background:#dbeafe; color:#1e40af;">Online Booking</span>`;
               const roomLabel = b.roomName
-                ? escapeAttr(b.roomName)
+                ? escapeAttr(String(b.roomName).replace(/^room\s*/i, "").trim() || b.roomName)
                 : escapeAttr(b.bookingType || "TOUR");
               const parsedNotes = parseBookingGuestNotes(b.notes);
               const daysCount = parsedNotes.days || 1;

@@ -2870,10 +2870,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
               return `
                 <tr class="booking-summary-row ${expandedBookingIds.has(String(b.id)) ? "is-expanded" : ""}" data-booking-row="${b.id}" title="Click to view guest details">
-                  <td class="booking-sno-cell">
-                    <span>${filtered.length - i}</span>
-                    <span class="booking-expand-caret" aria-hidden="true">${expandedBookingIds.has(String(b.id)) ? "▾" : "▸"}</span>
-                  </td>
+                  <td class="booking-sno-cell" style="white-space:nowrap;">${filtered.length - i}</td>
                   <td>
                     <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>
                     ${timePart ? `<div class="helper-text" style="font-size:11px; white-space:nowrap;">${escapeAttr(timePart)}</div>` : ""}
@@ -2914,6 +2911,7 @@ document.addEventListener("DOMContentLoaded", () => {
                           ${isCancelled ? "disabled style=\"opacity:0.4; cursor:not-allowed;\"" : ""}
                         >✕</button>
                       </span>
+                      <span class="booking-expand-caret" aria-hidden="true">${expandedBookingIds.has(String(b.id)) ? "▾" : "▸"}</span>
                     </div>
                   </td>
                 </tr>

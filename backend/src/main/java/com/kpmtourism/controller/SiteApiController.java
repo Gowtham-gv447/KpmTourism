@@ -187,6 +187,7 @@ public class SiteApiController {
             m.put("unit", p.getUnit());
             m.put("buttonStyle", p.getButtonStyle());
             m.put("fixedTemples", Boolean.TRUE.equals(p.getFixedTemples()));
+            m.put("allowCustomTemples", Boolean.TRUE.equals(p.getAllowCustomTemples()));
             packages.add(m);
         }
 
@@ -570,6 +571,7 @@ public class SiteApiController {
                             p.setUnit(pm.get("unit") != null ? String.valueOf(pm.get("unit")) : "per person");
                             p.setButtonStyle(pm.get("buttonStyle") != null ? String.valueOf(pm.get("buttonStyle")) : "gold");
                             p.setFixedTemples(Boolean.TRUE.equals(pm.get("fixedTemples")));
+                            p.setAllowCustomTemples(Boolean.TRUE.equals(pm.get("allowCustomTemples")));
                             p.setSortOrder(idx++);
                             toSave.add(p);
                         }

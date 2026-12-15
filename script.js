@@ -2006,9 +2006,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getTemplesForPkg(pkg) {
+    let baseList;
     if (Array.isArray(siteData.masterTemples)) {
       const allPkgIds = new Set((siteData.packages || []).map((p) => p.id));
-      return siteData.masterTemples
+      baseList = siteData.masterTemples
         .filter((t) => {
           if (!t.name) return false;
           const pkgIds = Array.isArray(t.packageIds) ? t.packageIds : [];
@@ -2022,8 +2023,21 @@ document.addEventListener("DOMContentLoaded", async () => {
           price: Math.max(0, Number(t.price || 0)),
           media: Array.isArray(t.media) ? t.media : [],
         }));
+    } else {
+      baseList = (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
     }
-    return (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
+    const extraList = customExtraTemplesByPkg.get(pkg.id);
+    if (Array.isArray(extraList) && extraList.length) {
+      const existingLower = new Set(baseList.map((t) => t.name.toLowerCase()));
+      extraList.forEach((customName) => {
+        const clean = String(customName || "").trim();
+        if (clean && !existingLower.has(clean.toLowerCase())) {
+          existingLower.add(clean.toLowerCase());
+          baseList.push({ name: clean, price: 0, media: [], isCustomAdded: true });
+        }
+      });
+    }
+    return baseList;
   }
 
   function getSelectedTemplesForPkg(pkg) {
@@ -2111,6 +2125,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       const isFixed = Boolean(pkg.fixedTemples);
+      const allowCustom = Boolean(pkg.allowCustomTemples);
+      const customInputBlock = allowCustom
+        ? `
+          <div style="margin-top: 12px;">
+            <label class="form-field" style="gap: 6px;">
+              <span style="font-size: 12.5px; font-weight: 600; color: var(--bg-maroon);">Apart from the above list, would you like to visit any other temple(s)?</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" class="custom-place-input" data-custom-place-pkg="${escapeHtml(pkg.id)}" placeholder="Enter temple name" style="flex:1; min-width:0; padding: 8px 11px; border: 1px solid #d5c1a4; border-radius: 6px; background: #fffdf9; font-size: 13px;" />
+                <button type="button" class="btn btn-maroon btn-sm" data-custom-place-add="${escapeHtml(pkg.id)}" style="white-space:nowrap; padding:8px 14px;">+ Add</button>
+              </div>
+            </label>
+          </div>
+        `
+        : "";
       const templesHtml = isFixed
         ? `
           <p class="room-option-desc">Included temples in this package:</p>
@@ -2128,6 +2156,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               `;
             }).join("")}
           </div>
+          ${customInputBlock}
         `
         : `
           <p class="room-option-desc">Select the temples you wish to visit:</p>
@@ -2146,12 +2175,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               `;
             }).join("")}
           </div>
-          <div style="margin-top: 12px;">
-            <label class="form-field" style="gap: 6px;">
-              <span style="font-size: 12.5px; font-weight: 600; color: var(--bg-maroon);">Apart from the above list, would you like to visit any other temple(s)?</span>
-              <input type="text" class="custom-place-input" data-custom-place-pkg="${escapeHtml(pkg.id)}" value="${escapeHtml(customExtraTemplesByPkg.get(pkg.id) || "")}" placeholder="Enter other temple name(s) (optional)" style="padding: 8px 11px; border: 1px solid #d5c1a4; border-radius: 6px; background: #fffdf9; font-size: 13px;" />
-            </label>
-          </div>
+          ${customInputBlock}
         `;
 
       return `
@@ -2309,11 +2333,36 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
+    const addCustomTempleForPkg = (pkgId, rawVal) => {
+      const name = String(rawVal || "").trim();
+      if (!pkgId || !name) return;
+      const existing = customExtraTemplesByPkg.get(pkgId) || [];
+      if (!existing.some((x) => x.toLowerCase() === name.toLowerCase())) {
+        existing.push(name);
+        customExtraTemplesByPkg.set(pkgId, existing);
+      }
+      const set = selectedPkgTemples.get(pkgId) || new Set();
+      set.add(name);
+      selectedPkgTemples.set(pkgId, set);
+      renderPackages();
+      const inpAfter = tourAccordionListEl.querySelector(`[data-custom-place-pkg="${pkgId}"]`);
+      inpAfter?.focus();
+    };
+
     tourAccordionListEl.querySelectorAll("[data-custom-place-pkg]").forEach((inp) => {
-      inp.addEventListener("input", () => {
-        const pkgId = inp.getAttribute("data-custom-place-pkg");
-        if (pkgId) customExtraTemplesByPkg.set(pkgId, inp.value);
-        updateTourPreview();
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addCustomTempleForPkg(inp.getAttribute("data-custom-place-pkg"), inp.value);
+        }
+      });
+    });
+
+    tourAccordionListEl.querySelectorAll("[data-custom-place-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pkgId = btn.getAttribute("data-custom-place-add");
+        const inp = tourAccordionListEl.querySelector(`[data-custom-place-pkg="${pkgId}"]`);
+        addCustomTempleForPkg(pkgId, inp?.value || "");
       });
     });
     updateTourPreview();
@@ -2428,8 +2477,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const selectedTemples = getSelectedTemplesForPkg(pkg);
     const templeNames = selectedTemples.map((t) => t.name);
-    const extra = !pkg.fixedTemples ? (customExtraTemplesByPkg.get(pkg.id) || "").trim() : "";
-    if (extra) templeNames.push(extra);
 
     const templesTotal = selectedTemples.reduce((sum, t) => sum + Number(t.price || 0), 0);
     const transportPriceNum = selectedTr ? parsePriceNumber(selectedTr.price) : 0;
@@ -2535,9 +2582,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const priceText = tourSelectedPriceEl?.textContent || p.price || "";
     const saree = getSilkSareeConfig();
     const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
-    const extraTemples = !p.fixedTemples ? (customExtraTemplesByPkg.get(p.id) || "").trim() : "";
-    const extraSuffix = extraTemples ? ` + Other Temples: ${extraTemples}` : "";
-    openModal(`${p.name}${durText ? ` (${durText})` : ""}${extraSuffix}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
+    openModal(`${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
   });
 
   // Render Facilities

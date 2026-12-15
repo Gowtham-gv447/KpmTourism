@@ -29,6 +29,7 @@ public class TourPackage {
     private String unit;
     private String buttonStyle;
     private Boolean fixedTemples;
+    private Boolean allowCustomTemples;
     private Integer sortOrder;
 
     public Long getId() { return id; }
@@ -57,6 +58,8 @@ public class TourPackage {
     public void setButtonStyle(String buttonStyle) { this.buttonStyle = buttonStyle; }
     public Boolean getFixedTemples() { return fixedTemples; }
     public void setFixedTemples(Boolean fixedTemples) { this.fixedTemples = fixedTemples; }
+    public Boolean getAllowCustomTemples() { return allowCustomTemples; }
+    public void setAllowCustomTemples(Boolean allowCustomTemples) { this.allowCustomTemples = allowCustomTemples; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
 }

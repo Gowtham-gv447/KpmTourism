@@ -912,9 +912,9 @@ public class SiteApiController {
         });
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append("S.No,Booking ID,Created At,Type,Customer Name,Phone,Preferred Date,Experience / Room,Room Count,Guests,AC Preference,Add-ons,Estimated Total,Status,Notes\n");
-        int sNo = 1;
+        int sNo = list.size();
         for (BookingRequest b : list) {
-            sb.append(csvCell(sNo++)).append(',')
+            sb.append(csvCell(sNo--)).append(',')
               .append(csvCell(b.getId())).append(',')
               .append(csvCell(b.getCreatedAt())).append(',')
               .append(csvCell(b.getBookingType())).append(',')

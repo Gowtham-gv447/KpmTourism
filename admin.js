@@ -3258,9 +3258,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const waEl = document.getElementById("alertWaEnabled");
     const emEl = document.getElementById("alertEmailEnabled");
     const exEl = document.getElementById("alertExcelLinkInput");
+    const feedEl = document.getElementById("alertExcelFeedUrl");
     if (waEl) waEl.checked = ba.whatsappEnabled;
     if (emEl) emEl.checked = ba.emailEnabled;
     if (exEl) exEl.value = ba.excelLink || "";
+    if (feedEl) {
+      const origin = window.location.origin;
+      feedEl.value = `${API_BASE_URL || origin}/api/bookings/live-feed.csv?key=kpm-live-2026`;
+    }
     renderAlertRecipientList("alertWaList", ba.whatsappNumbers, "number", "No WhatsApp numbers added yet.");
     renderAlertRecipientList("alertEmailList", ba.emailIds, "email", "No Mail IDs added yet.");
   }
@@ -3327,6 +3332,17 @@ document.addEventListener("DOMContentLoaded", () => {
     if (inp) inp.value = "";
     renderBookingAlertsEditor();
     setUnsavedChanges(true);
+  });
+
+  document.getElementById("alertExcelCopyFeedBtn")?.addEventListener("click", async () => {
+    const val = document.getElementById("alertExcelFeedUrl")?.value || "";
+    if (!val) return;
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast("Live Excel Feed URL copied!");
+    } catch {
+      showToast("Copy failed — please copy manually.", "warning");
+    }
   });
 
   document.getElementById("alertExcelOpenBtn")?.addEventListener("click", () => {

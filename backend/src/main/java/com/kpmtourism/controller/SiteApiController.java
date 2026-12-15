@@ -4,8 +4,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -44,6 +47,18 @@ public class SiteApiController {
 
     @Value("${app.admin.password}")
     private String adminPassword;
+
+    @Value("${app.excel.feed-key:kpm-live-2026}")
+    private String excelFeedKey;
+
+    @Value("${app.whatsapp.webhook-url:}")
+    private String whatsappWebhookUrl;
+
+    @Value("${spring.mail.username:}")
+    private String mailFrom;
+
+    @Autowired(required = false)
+    private JavaMailSender mailSender;
 
     public SiteApiController(
             SiteSettingsRepository settingsRepo,
@@ -869,12 +884,25 @@ public class SiteApiController {
         return v == null ? "" : String.valueOf(v).trim();
     }
 
+    @GetMapping(value = "/bookings/live-feed.csv", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<byte[]> liveBookingsFeedCsv(
+            @RequestParam(value = "key", required = false) String key) {
+        if (excelFeedKey == null || !excelFeedKey.equals(key)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return buildBookingsCsvResponse();
+    }
+
     @GetMapping(value = "/admin/bookings/export.csv", produces = "text/csv; charset=UTF-8")
     public ResponseEntity<byte[]> exportBookingsCsv(
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
+        return buildBookingsCsvResponse();
+    }
+
+    private ResponseEntity<byte[]> buildBookingsCsvResponse() {
         List<BookingRequest> list = bookingRepo.findAll();
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append("Booking ID,Created At,Type,Customer Name,Phone,Preferred Date,Experience / Room,Room Count,Guests,AC Preference,Add-ons,Estimated Total,Status,Notes\n");
@@ -921,12 +949,26 @@ public class SiteApiController {
                     if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
                         String num = strVal(m.get("number"));
                         if (!num.isEmpty()) {
-                            System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num
-                                    + " | Booking#" + saved.getId()
-                                    + " | Name=" + saved.getCustomerName()
-                                    + " | Phone=" + saved.getPhone()
-                                    + " | Date=" + saved.getPreferredDate()
-                                    + " | Details=" + saved.getExperience());
+                            String msgText = "New Booking #" + saved.getId()
+                                    + "\nName: " + saved.getCustomerName()
+                                    + "\nPhone: " + saved.getPhone()
+                                    + "\nDate: " + saved.getPreferredDate()
+                                    + "\nDetails: " + saved.getExperience()
+                                    + "\nGuests: " + saved.getGuestCount()
+                                    + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
+                            System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num + " | " + msgText.replace("\n", " | "));
+                            if (whatsappWebhookUrl != null && !whatsappWebhookUrl.isBlank()) {
+                                try {
+                                    HttpClient.newHttpClient().send(
+                                            HttpRequest.newBuilder()
+                                                    .uri(URI.create(whatsappWebhookUrl))
+                                                    .header("Content-Type", "application/json")
+                                                    .POST(HttpRequest.BodyPublishers.ofString(
+                                                            mapper.writeValueAsString(Map.of("to", num, "message", msgText, "bookingId", saved.getId()))))
+                                                    .build(),
+                                            HttpResponse.BodyHandlers.discarding());
+                                } catch (Exception ignored) {}
+                            }
                         }
                     }
                 }
@@ -943,6 +985,26 @@ public class SiteApiController {
                                     + " | Phone=" + saved.getPhone()
                                     + " | Date=" + saved.getPreferredDate()
                                     + " | Details=" + saved.getExperience());
+                            if (mailSender != null && mailFrom != null && !mailFrom.isBlank()) {
+                                try {
+                                    SimpleMailMessage mail = new SimpleMailMessage();
+                                    mail.setFrom(mailFrom);
+                                    mail.setTo(email);
+                                    mail.setSubject("New Booking #" + saved.getId() + " - " + saved.getCustomerName());
+                                    mail.setText("New Booking Received:\n\n"
+                                            + "Booking ID: #" + saved.getId() + "\n"
+                                            + "Type: " + saved.getBookingType() + "\n"
+                                            + "Customer Name: " + saved.getCustomerName() + "\n"
+                                            + "Phone: " + saved.getPhone() + "\n"
+                                            + "Check-in / Preferred Date: " + saved.getPreferredDate() + "\n"
+                                            + "Room / Package: " + saved.getExperience() + "\n"
+                                            + "Guests: " + saved.getGuestCount() + "\n"
+                                            + "Add-ons: " + (saved.getAddons() != null ? saved.getAddons() : "") + "\n"
+                                            + "Estimated Total: " + (saved.getEstimatedTotal() != null ? saved.getEstimatedTotal() : "") + "\n"
+                                            + "Notes: " + (saved.getNotes() != null ? saved.getNotes() : ""));
+                                    mailSender.send(mail);
+                                } catch (Exception ignored) {}
+                            }
                         }
                     }
                 }

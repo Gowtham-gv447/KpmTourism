@@ -353,7 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   </div>
                 </div>
               </div>
-              <label class="field" style="margin-top:8px;"><span>Description ${isF("description") ? "🔒" : ""}</span><input type="text" data-r-field="description" value="${escapeAttr(r.description ?? "")}" ${ro("description")} /></label>
+
               <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-cream);">
                 <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
                   <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Calendar Offers ${isF("addOffer") ? "🔒" : ""}</span>
@@ -2439,7 +2439,7 @@ document.addEventListener("DOMContentLoaded", () => {
         acPrice: ensureInrPrefix(box.querySelector('[data-r-field="acPrice"]')?.value.trim() || ""),
         nonAcPrice: ensureInrPrefix(box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || ""),
         offer: prev.offer || "",
-        description: box.querySelector('[data-r-field="description"]')?.value.trim() || "",
+        description: prev.description || "",
         photos: prev.photos || [],
       };
     });

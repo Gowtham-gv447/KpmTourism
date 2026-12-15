@@ -2730,8 +2730,8 @@ document.addEventListener("DOMContentLoaded", () => {
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                     <span>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</span>
                     <span class="guest-row-hover-actions">
-                      <button type="button" class="btn btn-outline btn-sm" data-g-edit="${b.id}:${idx}">Update</button>
-                      ${guestRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" data-g-del="${b.id}:${idx}">Delete</button>` : ""}
+                      <button type="button" class="btn btn-outline btn-sm booking-icon-action" data-g-edit="${b.id}:${idx}" title="Update Guest" aria-label="Update Guest">✎</button>
+                      ${guestRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm booking-icon-action" data-g-del="${b.id}:${idx}" title="Delete Guest" aria-label="Delete Guest">✕</button>` : ""}
                     </span>
                   </div>
                 </td>
@@ -2866,16 +2866,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="booking-stay-actions-cell">
                       <span>${stayBadge}</span>
                       <span class="booking-row-hover-actions">
-                        <button type="button" class="btn btn-outline btn-sm" data-b-edit="${b.id}">Update</button>
+                        <button type="button" class="btn btn-outline btn-sm booking-icon-action" data-b-edit="${b.id}" title="Update Booking" aria-label="Update Booking">✎</button>
                         <button
                           type="button"
-                          class="btn btn-danger btn-sm"
+                          class="btn btn-danger btn-sm booking-icon-action"
                           data-b-cancel="${b.id}"
                           data-b-cancel-room="${escapeAttr(b.roomId || "")}"
                           data-b-cancel-date="${escapeAttr(b.preferredDate || "")}"
                           title="${isCancelled ? "Already Cancelled" : "Cancel Booking"}"
+                          aria-label="Cancel Booking"
                           ${isCancelled ? "disabled style=\"opacity:0.4; cursor:not-allowed;\"" : ""}
-                        >Cancel</button>
+                        >✕</button>
                       </span>
                     </div>
                   </td>

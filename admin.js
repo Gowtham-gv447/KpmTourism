@@ -1193,6 +1193,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sareeTitleEl) sareeTitleEl.value = sareeOpt.title ?? "Kanchipuram Silk Saree Shopping";
     if (sareeDescEl) sareeDescEl.value = sareeOpt.subtitle ?? "Optional guided visit to authentic Kanchipuram handloom silk weavers.";
     if (sareePriceEl) sareePriceEl.value = Math.max(0, Number(sareeOpt.price || 0));
+    renderSilkSareePerksEditor();
 
     siteData.contact = siteData.contact || {};
     document.getElementById("contactPhone").value = siteData.contact.phone ?? "";
@@ -2392,6 +2393,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sareeTitleEl) sareeTitleEl.value = sareeOpt.title ?? "Kanchipuram Silk Saree Shopping";
     if (sareeDescEl) sareeDescEl.value = sareeOpt.subtitle ?? "Optional guided visit to authentic Kanchipuram handloom silk weavers.";
     if (sareePriceEl) sareePriceEl.value = Math.max(0, Number(sareeOpt.price || 0));
+    renderSilkSareePerksEditor();
     setUnsavedChanges(true);
   });
 
@@ -2541,6 +2543,76 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const DEFAULT_SILK_SAREE_PERKS = [
+    "Original Kanchipuram Pattu",
+    "Trusted Weaver Showrooms",
+    "Special Guest Discount",
+  ];
+
+  function getSilkSareePerksList() {
+    const perks = siteData.silkSareeOption?.perks;
+    if (Array.isArray(perks)) return perks;
+    return [...DEFAULT_SILK_SAREE_PERKS];
+  }
+
+  function collectSilkSareePerks() {
+    const editor = document.getElementById("silkSareePerksEditor");
+    if (!editor) return getSilkSareePerksList();
+    return Array.from(editor.querySelectorAll("[data-saree-perk-input]"))
+      .map((inp) => inp.value.trim())
+      .filter(Boolean);
+  }
+
+  function renderSilkSareePerksEditor() {
+    const editor = document.getElementById("silkSareePerksEditor");
+    if (!editor) return;
+    const perks = getSilkSareePerksList();
+    if (!perks.length) {
+      editor.innerHTML = `<p class="helper-text">No highlight items added. Click "+ Add Item" to add one.</p>`;
+      return;
+    }
+    editor.innerHTML = perks
+      .map((item, i) => `
+        <div class="alert-add-row" style="gap:8px; align-items:center;">
+          <input type="text" data-saree-perk-input value="${escapeAttr(item)}" placeholder="Highlight text (e.g. Original Kanchipuram Pattu)" style="flex:1;" />
+          <button type="button" class="btn btn-danger btn-sm" data-del-saree-perk="${i}">Remove</button>
+        </div>
+      `)
+      .join("");
+    editor.querySelectorAll("[data-saree-perk-input]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        siteData.silkSareeOption = siteData.silkSareeOption || {};
+        siteData.silkSareeOption.perks = collectSilkSareePerks();
+        setUnsavedChanges(true);
+      });
+    });
+    editor.querySelectorAll("[data-del-saree-perk]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.delSareePerk);
+        const list = Array.from(editor.querySelectorAll("[data-saree-perk-input]")).map((i) => i.value.trim());
+        list.splice(idx, 1);
+        siteData.silkSareeOption = siteData.silkSareeOption || {};
+        siteData.silkSareeOption.perks = list;
+        renderSilkSareePerksEditor();
+        setUnsavedChanges(true);
+      });
+    });
+  }
+
+  document.getElementById("addSilkSareePerkBtn")?.addEventListener("click", () => {
+    const editor = document.getElementById("silkSareePerksEditor");
+    const list = editor
+      ? Array.from(editor.querySelectorAll("[data-saree-perk-input]")).map((i) => i.value.trim())
+      : getSilkSareePerksList();
+    list.push("");
+    siteData.silkSareeOption = siteData.silkSareeOption || {};
+    siteData.silkSareeOption.perks = list;
+    renderSilkSareePerksEditor();
+    const inputs = editor?.querySelectorAll("[data-saree-perk-input]");
+    inputs?.[inputs.length - 1]?.focus();
+    setUnsavedChanges(true);
+  });
+
   function collectAll() {
     collectRooms();
     siteData.residency.totalRooms = Math.max(1, (siteData.residency.roomOptions || []).length);
@@ -2568,6 +2640,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: document.getElementById("silkSareeTitle")?.value.trim() || "Kanchipuram Silk Saree Shopping",
       subtitle: document.getElementById("silkSareeDesc")?.value.trim() || "Optional guided visit to authentic Kanchipuram handloom silk weavers.",
       price: Math.max(0, Number(document.getElementById("silkSareePrice")?.value || 0)),
+      perks: collectSilkSareePerks(),
     };
 
     siteData.contact = siteData.contact || {};

@@ -287,11 +287,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getSilkSareeConfig() {
     const cfg = siteData.silkSareeOption || {};
+    const defaultPerks = ["Original Kanchipuram Pattu", "Trusted Weaver Showrooms", "Special Guest Discount"];
+    const perks = Array.isArray(cfg.perks)
+      ? cfg.perks.map((x) => String(x || "").trim()).filter(Boolean)
+      : defaultPerks;
     return {
       enabled: cfg.enabled !== false,
       title: (cfg.title || "").trim() || "Kanchipuram Silk Saree Shopping",
       subtitle: (cfg.subtitle || "").trim() || "Optional guided visit to authentic Kanchipuram handloom silk weavers.",
       price: Math.max(0, Number(cfg.price || 0)),
+      perks,
     };
   }
 
@@ -1861,11 +1866,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           ${sareePriceLabel ? `<span class="silk-saree-price-tag">${escapeHtml(sareePriceLabel)}</span>` : ""}
         </div>
         <p class="silk-saree-desc">${escapeHtml(saree.subtitle)}</p>
-        <div class="silk-saree-perks">
-          <span class="silk-saree-perk">✓ Original Kanchipuram Pattu</span>
-          <span class="silk-saree-perk">✓ Trusted Weaver Showrooms</span>
-          <span class="silk-saree-perk">✓ Special Guest Discount</span>
-        </div>
+        ${saree.perks.length ? `
+          <div class="silk-saree-perks">
+            ${saree.perks.map((perk) => `<span class="silk-saree-perk">✓ ${escapeHtml(perk)}</span>`).join("")}
+          </div>
+        ` : ""}
         <button type="button" class="silk-saree-action-btn ${selectedSilkSaree ? "is-added" : ""}" data-silk-saree-toggle aria-pressed="${selectedSilkSaree}">
           ${selectedSilkSaree ? "✓ Added to Your Trip" : "+ Include Saree Shopping Assistance"}
         </button>

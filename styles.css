@@ -3320,6 +3320,7 @@ body.intro-running .logo-link .logo-img {
 #bookingModal .modal.modal-booking-split {
   max-width: 920px;
   width: 94vw;
+  height: min(560px, 84vh);
   max-height: 86vh;
   padding: 20px 24px;
   display: flex;

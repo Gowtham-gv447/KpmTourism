@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261215p30" />
+  <link rel="stylesheet" href="admin.css?v=20261215p32" />
 </head>
 <body>
   <!-- Login View -->
@@ -549,17 +549,19 @@
                   <span class="helper-text" style="font-size:12px;">Direct Sheet Link &amp; Live Export</span>
                 </summary>
                 <div class="alert-channel-body">
-                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <button type="button" id="alertExcelDownloadBtn" class="btn btn-maroon btn-sm">⬇ Download Live Bookings (.csv for Excel)</button>
-                    <span class="helper-text" style="font-size:12px;">Includes Name, Phone, Email, Check-in Date, Room/Package, Guests, Add-ons, Amount &amp; Status.</span>
-                  </div>
-                  <label class="field" style="margin-top:12px;">
-                    <span>Live Excel Auto-Refresh Feed URL (Paste in Excel: Data → From Web)</span>
-                    <div class="alert-add-row">
-                      <input type="text" id="alertExcelFeedUrl" readonly style="background:#f5f2ed; color:#4b3e37;" />
+                  <div class="excel-feed-header-row">
+                    <span class="excel-feed-title">Live Excel Auto-Refresh Feed URL</span>
+                    <div class="excel-feed-actions">
                       <button type="button" id="alertExcelCopyFeedBtn" class="btn btn-outline btn-sm">Copy Feed Link</button>
+                      <button type="button" id="alertPdfDownloadBtn" class="btn btn-outline btn-sm excel-icon-btn" title="Download Bookings PDF" aria-label="Download Bookings PDF">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h1.5a1.5 1.5 0 0 0 0-3H9v5"/><path d="M15 12v5"/></svg>
+                      </button>
+                      <button type="button" id="alertExcelDownloadBtn" class="btn btn-outline btn-sm excel-icon-btn" title="Download Bookings Excel (.csv)" aria-label="Download Bookings Excel">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>
+                      </button>
                     </div>
-                  </label>
+                  </div>
+                  <input type="text" id="alertExcelFeedUrl" readonly class="excel-feed-url-input" />
                 </div>
               </details>
             </div>
@@ -881,7 +883,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261215p31"></script>
-  <script src="admin.js?v=20261215p31"></script>
+  <script src="store.js?v=20261215p32"></script>
+  <script src="admin.js?v=20261215p32"></script>
 </body>
 </html>

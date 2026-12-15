@@ -1318,3 +1318,44 @@ button {
 *::-webkit-scrollbar-thumb:hover {
   background: var(--bg-maroon);
 }
+
+.excel-feed-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.excel-feed-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bg-maroon);
+}
+
+.excel-feed-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.excel-icon-btn {
+  width: 34px;
+  height: 32px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.excel-feed-url-input {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #f5f2ed;
+  border: 1px solid #d9c5ae;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #4b3e37;
+}

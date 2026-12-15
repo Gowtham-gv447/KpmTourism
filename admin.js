@@ -3511,3 +3511,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+  document.getElementById("alertPdfDownloadBtn")?.addEventListener("click", () => {
+    const rows = Array.isArray(allBookings) ? allBookings : [];
+    const htmlRows = rows
+      .map(
+        (b, i) => `
+      <tr>
+        <td>${rows.length - i}</td>
+        <td>#${b.id ?? ""}</td>
+        <td>${escapeAttr(b.customerName || "—")}</td>
+        <td>${escapeAttr(b.phone || "—")}</td>
+        <td>${escapeAttr(b.preferredDate || "—")}</td>
+        <td>${escapeAttr(b.roomName || b.experience || b.bookingType || "—")}</td>
+        <td>${b.guestCount ?? 1}</td>
+        <td>${escapeAttr(b.estimatedTotal || "—")}</td>
+        <td>${escapeAttr(b.status || "Confirmed")}</td>
+      </tr>
+    `
+      )
+      .join("");
+    const win = window.open("", "_blank");
+    if (!win) {
+      showToast("Please allow popups to download PDF.", "warning");
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html><head><title>Srineevasa Residency - Bookings</title>
+      <style>body{font-family:Arial,sans-serif;padding:20px;}h2{color:#5c1a1a;margin-bottom:12px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #d8c6b0;padding:6px 8px;text-align:left;}th{background:#f8f1e6;color:#5c1a1a;}</style>
+      </head><body><h2>Customer Bookings Report</h2>
+      <table><thead><tr><th>S.No</th><th>ID</th><th>Name</th><th>Phone</th><th>Date</th><th>Room / Experience</th><th>Guests</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>${htmlRows}</tbody></table></body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+  });

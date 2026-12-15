@@ -384,10 +384,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       `;
     }).join("");
 
-    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+    const EMAIL_REGEX = /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
     listEl.querySelectorAll("[data-g-name]").forEach((inp) => {
-      const cleanName = (raw) => String(raw || "").replace(/[0-9]/g, "");
+      const cleanName = (raw) => String(raw || "").replace(/[^\p{L}\s]/gu, "").replace(/^\s+/, "").replace(/\s{2,}/g, " ");
       inp.value = cleanName(inp.value);
       inp.addEventListener("input", () => {
         const cleaned = cleanName(inp.value);
@@ -396,10 +396,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     listEl.querySelectorAll("[data-g-age]").forEach((inp) => {
-      const cleanAge = (raw) => {
-        const digits = String(raw || "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 2);
-        return digits;
-      };
+      const cleanAge = (raw) => String(raw || "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 2);
       inp.value = cleanAge(inp.value);
       inp.addEventListener("input", () => {
         const cleaned = cleanAge(inp.value);
@@ -430,7 +427,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     listEl.querySelectorAll("[data-g-email]").forEach((inp) => {
       const validateEmailLive = () => {
-        const cleaned = String(inp.value || "").replace(/\s+/g, "");
+        const cleaned = String(inp.value || "").replace(/[^a-zA-Z0-9@._+-]/g, "");
         if (inp.value !== cleaned) inp.value = cleaned;
         const invalid = cleaned.length > 0 && !EMAIL_REGEX.test(cleaned);
         inp.setCustomValidity(invalid ? "Enter a valid email address with domain ending (e.g. name@example.com)" : "");
@@ -439,6 +436,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       validateEmailLive();
       inp.addEventListener("input", validateEmailLive);
       inp.addEventListener("blur", validateEmailLive);
+    });
+
+    listEl.querySelectorAll("[data-g-address]").forEach((inp) => {
+      const cleanAddress = (raw) => String(raw || "").replace(/[^\p{L}\p{N}\s,.\-/#()]/gu, "").slice(0, 100);
+      inp.value = cleanAddress(inp.value);
+      inp.addEventListener("input", () => {
+        const cleaned = cleanAddress(inp.value);
+        if (inp.value !== cleaned) inp.value = cleaned;
+      });
     });
 
     listEl.querySelectorAll('input[name="primaryGuestIdx"]').forEach((radio) => {

@@ -358,7 +358,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             </label>
             <label class="form-field">
               <span>Age <span style="color:#b91c1c;">*</span></span>
-              <input type="number" data-g-age min="1" max="120" value="${escapeHtml(g.age || "")}" placeholder="Age" required />
+              <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="1 - 99" required />
             </label>
             <label class="form-field">
               <span>Aadhaar Number <span style="color:#b91c1c;">*</span></span>
@@ -369,7 +369,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="guest-contact-grid">
             <label class="form-field">
               <span>Phone / WhatsApp <span style="color:#b91c1c;">*</span></span>
-              <input type="tel" data-g-phone value="${escapeHtml(g.phone || "")}" placeholder="+91 98765 43210" required />
+              <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="9876543210" required />
             </label>
             <label class="form-field">
               <span>Email ID</span>
@@ -384,6 +384,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       `;
     }).join("");
 
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+    listEl.querySelectorAll("[data-g-name]").forEach((inp) => {
+      const cleanName = (raw) => String(raw || "").replace(/[0-9]/g, "");
+      inp.value = cleanName(inp.value);
+      inp.addEventListener("input", () => {
+        const cleaned = cleanName(inp.value);
+        if (inp.value !== cleaned) inp.value = cleaned;
+      });
+    });
+
+    listEl.querySelectorAll("[data-g-age]").forEach((inp) => {
+      const cleanAge = (raw) => {
+        const digits = String(raw || "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 2);
+        return digits;
+      };
+      inp.value = cleanAge(inp.value);
+      inp.addEventListener("input", () => {
+        const cleaned = cleanAge(inp.value);
+        if (inp.value !== cleaned) inp.value = cleaned;
+      });
+    });
+
     listEl.querySelectorAll("[data-g-aadhaar]").forEach((inp) => {
       const formatAadhaar = (raw) => {
         const digits = String(raw || "").replace(/\D/g, "").slice(0, 12);
@@ -394,6 +417,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         const formatted = formatAadhaar(inp.value);
         if (inp.value !== formatted) inp.value = formatted;
       });
+    });
+
+    listEl.querySelectorAll("[data-g-phone]").forEach((inp) => {
+      const cleanPhone = (raw) => String(raw || "").replace(/\D/g, "").slice(0, 12);
+      inp.value = cleanPhone(inp.value);
+      inp.addEventListener("input", () => {
+        const cleaned = cleanPhone(inp.value);
+        if (inp.value !== cleaned) inp.value = cleaned;
+      });
+    });
+
+    listEl.querySelectorAll("[data-g-email]").forEach((inp) => {
+      const validateEmailLive = () => {
+        const cleaned = String(inp.value || "").replace(/\s+/g, "");
+        if (inp.value !== cleaned) inp.value = cleaned;
+        const invalid = cleaned.length > 0 && !EMAIL_REGEX.test(cleaned);
+        inp.setCustomValidity(invalid ? "Enter a valid email address with domain ending (e.g. name@example.com)" : "");
+        inp.classList.toggle("is-invalid-field", invalid);
+      };
+      validateEmailLive();
+      inp.addEventListener("input", validateEmailLive);
+      inp.addEventListener("blur", validateEmailLive);
     });
 
     listEl.querySelectorAll('input[name="primaryGuestIdx"]').forEach((radio) => {
@@ -451,7 +496,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? [
             meta?.roomName ? ["Room", meta.roomName] : null,
             meta?.acMode ? ["Preference", meta.acMode] : null,
-            ["Check-in / Check-out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
+            ["Check-in / Out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
             ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
             allowedText ? ["Allowed Guests", allowedText] : null,
             meta?.addons ? ["Add-ons", meta.addons] : null,

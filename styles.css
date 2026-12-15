@@ -3014,9 +3014,25 @@ body.intro-running .logo-link .logo-img {
 .confirm-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  align-items: baseline;
+  gap: 10px;
   padding-bottom: 6px;
   border-bottom: 1px dashed #e6d8c8;
+  font-size: 12.5px;
+}
+
+.confirm-row strong {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.confirm-row span {
+  text-align: right;
+}
+
+.guest-card input.is-invalid-field {
+  border-color: #b91c1c !important;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.12);
 }
 
 .confirm-row:last-child {

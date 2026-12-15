@@ -328,9 +328,8 @@ document.addEventListener("DOMContentLoaded", () => {
                       <span>Guest Limit</span>
                     </label>
                   </div>
-                  <input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity ?? "2 Guests")}" ${ro("capacity")} ${r.guestLimitEnabled === false ? "readonly style=\"background:#f5f2ed; color:#6b5c54; cursor:default;\"" : ""} />
+                  <input type="number" min="1" data-r-field="capacity" value="${(() => { const m = String(r.capacity ?? "2").match(/\d+/g); return m && m.length ? Math.max(1, ...m.map(Number)) : 2; })()}" ${ro("capacity")} ${r.guestLimitEnabled === false ? "readonly style=\"background:#f5f2ed; color:#6b5c54; cursor:default;\"" : ""} />
                 </div>
-                <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer ?? "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field">
@@ -2439,7 +2438,7 @@ document.addEventListener("DOMContentLoaded", () => {
         nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
         acPrice: ensureInrPrefix(box.querySelector('[data-r-field="acPrice"]')?.value.trim() || ""),
         nonAcPrice: ensureInrPrefix(box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || ""),
-        offer: box.querySelector('[data-r-field="offer"]')?.value.trim() || "",
+        offer: prev.offer || "",
         description: box.querySelector('[data-r-field="description"]')?.value.trim() || "",
         photos: prev.photos || [],
       };

@@ -703,10 +703,15 @@ document.addEventListener("DOMContentLoaded", async () => {
               try {
                 const fd = new FormData();
                 fd.append("file", blob, outFileName);
-                const res = await fetch(`${API_BASE_URL}/api/bookings/aadhaar-photo`, {
-                  method: "POST",
-                  body: fd,
-                });
+                let res = null;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                  res = await fetch(`${API_BASE_URL}/api/bookings/aadhaar-photo`, {
+                    method: "POST",
+                    body: fd,
+                  });
+                  if (![502, 503, 504].includes(res.status) || attempt === 2) break;
+                  await new Promise((r) => setTimeout(r, 1500));
+                }
                 const rawText = await res.text();
                 let data = {};
                 try { data = JSON.parse(rawText); } catch {}

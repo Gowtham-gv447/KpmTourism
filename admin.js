@@ -78,7 +78,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     try {
-      const res = await fetchSiteDataStrict({ retries: isAutoRetry ? 1 : 5, retryDelayMs: 1200 });
+      const [res] = await Promise.all([
+        fetchSiteDataStrict({ retries: isAutoRetry ? 1 : 5, retryDelayMs: 500 }),
+        isAutoRetry ? Promise.resolve() : loadBookings(),
+      ]);
       if (!res.ok) {
         if (loadErrorBanner) loadErrorBanner.hidden = false;
         if (loadErrorText) {
@@ -88,7 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!dashboardView.hidden) {
           autoRetryTimer = setTimeout(() => {
             loadDashboardDataFromServer({ isAutoRetry: true });
-          }, 2500);
+          }, 1500);
         }
         return false;
       }
@@ -98,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
       serverDataLoaded = true;
       setUnsavedChanges(false);
       populateForm();
-      loadBookings();
+      if (isAutoRetry) loadBookings();
       return true;
     } finally {
       isFetchingServerData = false;

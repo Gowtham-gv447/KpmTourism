@@ -41,6 +41,11 @@ public class SiteApiController {
     private final ObjectMapper mapper;
     private final TransactionTemplate txTemplate;
     private final Object siteWriteLock = new Object();
+    private volatile Map<String, Object> cachedSiteData = null;
+
+    private void invalidateSiteDataCache() {
+        cachedSiteData = null;
+    }
 
     @Value("${app.admin.username}")
     private String adminUsername;
@@ -92,6 +97,14 @@ public class SiteApiController {
 
     @GetMapping("/site-data")
     public ResponseEntity<Map<String, Object>> getSiteData() throws Exception {
+        Map<String, Object> cached = cachedSiteData;
+        if (cached != null) {
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noStore().mustRevalidate())
+                    .header(HttpHeaders.PRAGMA, "no-cache")
+                    .header(HttpHeaders.EXPIRES, "0")
+                    .body(cached);
+        }
         SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
 
         List<String> villaSpecs = s.getVillaSpecsJson() != null
@@ -253,6 +266,7 @@ public class SiteApiController {
         if (silkSareeOption != null) result.put("silkSareeOption", silkSareeOption);
         if (bookingAlerts != null) result.put("bookingAlerts", bookingAlerts);
         if (safeSecurity != null && !safeSecurity.isEmpty()) result.put("security", safeSecurity);
+        cachedSiteData = Collections.unmodifiableMap(result);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().mustRevalidate())
                 .header(HttpHeaders.PRAGMA, "no-cache")
@@ -317,6 +331,7 @@ public class SiteApiController {
                 req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
                 req.setStatus("Confirmed");
                 BookingRequest saved = bookingRepo.save(req);
+                invalidateSiteDataCache();
                 dispatchBookingAlerts(saved);
                 return ResponseEntity.status(HttpStatus.CREATED).body(saved);
             });
@@ -367,6 +382,7 @@ public class SiteApiController {
                 }
             });
         }
+        invalidateSiteDataCache();
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
@@ -564,6 +580,7 @@ public class SiteApiController {
                     .body(Map.of("error", msg != null ? msg : "Failed to save site data"));
         }
 
+        invalidateSiteDataCache();
         return getSiteData();
     }
 
@@ -583,6 +600,7 @@ public class SiteApiController {
                     .map(r -> {
                         r.setAvailability(newAvailability);
                         roomRepo.save(r);
+                        invalidateSiteDataCache();
                         return ResponseEntity.ok(Map.of("code", r.getCode(), "availability", r.getAvailability()));
                     })
                     .orElse(ResponseEntity.notFound().build()));
@@ -614,6 +632,7 @@ public class SiteApiController {
                         && ("Cancelled".equalsIgnoreCase(newStatus) || "Completed".equalsIgnoreCase(newStatus))) {
                     releaseBookedDateIfUnused(b.getRoomId(), b.getPreferredDate(), b.getId());
                 }
+                invalidateSiteDataCache();
                 return ResponseEntity.ok(saved);
             }).orElse(ResponseEntity.notFound().build()));
         }
@@ -626,6 +645,7 @@ public class SiteApiController {
         pv.setVisitorId(vid.isBlank() ? UUID.randomUUID().toString() : vid);
         pv.setViewedAt(java.time.Instant.now());
         pageViewRepo.save(pv);
+        invalidateSiteDataCache();
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
@@ -669,6 +689,7 @@ public class SiteApiController {
                 }
             }));
         }
+        invalidateSiteDataCache();
         return ResponseEntity.noContent().build();
     }
 

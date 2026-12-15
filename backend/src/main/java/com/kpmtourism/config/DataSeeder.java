@@ -39,38 +39,42 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        if (settingsRepo.count() == 0) {
-            SiteSettings s = new SiteSettings();
-            s.setId(1L);
-            s.setResidencyEyebrow("SRINEEVASA RESIDENCY  /  COMFORTABLE STAY");
-            s.setResidencySubtitle("Thoughtfully appointed villa and private rooms steps away from Kanchipuram’s sacred temples.");
-            s.setVillaTitle("Entire Villa Stay");
-            s.setVillaSpecsJson(mapper.writeValueAsString(List.of(
-                    "1 Spacious Hall",
-                    "1 Fully Equipped Kitchen",
-                    "1 Bedroom with Attached Bathroom",
-                    "1 Additional Bathroom"
-            )));
-            s.setDarshanJson(mapper.writeValueAsString(Map.of(
-                    "eyebrow", "A MOMENT OF DIVINE CONNECTION",
-                    "headingLine1", "A special darshan.",
-                    "headingLine2", "A sacred memory.",
-                    "templeName", "Kamakshi Amman Temple",
-                    "description", "Begin your spiritual journey at the heart of Kanchipuram. Let us help arrange your Special Darshan, with personal assistance and a peaceful stay close to the sacred city.",
-                    "inclusions", List.of("Darshan assistance", "Local coordination"),
-                    "price", "₹ [Price] / person",
-                    "noteLine1", "Darshan is subject to temple timings and availability.",
-                    "noteLine2", "Please confirm the current price before booking."
-            )));
-            s.setContactJson(mapper.writeValueAsString(Map.of(
-                    "phone", "+91 [Phone number]",
-                    "whatsapp", "+91 [WhatsApp number]",
-                    "email", "[Your email address]",
-                    "addressLine1", "[Street address]",
-                    "addressLine2", "Kanchipuram, Tamil Nadu [PIN]"
-            )));
-            settingsRepo.save(s);
+        // Seed initial data ONLY on a brand-new empty database.
+        // Once SiteSettings exists, never re-seed or overwrite Admin-managed tables on restart/deploy.
+        if (settingsRepo.count() > 0) {
+            return;
         }
+
+        SiteSettings s = new SiteSettings();
+        s.setId(1L);
+        s.setResidencyEyebrow("SRINEEVASA RESIDENCY  /  COMFORTABLE STAY");
+        s.setResidencySubtitle("Thoughtfully appointed villa and private rooms steps away from Kanchipuram’s sacred temples.");
+        s.setVillaTitle("Entire Villa Stay");
+        s.setVillaSpecsJson(mapper.writeValueAsString(List.of(
+                "1 Spacious Hall",
+                "1 Fully Equipped Kitchen",
+                "1 Bedroom with Attached Bathroom",
+                "1 Additional Bathroom"
+        )));
+        s.setDarshanJson(mapper.writeValueAsString(Map.of(
+                "eyebrow", "A MOMENT OF DIVINE CONNECTION",
+                "headingLine1", "A special darshan.",
+                "headingLine2", "A sacred memory.",
+                "templeName", "Kamakshi Amman Temple",
+                "description", "Begin your spiritual journey at the heart of Kanchipuram. Let us help arrange your Special Darshan, with personal assistance and a peaceful stay close to the sacred city.",
+                "inclusions", List.of("Darshan assistance", "Local coordination"),
+                "price", "₹ [Price] / person",
+                "noteLine1", "Darshan is subject to temple timings and availability.",
+                "noteLine2", "Please confirm the current price before booking."
+        )));
+        s.setContactJson(mapper.writeValueAsString(Map.of(
+                "phone", "+91 [Phone number]",
+                "whatsapp", "+91 [WhatsApp number]",
+                "email", "[Your email address]",
+                "addressLine1", "[Street address]",
+                "addressLine2", "Kanchipuram, Tamil Nadu [PIN]"
+        )));
+        settingsRepo.save(s);
 
         if (roomRepo.count() == 0) {
             roomRepo.saveAll(List.of(
@@ -100,19 +104,19 @@ public class DataSeeder implements CommandLineRunner {
 
         if (packageRepo.count() == 0) {
             packageRepo.saveAll(List.of(
-                    createPackage("01 / PACKAGE 1 · 4 TEMPLES", "The Sacred City Escape",
+                    createPackage("pkg-1", "01 / PACKAGE 1 · 4 TEMPLES", "The Sacred City Escape",
                             "A meaningful introduction to Kanchipuram’s four most cherished temples.",
                             "1 day · 4 Temples", "assets/acea1.png",
                             List.of("Kamakshi Amman Temple", "Ekambareswarar Temple", "Kailasanathar Temple", "Varadharaja Perumal Temple"),
                             List.of("Comfortable day-use room", "Complimentary snacks & drinks", "Private transportation & local assistance"),
                             "₹ [Price]", "per person", "gold", 1),
-                    createPackage("02 / PACKAGE 2 · 6 TEMPLES", "The Complete Kanchi Retreat",
+                    createPackage("pkg-2", "02 / PACKAGE 2 · 6 TEMPLES", "The Complete Kanchi Retreat",
                             "More time for devotion, discovery and rest across six sacred temples.",
                             "2 days · 1 night · 6 Temples", "assets/ac226.png",
                             List.of("Kamakshi Amman Temple", "Ekambareswarar Temple", "Kailasanathar Temple", "Varadharaja Perumal Temple", "Kachapeshwarar Temple", "Ulagalantha Perumal Temple"),
                             List.of("Comfortable room · 1-night stay", "Complimentary snacks & drinks", "Private transportation & local assistance"),
                             "₹ [Price]", "per person", "maroon", 2),
-                    createPackage("03 / PACKAGE 3 · 7 TEMPLES + SAREE SHOPPING", "Grand Kanchi & Silk Heritage",
+                    createPackage("pkg-3", "03 / PACKAGE 3 · 7 TEMPLES + SAREE SHOPPING", "Grand Kanchi & Silk Heritage",
                             "Seven revered temples paired with an authentic Kanchipuram silk saree shopping tour.",
                             "2 days · 7 Temples & Saree Shopping", "assets/34efc.png",
                             List.of("Kamakshi Amman Temple", "Ekambareswarar Temple", "Kailasanathar Temple", "Varadharaja Perumal Temple", "Kachapeshwarar Temple", "Ulagalantha Perumal Temple", "Kumarakottam Murugan Temple"),
@@ -163,9 +167,10 @@ public class DataSeeder implements CommandLineRunner {
         return f;
     }
 
-    private TourPackage createPackage(String tag, String name, String summary, String duration, String image,
+    private TourPackage createPackage(String code, String tag, String name, String summary, String duration, String image,
                                       List<String> temples, List<String> inclusions, String price, String unit, String btnStyle, int order) throws Exception {
         TourPackage p = new TourPackage();
+        p.setCode(code);
         p.setTag(tag);
         p.setName(name);
         p.setSummary(summary);

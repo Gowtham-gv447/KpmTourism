@@ -197,6 +197,32 @@ button {
   font-weight: 500;
 }
 
+.toast.is-warning {
+  background-color: #92400e;
+}
+
+.toast.is-error {
+  background-color: #991b1b;
+}
+
+.admin-load-error-banner {
+  background-color: #fef2f2;
+  border: 1px solid #ef4444;
+  color: #991b1b;
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-gold.has-unsaved {
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+
 .admin-tabs {
   background-color: var(--bg-cream);
   border-bottom: 1px solid var(--border-cream);

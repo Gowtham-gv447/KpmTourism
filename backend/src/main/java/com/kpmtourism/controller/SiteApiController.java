@@ -6,7 +6,8 @@ import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -35,6 +36,8 @@ public class SiteApiController {
     private final MediaAssetRepository mediaRepo;
     private final PageViewRepository pageViewRepo;
     private final ObjectMapper mapper;
+    private final TransactionTemplate txTemplate;
+    private final Object siteWriteLock = new Object();
 
     @Value("${app.admin.username}")
     private String adminUsername;
@@ -52,7 +55,8 @@ public class SiteApiController {
             BookingRequestRepository bookingRepo,
             MediaAssetRepository mediaRepo,
             PageViewRepository pageViewRepo,
-            ObjectMapper mapper) {
+            ObjectMapper mapper,
+            PlatformTransactionManager txManager) {
         this.settingsRepo = settingsRepo;
         this.roomRepo = roomRepo;
         this.compRepo = compRepo;
@@ -63,6 +67,7 @@ public class SiteApiController {
         this.mediaRepo = mediaRepo;
         this.pageViewRepo = pageViewRepo;
         this.mapper = mapper;
+        this.txTemplate = new TransactionTemplate(txManager);
     }
 
     @GetMapping("/health")
@@ -89,8 +94,8 @@ public class SiteApiController {
         int roomIdx = 1;
         for (RoomOption r : roomRepo.findAllByOrderBySortOrderAsc()) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", r.getCode() != null ? r.getCode() : "room-" + r.getId());
-            m.put("name", "Room " + roomIdx);
+            m.put("id", r.getCode() != null && !r.getCode().isBlank() ? r.getCode() : "room-" + r.getId());
+            m.put("name", r.getName() != null && !r.getName().isBlank() ? r.getName() : "Room " + roomIdx);
             roomIdx++;
             m.put("capacity", r.getCapacity());
             m.put("guestsAvailable", !Boolean.FALSE.equals(r.getGuestsAvailable()));
@@ -125,7 +130,7 @@ public class SiteApiController {
         List<Map<String, Object>> packages = new ArrayList<>();
         for (TourPackage p : packageRepo.findAllByOrderBySortOrderAsc()) {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", "pkg-" + p.getId());
+            m.put("id", p.getCode() != null && !p.getCode().isBlank() ? p.getCode() : "pkg-" + p.getId());
             m.put("tag", p.getTag());
             m.put("name", p.getName());
             m.put("summary", p.getSummary());
@@ -159,7 +164,7 @@ public class SiteApiController {
         residency.put("villaSpecs", villaSpecs);
         residency.put("totalRooms", totalRooms);
         residency.put("onlineBookedRooms", bookedRooms);
-        residency.put("offlineBookedRooms", 0);
+        residency.put("offlineBookedRooms", s.getOfflineBookedRooms() != null ? s.getOfflineBookedRooms() : 0);
         residency.put("availableRooms", availableRooms);
         residency.put("roomOptions", rooms);
         residency.put("complimentaryItems", comps);
@@ -167,7 +172,8 @@ public class SiteApiController {
         Map<String, Object> siteTexts = new LinkedHashMap<>();
         Object transportOptions = null;
         Object masterTemples = null;
-        Object security = null;
+        Object silkSareeOption = null;
+        Map<String, Object> safeSecurity = null;
         Map<String, List<String>> bookedDatesByRoom = new LinkedHashMap<>();
         if (s.getResidencyExtrasJson() != null) {
             Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
@@ -181,7 +187,19 @@ public class SiteApiController {
             if (extras.containsKey("fieldLockPin")) residency.put("fieldLockPin", extras.get("fieldLockPin"));
             if (extras.containsKey("transportOptions")) transportOptions = extras.get("transportOptions");
             if (extras.containsKey("masterTemples")) masterTemples = extras.get("masterTemples");
-            if (extras.containsKey("security")) security = extras.get("security");
+            if (extras.containsKey("silkSareeOption")) silkSareeOption = extras.get("silkSareeOption");
+            if (extras.get("security") instanceof Map<?, ?> secMap) {
+                safeSecurity = new LinkedHashMap<>();
+                final Map<String, Object> secOut = safeSecurity;
+                secMap.forEach((k, v) -> {
+                    String key = String.valueOf(k);
+                    if ("adminPassword".equals(key)) {
+                        secOut.put("hasCustomPassword", v != null && !String.valueOf(v).isBlank());
+                    } else {
+                        secOut.put(key, v);
+                    }
+                });
+            }
             if (extras.get("bookedDatesByRoom") instanceof Map<?, ?> bd) {
                 bd.forEach((k, v) -> {
                     if (v instanceof List<?> list) {
@@ -214,7 +232,8 @@ public class SiteApiController {
         result.put("contact", contact);
         if (transportOptions != null) result.put("transportOptions", transportOptions);
         if (masterTemples != null) result.put("masterTemples", masterTemples);
-        if (security != null) result.put("security", security);
+        if (silkSareeOption != null) result.put("silkSareeOption", silkSareeOption);
+        if (safeSecurity != null && !safeSecurity.isEmpty()) result.put("security", safeSecurity);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().mustRevalidate())
                 .header(HttpHeaders.PRAGMA, "no-cache")
@@ -223,76 +242,114 @@ public class SiteApiController {
     }
 
     @PostMapping("/bookings")
-    @Transactional
     public ResponseEntity<?> createBooking(@RequestBody Map<String, Object> body) {
-        String bookingType = String.valueOf(body.getOrDefault("bookingType", "TOUR"));
-        int requestedRooms = body.get("roomCount") != null ? Integer.parseInt(String.valueOf(body.get("roomCount"))) : 1;
-        String roomId = body.get("roomId") != null ? String.valueOf(body.get("roomId")).trim() : "";
-        String preferredDate = strVal(body.get("date"));
+        synchronized (siteWriteLock) {
+            return txTemplate.execute(status -> {
+                String bookingType = String.valueOf(body.getOrDefault("bookingType", "TOUR"));
+                int requestedRooms = intVal(body.get("roomCount"), 1);
+                String roomId = body.get("roomId") != null ? String.valueOf(body.get("roomId")).trim() : "";
+                String preferredDate = strVal(body.get("date"));
 
-        if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
-            final String requestedRoomId = roomId;
-            List<RoomOption> allRooms = roomRepo.findAllByOrderBySortOrderAsc();
-            RoomOption targetRoom = null;
-            if (!requestedRoomId.isBlank()) {
-                targetRoom = allRooms.stream()
-                        .filter(r -> requestedRoomId.equalsIgnoreCase(r.getCode()))
-                        .findFirst()
-                        .orElse(null);
-            }
-            if (targetRoom == null) {
-                targetRoom = allRooms.stream()
-                        .filter(r -> !"Unavailable".equalsIgnoreCase(r.getAvailability()))
-                        .findFirst()
-                        .orElse(null);
-            }
-            if (targetRoom == null || "Unavailable".equalsIgnoreCase(targetRoom.getAvailability())) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "Selected room is already booked"));
-            }
-            final String finalRoomCode = targetRoom.getCode();
-            boolean dateAlreadyBooked = !preferredDate.isBlank() && bookingRepo.findAllByOrderByCreatedAtDesc().stream()
-                    .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
-                    .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
-                    .anyMatch(b -> finalRoomCode.equalsIgnoreCase(b.getRoomId()) && preferredDate.equals(b.getPreferredDate()));
-            if (dateAlreadyBooked) {
-                return ResponseEntity.status(HttpStatus.CONFLICT)
-                        .body(Map.of("error", "Selected room is already booked on " + preferredDate));
-            }
-            roomId = finalRoomCode;
+                if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
+                    final String requestedRoomId = roomId;
+                    List<RoomOption> allRooms = roomRepo.findAllByOrderBySortOrderAsc();
+                    RoomOption targetRoom = null;
+                    if (!requestedRoomId.isBlank()) {
+                        targetRoom = allRooms.stream()
+                                .filter(r -> requestedRoomId.equalsIgnoreCase(r.getCode()))
+                                .findFirst()
+                                .orElse(null);
+                    }
+                    if (targetRoom == null) {
+                        targetRoom = allRooms.stream()
+                                .filter(r -> !"Unavailable".equalsIgnoreCase(r.getAvailability()))
+                                .findFirst()
+                                .orElse(null);
+                    }
+                    if (targetRoom == null || "Unavailable".equalsIgnoreCase(targetRoom.getAvailability())) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(Map.of("error", "Selected room is already booked"));
+                    }
+                    final String finalRoomCode = targetRoom.getCode();
+                    boolean dateAlreadyBooked = !preferredDate.isBlank() && bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                            .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
+                            .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
+                            .anyMatch(b -> finalRoomCode.equalsIgnoreCase(b.getRoomId()) && preferredDate.equals(b.getPreferredDate()));
+                    if (dateAlreadyBooked) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT)
+                                .body(Map.of("error", "Selected room is already booked on " + preferredDate));
+                    }
+                    roomId = finalRoomCode;
+                }
+
+                BookingRequest req = new BookingRequest();
+                req.setBookingType(bookingType);
+                req.setRoomCount(requestedRooms);
+                req.setRoomId(roomId.isBlank() ? null : roomId);
+                req.setRoomName(strVal(body.get("roomName")));
+                req.setAcMode(strVal(body.get("acMode")));
+                req.setAddons(strVal(body.get("addons")));
+                req.setEstimatedTotal(strVal(body.get("estimatedTotal")));
+                req.setExperience(String.valueOf(body.getOrDefault("experience", "General Booking")));
+                req.setCustomerName(String.valueOf(body.getOrDefault("name", "")));
+                req.setPhone(String.valueOf(body.getOrDefault("phone", "")));
+                req.setPreferredDate(String.valueOf(body.getOrDefault("date", "")));
+                req.setGuestCount(intVal(body.get("guests"), 1));
+                req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
+                req.setStatus("Confirmed");
+                return ResponseEntity.status(HttpStatus.CREATED).body(bookingRepo.save(req));
+            });
         }
-
-        BookingRequest req = new BookingRequest();
-        req.setBookingType(bookingType);
-        req.setRoomCount(requestedRooms);
-        req.setRoomId(roomId.isBlank() ? null : roomId);
-        req.setRoomName(strVal(body.get("roomName")));
-        req.setAcMode(strVal(body.get("acMode")));
-        req.setAddons(strVal(body.get("addons")));
-        req.setEstimatedTotal(strVal(body.get("estimatedTotal")));
-        req.setExperience(String.valueOf(body.getOrDefault("experience", "General Booking")));
-        req.setCustomerName(String.valueOf(body.getOrDefault("name", "")));
-        req.setPhone(String.valueOf(body.getOrDefault("phone", "")));
-        req.setPreferredDate(String.valueOf(body.getOrDefault("date", "")));
-        Object guestsObj = body.get("guests");
-        req.setGuestCount(guestsObj != null ? Integer.parseInt(String.valueOf(guestsObj)) : 1);
-        req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
-        req.setStatus("Confirmed");
-        return ResponseEntity.status(HttpStatus.CREATED).body(bookingRepo.save(req));
     }
 
     @PostMapping("/admin/login")
     public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody Map<String, String> creds) {
         String u = creds.getOrDefault("username", "");
         String p = creds.getOrDefault("password", "");
-        if (adminUsername.equals(u) && adminPassword.equals(p)) {
+        if (adminUsername.equals(u) && getEffectiveAdminPassword().equals(p)) {
             return ResponseEntity.ok(Map.of("authenticated", true));
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("authenticated", false));
     }
 
+    @PostMapping("/admin/security/password")
+    public ResponseEntity<?> updateAdminPassword(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody Map<String, String> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        String currentPass = body != null ? body.getOrDefault("currentPassword", "") : "";
+        String newPass = body != null ? body.getOrDefault("newPassword", "") : "";
+        if (!getEffectiveAdminPassword().equals(currentPass)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Current password is incorrect."));
+        }
+        if (newPass.length() < 6) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "New password must be at least 6 characters."));
+        }
+        synchronized (siteWriteLock) {
+            txTemplate.executeWithoutResult(status -> {
+                try {
+                    SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+                    s.setId(1L);
+                    Map<String, Object> extras = readExtrasMap(s);
+                    Map<String, Object> sec = new LinkedHashMap<>();
+                    if (extras.get("security") instanceof Map<?, ?> existingSec) {
+                        existingSec.forEach((k, v) -> sec.put(String.valueOf(k), v));
+                    }
+                    sec.put("adminPassword", newPass);
+                    extras.put("security", sec);
+                    s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
+                    settingsRepo.save(s);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
     @PutMapping("/admin/site-data")
-    @Transactional
     @SuppressWarnings("unchecked")
     public ResponseEntity<?> updateSiteData(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
@@ -300,135 +357,194 @@ public class SiteApiController {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
+        if (payload == null || payload.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Empty site data payload"));
+        }
 
-        Map<String, Object> res = (Map<String, Object>) payload.get("residency");
-        if (res != null) {
-            SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
-            s.setId(1L);
-            s.setResidencyEyebrow(String.valueOf(res.getOrDefault("eyebrow", "")));
-            s.setResidencySubtitle(String.valueOf(res.getOrDefault("subtitle", "")));
-            s.setVillaTitle(String.valueOf(res.getOrDefault("villaTitle", "")));
-            s.setVillaSpecsJson(mapper.writeValueAsString(res.getOrDefault("villaSpecs", List.of())));
-            s.setDarshanJson(mapper.writeValueAsString(payload.getOrDefault("darshan", Map.of())));
-            Map<String, Object> contactPayload = payload.get("contact") instanceof Map<?, ?>
-                    ? new LinkedHashMap<>((Map<String, Object>) payload.get("contact"))
-                    : new LinkedHashMap<>();
-            resolveAndStoreMapEmbedQuery(contactPayload);
-            s.setContactJson(mapper.writeValueAsString(contactPayload));
-            if (res.containsKey("totalRooms")) {
-                s.setTotalRooms(Integer.parseInt(String.valueOf(res.get("totalRooms"))));
-            }
-            if (res.containsKey("offlineBookedRooms")) {
-                s.setOfflineBookedRooms(Integer.parseInt(String.valueOf(res.get("offlineBookedRooms"))));
-            }
-            Map<String, Object> extras = new LinkedHashMap<>();
-            if (res.containsKey("masterBenefits")) extras.put("masterBenefits", res.get("masterBenefits"));
-            if (res.containsKey("masterComplimentary")) extras.put("masterComplimentary", res.get("masterComplimentary"));
-            if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
-            if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
-            if (res.containsKey("roomMediaByRoom")) extras.put("roomMediaByRoom", res.get("roomMediaByRoom"));
-            if (res.containsKey("bookedDatesByRoom")) extras.put("bookedDatesByRoom", res.get("bookedDatesByRoom"));
-            if (res.containsKey("scheduledOffersByRoom")) extras.put("scheduledOffersByRoom", res.get("scheduledOffersByRoom"));
-            if (res.containsKey("fieldLocks")) extras.put("fieldLocks", res.get("fieldLocks"));
-            if (res.containsKey("fieldLockPin")) extras.put("fieldLockPin", res.get("fieldLockPin"));
-            if (payload.containsKey("siteTexts")) extras.put("siteTexts", payload.get("siteTexts"));
-            if (payload.containsKey("transportOptions")) extras.put("transportOptions", payload.get("transportOptions"));
-            if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
-            if (payload.containsKey("security")) extras.put("security", payload.get("security"));
-            s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
-            settingsRepo.save(s);
+        try {
+            synchronized (siteWriteLock) {
+                txTemplate.executeWithoutResult(status -> {
+                try {
+                    SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+                    s.setId(1L);
+                    Map<String, Object> extras = readExtrasMap(s);
 
-            List<Map<String, Object>> roomList = (List<Map<String, Object>>) res.get("roomOptions");
-            if (roomList != null) {
-                roomRepo.deleteAll();
-                int idx = 1;
-                for (Map<String, Object> rm : roomList) {
-                    RoomOption r = new RoomOption();
-                    r.setCode(String.valueOf(rm.getOrDefault("id", "room-" + idx)));
-                    r.setName(String.valueOf(rm.getOrDefault("name", "")));
-                    r.setCapacity(String.valueOf(rm.getOrDefault("capacity", "")));
-                    r.setGuestsAvailable(!Boolean.FALSE.equals(rm.get("guestsAvailable")));
-                    r.setAcAvailable(!Boolean.FALSE.equals(rm.get("acAvailable")));
-                    r.setNonAcAvailable(!Boolean.FALSE.equals(rm.get("nonAcAvailable")));
-                    r.setAvailability(String.valueOf(rm.getOrDefault("availability", "Available")));
-                    r.setAcPrice(String.valueOf(rm.getOrDefault("acPrice", "")));
-                    r.setNonAcPrice(String.valueOf(rm.getOrDefault("nonAcPrice", "")));
-                    r.setOffer(String.valueOf(rm.getOrDefault("offer", "")));
-                    r.setDescription(String.valueOf(rm.getOrDefault("description", "")));
-                    if (rm.containsKey("photos")) {
-                        r.setPhotosJson(mapper.writeValueAsString(rm.get("photos")));
+                    Map<String, Object> res = payload.get("residency") instanceof Map<?, ?>
+                            ? (Map<String, Object>) payload.get("residency")
+                            : null;
+
+                    if (res != null) {
+                        if (res.containsKey("eyebrow")) s.setResidencyEyebrow(strRaw(res.get("eyebrow")));
+                        if (res.containsKey("subtitle")) s.setResidencySubtitle(strRaw(res.get("subtitle")));
+                        if (res.containsKey("villaTitle")) s.setVillaTitle(strRaw(res.get("villaTitle")));
+                        if (res.containsKey("villaSpecs") && res.get("villaSpecs") != null) {
+                            s.setVillaSpecsJson(mapper.writeValueAsString(res.get("villaSpecs")));
+                        }
+                        if (res.containsKey("totalRooms")) {
+                            s.setTotalRooms(intVal(res.get("totalRooms"), s.getTotalRooms() != null ? s.getTotalRooms() : 3));
+                        }
+                        if (res.containsKey("offlineBookedRooms")) {
+                            s.setOfflineBookedRooms(intVal(res.get("offlineBookedRooms"), s.getOfflineBookedRooms() != null ? s.getOfflineBookedRooms() : 0));
+                        }
+                        if (res.containsKey("masterBenefits")) extras.put("masterBenefits", res.get("masterBenefits"));
+                        if (res.containsKey("masterComplimentary")) extras.put("masterComplimentary", res.get("masterComplimentary"));
+                        if (res.containsKey("roomAddons")) extras.put("roomAddons", res.get("roomAddons"));
+                        if (res.containsKey("roomMedia")) extras.put("roomMedia", res.get("roomMedia"));
+                        if (res.containsKey("roomMediaByRoom")) extras.put("roomMediaByRoom", res.get("roomMediaByRoom"));
+                        if (res.containsKey("bookedDatesByRoom")) extras.put("bookedDatesByRoom", res.get("bookedDatesByRoom"));
+                        if (res.containsKey("scheduledOffersByRoom")) extras.put("scheduledOffersByRoom", res.get("scheduledOffersByRoom"));
+                        if (res.containsKey("fieldLocks")) extras.put("fieldLocks", res.get("fieldLocks"));
+                        if (res.containsKey("fieldLockPin")) extras.put("fieldLockPin", res.get("fieldLockPin"));
                     }
-                    r.setSortOrder(idx++);
-                    roomRepo.save(r);
+
+                    if (payload.containsKey("darshan") && payload.get("darshan") != null) {
+                        s.setDarshanJson(mapper.writeValueAsString(payload.get("darshan")));
+                    }
+                    if (payload.containsKey("contact") && payload.get("contact") instanceof Map<?, ?> contactRaw) {
+                        Map<String, Object> contactPayload = new LinkedHashMap<>((Map<String, Object>) contactRaw);
+                        resolveAndStoreMapEmbedQuery(contactPayload);
+                        s.setContactJson(mapper.writeValueAsString(contactPayload));
+                    }
+
+                    if (payload.containsKey("siteTexts")) extras.put("siteTexts", payload.get("siteTexts"));
+                    if (payload.containsKey("transportOptions")) extras.put("transportOptions", payload.get("transportOptions"));
+                    if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
+                    if (payload.containsKey("silkSareeOption")) extras.put("silkSareeOption", payload.get("silkSareeOption"));
+                    if (payload.get("security") instanceof Map<?, ?> incomingSec) {
+                        Map<String, Object> mergedSec = new LinkedHashMap<>();
+                        if (extras.get("security") instanceof Map<?, ?> existingSec) {
+                            existingSec.forEach((k, v) -> mergedSec.put(String.valueOf(k), v));
+                        }
+                        incomingSec.forEach((k, v) -> {
+                            String key = String.valueOf(k);
+                            if (!"adminPassword".equals(key)) {
+                                mergedSec.put(key, v);
+                            }
+                        });
+                        extras.put("security", mergedSec);
+                    }
+                    s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
+                    settingsRepo.save(s);
+
+                    if (res != null) {
+                        List<Map<String, Object>> roomList = (List<Map<String, Object>>) res.get("roomOptions");
+                        if (roomList != null) {
+                            roomRepo.deleteAllInBatch();
+                            roomRepo.flush();
+                            List<RoomOption> toSave = new ArrayList<>();
+                            int idx = 1;
+                            for (Map<String, Object> rm : roomList) {
+                                RoomOption r = new RoomOption();
+                                String code = strVal(rm.get("id"));
+                                r.setCode(!code.isBlank() ? code : "room-" + idx);
+                                r.setName(strRaw(rm.get("name")));
+                                r.setCapacity(strRaw(rm.get("capacity")));
+                                r.setGuestsAvailable(!Boolean.FALSE.equals(rm.get("guestsAvailable")));
+                                r.setAcAvailable(!Boolean.FALSE.equals(rm.get("acAvailable")));
+                                r.setNonAcAvailable(!Boolean.FALSE.equals(rm.get("nonAcAvailable")));
+                                r.setAvailability(rm.get("availability") != null ? String.valueOf(rm.get("availability")) : "Available");
+                                r.setAcPrice(strRaw(rm.get("acPrice")));
+                                r.setNonAcPrice(strRaw(rm.get("nonAcPrice")));
+                                r.setOffer(strRaw(rm.get("offer")));
+                                r.setDescription(strRaw(rm.get("description")));
+                                if (rm.containsKey("photos")) {
+                                    r.setPhotosJson(mapper.writeValueAsString(rm.get("photos")));
+                                }
+                                r.setSortOrder(idx++);
+                                toSave.add(r);
+                            }
+                            roomRepo.saveAll(toSave);
+                        }
+
+                        List<Map<String, Object>> compList = (List<Map<String, Object>>) res.get("complimentaryItems");
+                        if (compList != null) {
+                            compRepo.deleteAllInBatch();
+                            compRepo.flush();
+                            List<ComplimentaryItem> toSave = new ArrayList<>();
+                            int idx = 1;
+                            for (Map<String, Object> cm : compList) {
+                                ComplimentaryItem c = new ComplimentaryItem();
+                                c.setLabel(strRaw(cm.get("label")));
+                                c.setIncludedByDefault(Boolean.TRUE.equals(cm.get("included")));
+                                c.setSortOrder(idx++);
+                                toSave.add(c);
+                            }
+                            compRepo.saveAll(toSave);
+                        }
+
+                        List<Map<String, Object>> facList = (List<Map<String, Object>>) res.get("facilities");
+                        if (facList != null) {
+                            facilityRepo.deleteAllInBatch();
+                            facilityRepo.flush();
+                            List<FacilityItem> toSave = new ArrayList<>();
+                            int idx = 1;
+                            for (Map<String, Object> fm : facList) {
+                                FacilityItem f = new FacilityItem();
+                                f.setName(strRaw(fm.get("name")));
+                                f.setIconPath(fm.get("icon") != null ? String.valueOf(fm.get("icon")) : "assets/0b69a.svg");
+                                f.setSortOrder(idx++);
+                                toSave.add(f);
+                            }
+                            facilityRepo.saveAll(toSave);
+                        }
+                    }
+
+                    List<Map<String, Object>> pkgList = (List<Map<String, Object>>) payload.get("packages");
+                    if (pkgList != null) {
+                        packageRepo.deleteAllInBatch();
+                        packageRepo.flush();
+                        List<TourPackage> toSave = new ArrayList<>();
+                        int idx = 1;
+                        for (Map<String, Object> pm : pkgList) {
+                            TourPackage p = new TourPackage();
+                            String code = strVal(pm.get("id"));
+                            p.setCode(!code.isBlank() ? code : "pkg-" + idx);
+                            p.setTag(strRaw(pm.get("tag")));
+                            p.setName(strRaw(pm.get("name")));
+                            p.setSummary(strRaw(pm.get("summary")));
+                            p.setDuration(strRaw(pm.get("duration")));
+                            p.setImagePath(pm.get("image") != null ? String.valueOf(pm.get("image")) : "assets/acea1.png");
+                            p.setTemplesJson(mapper.writeValueAsString(pm.getOrDefault("temples", List.of())));
+                            p.setInclusionsJson(mapper.writeValueAsString(pm.getOrDefault("inclusions", List.of())));
+                            p.setPrice(strRaw(pm.get("price")));
+                            p.setUnit(pm.get("unit") != null ? String.valueOf(pm.get("unit")) : "per person");
+                            p.setButtonStyle(pm.get("buttonStyle") != null ? String.valueOf(pm.get("buttonStyle")) : "gold");
+                            p.setSortOrder(idx++);
+                            toSave.add(p);
+                        }
+                        packageRepo.saveAll(toSave);
+                    }
+
+                    List<Map<String, Object>> templeList = (List<Map<String, Object>>) payload.get("customTemples");
+                    if (templeList != null) {
+                        templeRepo.deleteAllInBatch();
+                        templeRepo.flush();
+                        List<CustomTemple> toSave = new ArrayList<>();
+                        int idx = 1;
+                        for (Map<String, Object> tm : templeList) {
+                            CustomTemple t = new CustomTemple();
+                            t.setName(strRaw(tm.get("name")));
+                            t.setDefaultSelected(Boolean.TRUE.equals(tm.get("defaultSelected")));
+                            t.setSortOrder(idx++);
+                            toSave.add(t);
+                        }
+                        templeRepo.saveAll(toSave);
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
                 }
+            });
             }
-
-            List<Map<String, Object>> compList = (List<Map<String, Object>>) res.get("complimentaryItems");
-            if (compList != null) {
-                compRepo.deleteAll();
-                int idx = 1;
-                for (Map<String, Object> cm : compList) {
-                    ComplimentaryItem c = new ComplimentaryItem();
-                    c.setLabel(String.valueOf(cm.getOrDefault("label", "")));
-                    c.setIncludedByDefault(Boolean.TRUE.equals(cm.get("included")));
-                    c.setSortOrder(idx++);
-                    compRepo.save(c);
-                }
-            }
-
-            List<Map<String, Object>> facList = (List<Map<String, Object>>) res.get("facilities");
-            if (facList != null) {
-                facilityRepo.deleteAll();
-                int idx = 1;
-                for (Map<String, Object> fm : facList) {
-                    FacilityItem f = new FacilityItem();
-                    f.setName(String.valueOf(fm.getOrDefault("name", "")));
-                    f.setIconPath(String.valueOf(fm.getOrDefault("icon", "assets/0b69a.svg")));
-                    f.setSortOrder(idx++);
-                    facilityRepo.save(f);
-                }
-            }
-        }
-
-        List<Map<String, Object>> pkgList = (List<Map<String, Object>>) payload.get("packages");
-        if (pkgList != null) {
-            packageRepo.deleteAll();
-            int idx = 1;
-            for (Map<String, Object> pm : pkgList) {
-                TourPackage p = new TourPackage();
-                p.setTag(String.valueOf(pm.getOrDefault("tag", "")));
-                p.setName(String.valueOf(pm.getOrDefault("name", "")));
-                p.setSummary(String.valueOf(pm.getOrDefault("summary", "")));
-                p.setDuration(String.valueOf(pm.getOrDefault("duration", "")));
-                p.setImagePath(String.valueOf(pm.getOrDefault("image", "assets/acea1.png")));
-                p.setTemplesJson(mapper.writeValueAsString(pm.getOrDefault("temples", List.of())));
-                p.setInclusionsJson(mapper.writeValueAsString(pm.getOrDefault("inclusions", List.of())));
-                p.setPrice(String.valueOf(pm.getOrDefault("price", "")));
-                p.setUnit(String.valueOf(pm.getOrDefault("unit", "per person")));
-                p.setButtonStyle(String.valueOf(pm.getOrDefault("buttonStyle", "gold")));
-                p.setSortOrder(idx++);
-                packageRepo.save(p);
-            }
-        }
-
-        List<Map<String, Object>> templeList = (List<Map<String, Object>>) payload.get("customTemples");
-        if (templeList != null) {
-            templeRepo.deleteAll();
-            int idx = 1;
-            for (Map<String, Object> tm : templeList) {
-                CustomTemple t = new CustomTemple();
-                t.setName(String.valueOf(tm.getOrDefault("name", "")));
-                t.setDefaultSelected(Boolean.TRUE.equals(tm.get("defaultSelected")));
-                t.setSortOrder(idx++);
-                templeRepo.save(t);
-            }
+        } catch (Exception e) {
+            String msg = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", msg != null ? msg : "Failed to save site data"));
         }
 
         return getSiteData();
     }
 
     @PatchMapping("/admin/rooms/{code}/availability")
-    @Transactional
     public ResponseEntity<?> updateRoomAvailability(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @PathVariable String code,
@@ -437,15 +553,17 @@ public class SiteApiController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
         String newAvailability = "Unavailable".equalsIgnoreCase(body.get("availability")) ? "Unavailable" : "Available";
-        return roomRepo.findAllByOrderBySortOrderAsc().stream()
-                .filter(r -> code.equalsIgnoreCase(r.getCode()))
-                .findFirst()
-                .map(r -> {
-                    r.setAvailability(newAvailability);
-                    roomRepo.save(r);
-                    return ResponseEntity.ok(Map.of("code", r.getCode(), "availability", r.getAvailability()));
-                })
-                .orElse(ResponseEntity.notFound().build());
+        synchronized (siteWriteLock) {
+            return txTemplate.execute(status -> roomRepo.findAllByOrderBySortOrderAsc().stream()
+                    .filter(r -> code.equalsIgnoreCase(r.getCode()))
+                    .findFirst()
+                    .map(r -> {
+                        r.setAvailability(newAvailability);
+                        roomRepo.save(r);
+                        return ResponseEntity.ok(Map.of("code", r.getCode(), "availability", r.getAvailability()));
+                    })
+                    .orElse(ResponseEntity.notFound().build()));
+        }
     }
 
     @GetMapping("/admin/bookings")
@@ -464,22 +582,18 @@ public class SiteApiController {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
-        return bookingRepo.findById(id).map(b -> {
-            String newStatus = body.getOrDefault("status", b.getStatus());
-            b.setStatus(newStatus);
-            BookingRequest saved = bookingRepo.save(b);
-            if ("RESIDENCY".equalsIgnoreCase(b.getBookingType()) && b.getRoomId() != null
-                    && ("Cancelled".equalsIgnoreCase(newStatus) || "Completed".equalsIgnoreCase(newStatus))) {
-                roomRepo.findAllByOrderBySortOrderAsc().stream()
-                        .filter(r -> b.getRoomId().equalsIgnoreCase(r.getCode()))
-                        .findFirst()
-                        .ifPresent(r -> {
-                            r.setAvailability("Available");
-                            roomRepo.save(r);
-                        });
-            }
-            return ResponseEntity.ok(saved);
-        }).orElse(ResponseEntity.notFound().build());
+        synchronized (siteWriteLock) {
+            return txTemplate.execute(status -> bookingRepo.findById(id).map(b -> {
+                String newStatus = body.getOrDefault("status", b.getStatus());
+                b.setStatus(newStatus);
+                BookingRequest saved = bookingRepo.save(b);
+                if ("RESIDENCY".equalsIgnoreCase(b.getBookingType())
+                        && ("Cancelled".equalsIgnoreCase(newStatus) || "Completed".equalsIgnoreCase(newStatus))) {
+                    releaseBookedDateIfUnused(b.getRoomId(), b.getPreferredDate(), b.getId());
+                }
+                return ResponseEntity.ok(saved);
+            }).orElse(ResponseEntity.notFound().build()));
+        }
     }
 
     @PostMapping("/analytics/track")
@@ -524,7 +638,14 @@ public class SiteApiController {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
-        bookingRepo.deleteById(id);
+        synchronized (siteWriteLock) {
+            txTemplate.executeWithoutResult(status -> bookingRepo.findById(id).ifPresent(b -> {
+                bookingRepo.deleteById(id);
+                if ("RESIDENCY".equalsIgnoreCase(b.getBookingType())) {
+                    releaseBookedDateIfUnused(b.getRoomId(), b.getPreferredDate(), id);
+                }
+            }));
+        }
         return ResponseEntity.noContent().build();
     }
 
@@ -661,15 +782,96 @@ public class SiteApiController {
         return "";
     }
 
+    private Map<String, Object> readExtrasMap(SiteSettings s) {
+        Map<String, Object> extras = new LinkedHashMap<>();
+        if (s != null && s.getResidencyExtrasJson() != null && !s.getResidencyExtrasJson().isBlank()) {
+            try {
+                Map<String, Object> parsed = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
+                if (parsed != null) extras.putAll(parsed);
+            } catch (Exception ignored) {}
+        }
+        return extras;
+    }
+
+    private void releaseBookedDateIfUnused(String roomId, String preferredDate, Long excludeBookingId) {
+        if (roomId == null || roomId.isBlank() || preferredDate == null || preferredDate.isBlank()) return;
+        String cleanDate = preferredDate.trim();
+        boolean stillActive = bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                .filter(other -> excludeBookingId == null || !excludeBookingId.equals(other.getId()))
+                .filter(other -> "RESIDENCY".equalsIgnoreCase(other.getBookingType()))
+                .filter(other -> !"Cancelled".equalsIgnoreCase(other.getStatus()) && !"Completed".equalsIgnoreCase(other.getStatus()))
+                .anyMatch(other -> roomId.equalsIgnoreCase(other.getRoomId()) && cleanDate.equals(strVal(other.getPreferredDate())));
+        if (stillActive) return;
+
+        settingsRepo.findById(1L).ifPresent(s -> {
+            Map<String, Object> extras = readExtrasMap(s);
+            if (extras.get("bookedDatesByRoom") instanceof Map<?, ?> bdRaw) {
+                Map<String, Object> updatedBd = new LinkedHashMap<>();
+                final boolean[] changed = {false};
+                bdRaw.forEach((k, v) -> {
+                    String key = String.valueOf(k);
+                    if (v instanceof List<?> list) {
+                        List<String> dates = list.stream()
+                                .map(String::valueOf)
+                                .filter(d -> !d.isBlank())
+                                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+                        if (roomId.equalsIgnoreCase(key) && dates.removeIf(d -> cleanDate.equals(d.trim()))) {
+                            changed[0] = true;
+                        }
+                        updatedBd.put(key, dates);
+                    }
+                });
+                if (changed[0]) {
+                    try {
+                        extras.put("bookedDatesByRoom", updatedBd);
+                        s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
+                        settingsRepo.save(s);
+                    } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
+
+    private String getEffectiveAdminPassword() {
+        SiteSettings s = settingsRepo.findById(1L).orElse(null);
+        if (s != null) {
+            Map<String, Object> extras = readExtrasMap(s);
+            if (extras.get("security") instanceof Map<?, ?> sec) {
+                Object pw = sec.get("adminPassword");
+                if (pw != null && !String.valueOf(pw).isBlank()) {
+                    return String.valueOf(pw);
+                }
+            }
+        }
+        return adminPassword;
+    }
+
+    private int intVal(Object v, int defaultVal) {
+        if (v == null) return defaultVal;
+        try {
+            return Integer.parseInt(String.valueOf(v).trim());
+        } catch (NumberFormatException ignored) {
+            return defaultVal;
+        }
+    }
+
+    private String strRaw(Object v) {
+        return v == null ? "" : String.valueOf(v);
+    }
+
     private String strVal(Object v) {
         return v == null ? "" : String.valueOf(v).trim();
     }
 
     private boolean isAuthorized(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Basic ")) return false;
-        String base64 = authHeader.substring(6);
-        String decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
-        String[] parts = decoded.split(":", 2);
-        return parts.length == 2 && adminUsername.equals(parts[0]) && adminPassword.equals(parts[1]);
+        try {
+            String base64 = authHeader.substring(6).trim();
+            String decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
+            String[] parts = decoded.split(":", 2);
+            return parts.length == 2 && adminUsername.equals(parts[0]) && getEffectiveAdminPassword().equals(parts[1]);
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 }

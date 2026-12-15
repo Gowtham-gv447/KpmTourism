@@ -1,6 +1,4 @@
 const ADMIN_USER = "admin";
-const ADMIN_PASS = "srineevasa2026";
-const ADMIN_PASS_STORAGE_KEY = "srineevasa_admin_pass";
 const AUTH_SESSION_KEY = "srineevasa_admin_auth";
 const AUTH_HEADER_KEY = "srineevasa_admin_basic";
 
@@ -12,27 +10,108 @@ document.addEventListener("DOMContentLoaded", () => {
   const logoutBtn = document.getElementById("logoutBtn");
   const saveAllBtn = document.getElementById("saveAllBtn");
   const toast = document.getElementById("toast");
+  const loadErrorBanner = document.getElementById("adminLoadErrorBanner");
+  const loadErrorText = document.getElementById("adminLoadErrorText");
+  const retryLoadBtn = document.getElementById("adminRetryLoadBtn");
 
-  let siteData = getSiteData();
+  let siteData = structuredClone(DEFAULT_SITE_DATA);
+  let serverDataLoaded = false;
+  let isSaving = false;
+  let hasUnsavedChanges = false;
+  let toastTimer = null;
+  const openRoomDetails = new Set();
 
-  function getActiveAdminPassword() {
-    return siteData?.security?.adminPassword || localStorage.getItem(ADMIN_PASS_STORAGE_KEY) || ADMIN_PASS;
+  function showToast(msg, variant = "success", duration = 3500) {
+    if (!toast) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    toast.classList.remove("is-warning", "is-error");
+    if (variant === "warning") toast.classList.add("is-warning");
+    if (variant === "error") toast.classList.add("is-error");
+    toast.textContent = msg;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => {
+      toast.hidden = true;
+    }, duration);
+  }
+
+  function setUnsavedChanges(dirty) {
+    hasUnsavedChanges = Boolean(dirty);
+    if (!saveAllBtn) return;
+    saveAllBtn.disabled = !serverDataLoaded || isSaving;
+    if (isSaving) {
+      saveAllBtn.textContent = "Saving...";
+      saveAllBtn.classList.remove("has-unsaved");
+    } else if (!serverDataLoaded) {
+      saveAllBtn.textContent = "Save Changes";
+      saveAllBtn.classList.remove("has-unsaved");
+    } else if (hasUnsavedChanges) {
+      saveAllBtn.textContent = "Save Changes *";
+      saveAllBtn.classList.add("has-unsaved");
+    } else {
+      saveAllBtn.textContent = "Save Changes";
+      saveAllBtn.classList.remove("has-unsaved");
+    }
+  }
+
+  window.addEventListener("beforeunload", (e) => {
+    if (serverDataLoaded && hasUnsavedChanges) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+
+  async function loadDashboardDataFromServer() {
+    serverDataLoaded = false;
+    setUnsavedChanges(false);
+    if (saveAllBtn) {
+      saveAllBtn.disabled = true;
+      saveAllBtn.textContent = "Loading...";
+    }
+    const res = await fetchSiteDataStrict({ retries: 3, retryDelayMs: 1200 });
+    if (!res.ok) {
+      if (loadErrorBanner) loadErrorBanner.hidden = false;
+      if (loadErrorText) {
+        loadErrorText.textContent = `Unable to load saved data from server (${res.error}). Saving is disabled to protect your existing data.`;
+      }
+      setUnsavedChanges(false);
+      showToast("Unable to load live data from server. Click Retry Loading Data.", "error", 5000);
+      return false;
+    }
+    if (loadErrorBanner) loadErrorBanner.hidden = true;
+    siteData = res.data;
+    serverDataLoaded = true;
+    setUnsavedChanges(false);
+    populateForm();
+    loadBookings();
+    return true;
   }
 
   async function showDashboard() {
     loginView.hidden = true;
     dashboardView.hidden = false;
-    siteData = await fetchSiteDataFromApi();
-    populateForm();
-    loadBookings();
+    await loadDashboardDataFromServer();
   }
 
-  function showLogin() {
+  function showLogin(msg = "") {
     loginView.hidden = false;
     dashboardView.hidden = true;
+    serverDataLoaded = false;
+    setUnsavedChanges(false);
+    if (loginError) {
+      if (msg) {
+        loginError.textContent = msg;
+        loginError.hidden = false;
+      } else {
+        loginError.hidden = true;
+      }
+    }
   }
 
-  if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
+  retryLoadBtn?.addEventListener("click", () => {
+    loadDashboardDataFromServer();
+  });
+
+  if (sessionStorage.getItem(AUTH_SESSION_KEY) === "1" && sessionStorage.getItem(AUTH_HEADER_KEY)) {
     showDashboard();
   }
 
@@ -41,6 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const user = document.getElementById("loginUser").value.trim();
     const pass = document.getElementById("loginPass").value;
     let ok = false;
+    let serverUnreachable = false;
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
         method: "POST",
@@ -49,15 +129,18 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       ok = res.ok;
     } catch {
-      ok = user === ADMIN_USER && pass === getActiveAdminPassword();
+      serverUnreachable = true;
     }
 
     if (ok) {
       sessionStorage.setItem(AUTH_SESSION_KEY, "1");
       sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${user}:${pass}`));
-      loginError.hidden = true;
+      if (loginError) loginError.hidden = true;
       showDashboard();
-    } else {
+    } else if (loginError) {
+      loginError.textContent = serverUnreachable
+        ? "Server is unreachable (possibly restarting). Please wait a few seconds and try again."
+        : "Invalid User ID or Password. Please try again.";
       loginError.hidden = false;
     }
   });
@@ -66,6 +149,18 @@ document.addEventListener("DOMContentLoaded", () => {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
     sessionStorage.removeItem(AUTH_HEADER_KEY);
     showLogin();
+  });
+
+  const mainPaneEl = document.querySelector(".admin-main-pane");
+  mainPaneEl?.addEventListener("input", (e) => {
+    if (!serverDataLoaded) return;
+    if (e.target.closest("#sec-bookings, #sec-analytics, #sec-security")) return;
+    setUnsavedChanges(true);
+  });
+  mainPaneEl?.addEventListener("change", (e) => {
+    if (!serverDataLoaded) return;
+    if (e.target.closest("#sec-bookings, #sec-analytics, #sec-security")) return;
+    setUnsavedChanges(true);
   });
 
   // Left Sidebar dropdown groups & section switching
@@ -89,6 +184,29 @@ document.addEventListener("DOMContentLoaded", () => {
       const wm = document.getElementById("adminEmptyWatermark");
       if (wm) wm.style.display = "none";
       const targetId = itemBtn.dataset.section;
+      if (serverDataLoaded) {
+        if (targetId === "sec-media") {
+          collectRooms();
+          collectRoomMedia();
+          renderRoomMediaEditor();
+        } else if (targetId === "sec-benefits") {
+          collectRooms();
+          collectBenefitsMaster();
+          renderBenefitsMasterEditor();
+        } else if (targetId === "sec-comp") {
+          collectRooms();
+          collectComp();
+          renderCompEditor();
+        } else if (targetId === "sec-addons") {
+          collectRooms();
+          collectAddonsMaster();
+          renderAddonsMasterEditor();
+        } else if (targetId === "sec-temple-list") {
+          collectPackages();
+          collectMasterTemples({ keepEmpty: true });
+          renderMasterTemplesEditor();
+        }
+      }
       document.querySelectorAll(".sidebar-item").forEach((b) => b.classList.toggle("active", b === itemBtn));
       document.querySelectorAll(".admin-section-pane").forEach((sec) => {
         sec.hidden = sec.id !== targetId;
@@ -103,14 +221,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  function getRoomLabel(r, idx) {
+    return (r?.name || "").trim() || `Room ${idx + 1}`;
+  }
+
   function renderInventoryEditor(bookingsList = []) {
-    const rooms = (siteData.residency.roomOptions || []).slice(0, 3);
+    const rooms = siteData.residency.roomOptions || [];
     const totalR = rooms.length || 3;
     const bookedCount = rooms.filter((r) => r.availability === "Unavailable").length;
     const availCount = Math.max(0, totalR - bookedCount);
     const summaryEl = document.getElementById("inventorySummary");
     if (summaryEl) {
       summaryEl.textContent = `Total Rooms: ${totalR} | Booked / Locked: ${bookedCount} | Available: ${availCount}`;
+    }
+
+    const bookingRoomFilter = document.getElementById("bookingFilterRoom");
+    if (bookingRoomFilter) {
+      const prevVal = bookingRoomFilter.value;
+      bookingRoomFilter.innerHTML = `<option value="">All Rooms</option>` + rooms
+        .map((r, idx) => `<option value="${escapeAttr(r.id)}">${escapeAttr(getRoomLabel(r, idx))}</option>`)
+        .join("");
+      bookingRoomFilter.value = prevVal;
     }
 
     if (!siteData.residency.bookedDatesByRoom || typeof siteData.residency.bookedDatesByRoom !== "object") {
@@ -124,17 +255,19 @@ document.addEventListener("DOMContentLoaded", () => {
     grid.innerHTML = rooms
       .map((r, idx) => {
         const isLocked = r.availability === "Unavailable";
+        const isOpen = openRoomDetails.has(idx);
+        const roomLabel = getRoomLabel(r, idx);
         const activeBookings = (bookingsList || []).filter(
           (b) => b.bookingType === "RESIDENCY" && b.roomId === r.id && b.status !== "Cancelled" && b.status !== "Completed"
         );
         const onlineDates = new Set(activeBookings.map((b) => b.preferredDate).filter(Boolean));
         const allDates = Array.from(new Set([...(siteData.residency.bookedDatesByRoom[r.id] || []), ...onlineDates])).sort();
         return `
-          <div class="item-box" data-room-idx="${idx}" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"}; ${isLocked ? "border-top: 1px solid #ef4444; border-right: 1px solid #ef4444; border-bottom: 1px solid #ef4444;" : ""}">
+          <div class="item-box" data-room-idx="${idx}" data-room-id="${escapeAttr(r.id)}" style="border-left: 4px solid ${isLocked ? "#991b1b" : "#15803d"}; ${isLocked ? "border-top: 1px solid #ef4444; border-right: 1px solid #ef4444; border-bottom: 1px solid #ef4444;" : ""}">
             <div class="inline-row room-summary-row" data-room-row-toggle="${idx}" style="justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; cursor:pointer;">
               <div style="flex:1; min-width:190px;">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <strong style="font-size:16px; color:var(--bg-maroon);">Room ${idx + 1}</strong>
+                  <strong style="font-size:16px; color:var(--bg-maroon);">${escapeAttr(roomLabel)}</strong>
                   <span style="padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:${isLocked ? "#fee2e2" : "#dcfce7"}; color:${isLocked ? "#991b1b" : "#166534"};">
                     ${isLocked ? "Locked" : "Available"}
                   </span>
@@ -145,10 +278,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 </p>
               </div>
               <div class="inline-row" style="gap:8px; align-items:center;">
-                <button type="button" class="btn btn-outline btn-sm" data-toggle-room-details="${idx}" title="Toggle Room Details & Calendar" style="min-width:34px; padding:6px 10px;">▾</button>
+                <button type="button" class="btn btn-outline btn-sm" data-toggle-room-details="${idx}" title="Toggle Room Details & Calendar" style="min-width:34px; padding:6px 10px;">${isOpen ? "▴" : "▾"}</button>
               </div>
             </div>
-            <div class="room-details-dropdown" data-room-details-body="${idx}">
+            <div class="room-details-dropdown ${isOpen ? "is-open" : ""}" data-room-details-body="${idx}">
               ${(() => {
                 const fl = (siteData.residency.fieldLocks || {})[r.id] || [];
                 const isF = (k) => !capacityUnlocked && fl.includes(k);
@@ -156,15 +289,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 const dis = (k) => (isF(k) ? 'disabled data-locked-field="1"' : "");
                 return `
               <div class="grid-2">
-                <label class="field"><span>Room Name ${isF("name") ? "🔒" : ""}</span><input type="text" data-r-field="name" value="${escapeAttr(`Room ${idx + 1}`)}" ${ro("name")} /></label>
+                <label class="field"><span>Room Name ${isF("name") ? "🔒" : ""}</span><input type="text" data-r-field="name" value="${escapeAttr(roomLabel)}" ${ro("name")} /></label>
                 <div class="field">
                   <label class="checkbox-inline" style="margin-bottom:4px;">
                     <input type="checkbox" data-r-guests-avail ${r.guestsAvailable !== false ? "checked" : ""} ${dis("capacity")} />
                     <span>Show Guests Option ${isF("capacity") ? "🔒" : ""}</span>
                   </label>
-                  <input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity || "2 Guests")}" ${ro("capacity")} />
+                  <input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity ?? "2 Guests")}" ${ro("capacity")} />
                 </div>
-                <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer || "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
+                <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer ?? "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
               </div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field">
@@ -188,7 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   </div>
                 </div>
               </div>
-              <label class="field" style="margin-top:8px;"><span>Description ${isF("description") ? "🔒" : ""}</span><input type="text" data-r-field="description" value="${escapeAttr(r.description || "")}" ${ro("description")} /></label>
+              <label class="field" style="margin-top:8px;"><span>Description ${isF("description") ? "🔒" : ""}</span><input type="text" data-r-field="description" value="${escapeAttr(r.description ?? "")}" ${ro("description")} /></label>
               <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-cream);">
                 <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:6px;">
                   <span style="font-size:12px; font-weight:700; color:var(--bg-maroon);">Calendar Offers ${isF("addOffer") ? "🔒" : ""}</span>
@@ -333,7 +466,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const offerObj = (siteData.residency.scheduledOffersByRoom[roomId] || [])[oi];
         const editModal = document.getElementById("adminOfferEditModal");
         if (!offerObj || !editModal) return;
-        document.getElementById("adminOfferEditSub").textContent = `Room ${idx + 1} · ${offerObj.startDateTime.replace("T", " ")} → ${offerObj.endDateTime.replace("T", " ")}`;
+        document.getElementById("adminOfferEditSub").textContent = `${getRoomLabel(room, idx)} · ${offerObj.startDateTime.replace("T", " ")} → ${offerObj.endDateTime.replace("T", " ")}`;
         const pctMatch = String(offerObj.label || "").match(/(\d+)\s*%/);
         const amtMatch = !pctMatch ? String(offerObj.label || "").match(/(\d[\d,]*)/) : null;
         document.getElementById("editOfferPct").value = pctMatch ? pctMatch[1] : "";
@@ -345,7 +478,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editModal.hidden = true;
           siteData.residency.scheduledOffersByRoom[roomId].splice(oi, 1);
           renderRoomCalendar(roomId, idx);
-          markPendingSave("Offer cancelled � click Save Changes to publish.");
+          markPendingSave("Offer cancelled — click Save Changes to save permanently.");
         };
         document.getElementById("adminOfferSaveBtn").onclick = async () => {
           const p = document.getElementById("editOfferPct").value.trim();
@@ -355,7 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
           offerObj.label = newLabel;
           editModal.hidden = true;
           renderRoomCalendar(roomId, idx);
-          markPendingSave("Offer updated � click Save Changes to publish.");
+          markPendingSave("Offer updated — click Save Changes to save permanently.");
         };
       }
 
@@ -374,6 +507,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (pinInput.value.trim() === activePin) {
             capacityUnlocked = true;
             pinModal.hidden = true;
+            collectRooms();
             renderInventoryEditor(bookingsList);
           } else if (pinErr) {
             pinErr.hidden = false;
@@ -436,7 +570,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 .join(" · ");
               infoBody.innerHTML = `
                 <div class="item-box" style="padding:12px;">
-                  <p><strong>Room:</strong> Room ${idx + 1} · <strong>Date:</strong> ${escapeAttr(iso)} (Online)</p>
+                  <p><strong>Room:</strong> ${escapeAttr(getRoomLabel(room, idx))} · <strong>Date:</strong> ${escapeAttr(iso)} (Online)</p>
                   <p><strong>Customer:</strong> ${escapeAttr(onlineBooking.customerName || "—")}</p>
                   <p><strong>Phone:</strong> ${escapeAttr(onlineBooking.phone || "—")}</p>
                   ${pref ? `<p><strong>Details:</strong> ${escapeAttr(pref)}</p>` : ""}
@@ -447,7 +581,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
               infoBody.innerHTML = `
                 <div class="item-box" style="padding:12px;">
-                  <p><strong>Room:</strong> Room ${idx + 1} · <strong>Date:</strong> ${escapeAttr(iso)} (Offline)</p>
+                  <p><strong>Room:</strong> ${escapeAttr(getRoomLabel(room, idx))} · <strong>Date:</strong> ${escapeAttr(iso)} (Offline)</p>
                   <p class="helper-text">Marked as booked offline.</p>
                 </div>
               `;
@@ -458,22 +592,30 @@ document.addEventListener("DOMContentLoaded", () => {
             cancelBookingBtn.onclick = async () => {
               infoModal.hidden = true;
               if (onlineBooking) {
-                await fetch(`${API_BASE_URL}/api/admin/bookings/${onlineBooking.id}`, {
-                  method: "PATCH",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-                  },
-                  body: JSON.stringify({ status: "Cancelled" }),
-                });
-                toast.textContent = "Booking cancelled & date released!";
-                toast.hidden = false;
-                setTimeout(() => { toast.hidden = true; }, 2500);
-                await loadBookings();
+                try {
+                  const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${onlineBooking.id}`, {
+                    method: "PATCH",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+                    },
+                    body: JSON.stringify({ status: "Cancelled" }),
+                  });
+                  if (!res.ok) {
+                    showToast("Failed to cancel booking on server.", "error");
+                    return;
+                  }
+                  siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
+                  collectRooms();
+                  showToast("Booking cancelled & date released!", "success");
+                  await loadBookings();
+                } catch {
+                  showToast("Server unreachable — booking was not cancelled.", "error");
+                }
               } else {
                 siteData.residency.bookedDatesByRoom[roomId] = list.filter((x) => x !== iso);
                 renderRoomCalendar(roomId, idx);
-                markPendingSave("Booking cancelled � click Save Changes to publish.");
+                markPendingSave("Booking cancelled — click Save Changes to save permanently.");
               }
             };
             return;
@@ -484,7 +626,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const nameEl = document.getElementById("calGuestName");
           const phoneEl = document.getElementById("calGuestPhone");
           if (!calModal) return;
-          if (subEl) subEl.textContent = `Room ${idx + 1} · Date: ${iso}`;
+          if (subEl) subEl.textContent = `${getRoomLabel(room, idx)} · Date: ${iso}`;
           if (nameEl) nameEl.value = "";
           if (phoneEl) phoneEl.value = "";
           calModal.hidden = false;
@@ -494,26 +636,36 @@ document.addEventListener("DOMContentLoaded", () => {
           cancelBtn.onclick = () => { calModal.hidden = true; };
           confirmBtn.onclick = async () => {
             calModal.hidden = true;
-            if (!list.includes(iso)) list.push(iso);
-            siteData.residency.bookedDatesByRoom[roomId] = list.sort();
-            await fetch(`${API_BASE_URL}/api/bookings`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                bookingType: "RESIDENCY",
-                roomCount: 1,
-                roomId,
-                roomName: `Room ${idx + 1}`,
-                date: iso,
-                name: nameEl?.value.trim() || "Offline Guest",
-                phone: phoneEl?.value.trim() || "—",
-                guests: 1,
-                notes: "Offline Booking",
-              }),
-            }).catch(() => {});
-            renderRoomCalendar(roomId, idx);
-            markPendingSave("Uploaded/updated � click Save Changes to publish.");
-            await loadBookings();
+            try {
+              const res = await fetch(`${API_BASE_URL}/api/bookings`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  bookingType: "RESIDENCY",
+                  roomCount: 1,
+                  roomId,
+                  roomName: getRoomLabel(room, idx),
+                  date: iso,
+                  name: nameEl?.value.trim() || "Offline Guest",
+                  phone: phoneEl?.value.trim() || "—",
+                  guests: 1,
+                  notes: "Offline Booking",
+                }),
+              });
+              if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                showToast(err.error || "Failed to book date on server.", "error");
+                return;
+              }
+              if (!list.includes(iso)) list.push(iso);
+              siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+              collectRooms();
+              renderRoomCalendar(roomId, idx);
+              showToast("Offline booking saved!", "success");
+              await loadBookings();
+            } catch {
+              showToast("Server unreachable — offline booking was not saved.", "error");
+            }
           };
         });
       });
@@ -533,7 +685,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const tomorrow = new Date(today);
         tomorrow.setDate(today.getDate() + 1);
 
-        document.getElementById("adminAddOfferSub").textContent = `Room ${rIdx + 1} · Select discount and dates to highlight on the calendar.`;
+        document.getElementById("adminAddOfferSub").textContent = `${getRoomLabel(rooms[rIdx], rIdx)} · Select discount and dates to highlight on the calendar.`;
         const typeSel = document.getElementById("addOfferType");
         const valInput = document.getElementById("addOfferVal");
         const valLabel = document.getElementById("addOfferValLabel");
@@ -601,7 +753,7 @@ document.addEventListener("DOMContentLoaded", () => {
           siteData.residency.scheduledOffersByRoom[roomId].push({ label, startDateTime, endDateTime });
           modal.hidden = true;
           renderRoomCalendar(roomId, rIdx);
-          markPendingSave("Offer added � click Save Changes to publish.");
+          markPendingSave("Offer added — click Save Changes to save permanently.");
         };
       });
     });
@@ -633,6 +785,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (pinInput.value.trim() === activePin) {
             capacityUnlocked = true;
             pinModal.hidden = true;
+            collectRooms();
             renderInventoryEditor(bookingsList);
           } else if (pinErr) {
             pinErr.hidden = false;
@@ -644,11 +797,13 @@ document.addEventListener("DOMContentLoaded", () => {
     grid.querySelectorAll("[data-room-row-toggle]").forEach((rowEl) => {
       rowEl.addEventListener("click", (e) => {
         if (e.target.closest("[data-toggle-lock]")) return;
-        const idx = rowEl.dataset.roomRowToggle;
+        const idx = Number(rowEl.dataset.roomRowToggle);
         const body = grid.querySelector(`[data-room-details-body="${idx}"]`);
         const chevron = grid.querySelector(`[data-toggle-room-details="${idx}"]`);
         if (!body) return;
         const willOpen = !body.classList.contains("is-open");
+        if (willOpen) openRoomDetails.add(idx);
+        else openRoomDetails.delete(idx);
         body.classList.toggle("is-open", willOpen);
         if (chevron) chevron.textContent = willOpen ? "▴" : "▾";
       });
@@ -663,8 +818,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const list = siteData.residency.bookedDatesByRoom[roomId] || [];
         if (!list.includes(dateVal)) list.push(dateVal);
         siteData.residency.bookedDatesByRoom[roomId] = list.sort();
+        collectRooms();
         renderInventoryEditor(bookingsList);
-        markPendingSave("Uploaded/updated � click Save Changes to publish.");
+        markPendingSave("Calendar updated — click Save Changes to save permanently.");
       });
     });
 
@@ -673,8 +829,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const roomId = btn.dataset.delDateRoom;
         const dateVal = btn.dataset.delDate;
         siteData.residency.bookedDatesByRoom[roomId] = (siteData.residency.bookedDatesByRoom[roomId] || []).filter((d) => d !== dateVal);
+        collectRooms();
         renderInventoryEditor(bookingsList);
-        markPendingSave("Uploaded/updated � click Save Changes to publish.");
+        markPendingSave("Calendar updated — click Save Changes to save permanently.");
       });
     });
 
@@ -730,13 +887,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         siteData.residency.fieldLocks = newLocks;
         const pinVal = flPin.value.trim();
-        if (/^\d{4}$/.test(pinVal)) {
+        if (pinVal.length >= 4) {
           siteData.residency.fieldLockPin = pinVal;
         }
         flModal.hidden = true;
         capacityUnlocked = false;
+        collectRooms();
         renderInventoryEditor(bookingsList);
-        markPendingSave("Field locks updated � click Save Changes to publish.");
+        markPendingSave("Field locks updated — click Save Changes to save permanently.");
       };
     }
 
@@ -755,7 +913,7 @@ document.addEventListener("DOMContentLoaded", () => {
         siteData.residency.fieldLocks = {};
       }
       const existingPin = siteData.residency.fieldLockPin || "";
-      if (pinLbl) pinLbl.textContent = existingPin ? "Enter Current 4-Digit PIN to Apply" : "Set New 4-Digit Lock PIN";
+      if (pinLbl) pinLbl.textContent = existingPin ? "Enter Current PIN to Apply" : "Set New PIN (min 4 characters)";
       if (pinInp) pinInp.value = "";
       if (pinErr) pinErr.hidden = true;
 
@@ -768,7 +926,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .map(
           (rm, rIdx) => `
         <label class="item-box inline-row" style="justify-content:space-between; align-items:center; padding:10px 12px; cursor:pointer; margin:0;">
-          <strong style="color:var(--bg-maroon); font-size:13px;">Room ${rIdx + 1}</strong>
+          <strong style="color:var(--bg-maroon); font-size:13px;">${escapeAttr(getRoomLabel(rm, rIdx))}</strong>
           <input type="checkbox" data-ml-room="${escapeAttr(rm.id)}" ${rm.availability === "Unavailable" ? "checked" : ""} />
         </label>
       `
@@ -823,13 +981,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const enteredPin = pinInp?.value.trim() || "";
         if (existingPin) {
           if (enteredPin !== existingPin) {
-            if (pinErr) pinErr.hidden = false;
+            if (pinErr) {
+              pinErr.textContent = "Incorrect PIN.";
+              pinErr.hidden = false;
+            }
             return;
           }
         } else {
-          if (!/^\d{4}$/.test(enteredPin)) {
+          if (enteredPin.length < 4) {
             if (pinErr) {
-              pinErr.textContent = "Please set a valid 4-digit PIN.";
+              pinErr.textContent = "Please set a PIN (minimum 4 characters).";
               pinErr.hidden = false;
             }
             return;
@@ -837,6 +998,7 @@ document.addEventListener("DOMContentLoaded", () => {
           siteData.residency.fieldLockPin = enteredPin;
         }
 
+        collectRooms();
         rList.querySelectorAll("input[data-ml-room]").forEach((cb) => {
           const rm = (siteData.residency.roomOptions || []).find((x) => x.id === cb.dataset.mlRoom);
           if (rm) rm.availability = cb.checked ? "Unavailable" : "Available";
@@ -850,7 +1012,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mModal.hidden = true;
         capacityUnlocked = false;
         renderInventoryEditor(bookingsList);
-        markPendingSave("Locks updated � click Save Changes to publish.");
+        markPendingSave("Locks updated — click Save Changes to save permanently.");
       };
     });
 
@@ -863,7 +1025,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!choiceModal) return;
         const rIdx = rooms.findIndex((rm) => rm.id === roomId);
         const isCurrentlyLocked = nextAvail === "Available";
-        document.getElementById("adminLockChoiceSub").textContent = `Room ${rIdx + 1} · Choose Room Lock or Field Lock.`;
+        document.getElementById("adminLockChoiceSub").textContent = `${getRoomLabel(rooms[rIdx], rIdx)} · Choose Room Lock or Field Lock.`;
         const rLockBtn = document.getElementById("choiceRoomLockBtn");
         rLockBtn.textContent = isCurrentlyLocked ? "🔓 Unlock Room" : "🔒 Lock Room";
         choiceModal.hidden = false;
@@ -875,6 +1037,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
         rLockBtn.onclick = async () => {
           choiceModal.hidden = true;
+          collectRooms();
           const room = (siteData.residency.roomOptions || []).find((rm) => rm.id === roomId);
           if (room) room.availability = nextAvail;
           try {
@@ -887,14 +1050,11 @@ document.addEventListener("DOMContentLoaded", () => {
               body: JSON.stringify({ availability: nextAvail }),
             });
             if (!res.ok) throw new Error("Failed");
-            toast.textContent = "Successfully saved!";
-            toast.hidden = false;
-            setTimeout(() => { toast.hidden = true; }, 2500);
+            showToast("Room lock status updated!", "success");
           } catch {
-            markPendingSave("Uploaded/updated � click Save Changes to publish.");
+            markPendingSave("Locks updated — click Save Changes to save permanently.");
           }
           renderInventoryEditor(bookingsList);
-          renderRoomsEditor();
         };
       });
     });
@@ -902,59 +1062,61 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function populateForm() {
     // Residency Inventory & Media
-    siteData.residency.totalRooms = 3;
-    siteData.residency.offlineBookedRooms = 0;
-    renderInventoryEditor();
+    const roomCount = (siteData.residency.roomOptions || []).length;
+    siteData.residency.totalRooms = roomCount || 3;
+    siteData.residency.offlineBookedRooms = Number(siteData.residency.offlineBookedRooms || 0);
+    renderInventoryEditor(cachedBookings);
 
-    document.getElementById("resEyebrow").value = siteData.residency.eyebrow;
-    document.getElementById("resVillaTitle").value = siteData.residency.villaTitle;
-    document.getElementById("resSubtitle").value = siteData.residency.subtitle;
-    document.getElementById("resVillaSpecs").value = siteData.residency.villaSpecs.join("\n");
+    document.getElementById("resEyebrow").value = siteData.residency.eyebrow ?? "";
+    document.getElementById("resVillaTitle").value = siteData.residency.villaTitle ?? "";
+    document.getElementById("resSubtitle").value = siteData.residency.subtitle ?? "";
+    document.getElementById("resVillaSpecs").value = Array.isArray(siteData.residency.villaSpecs)
+      ? siteData.residency.villaSpecs.join("\n")
+      : "";
 
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
     siteData.siteTexts = st;
-    document.getElementById("txtTab1Eyebrow").value = st.tab1Eyebrow || "";
-    document.getElementById("txtTab1Title").value = st.tab1Title || "";
-    document.getElementById("txtTab2Eyebrow").value = st.tab2Eyebrow || "";
-    document.getElementById("txtTab2Title").value = st.tab2Title || "";
-    document.getElementById("txtHeroTitle").value = st.heroTitle || "";
-    document.getElementById("txtHeroCta").value = st.heroCtaText || "";
+    document.getElementById("txtTab1Eyebrow").value = st.tab1Eyebrow ?? "";
+    document.getElementById("txtTab1Title").value = st.tab1Title ?? "";
+    document.getElementById("txtTab2Eyebrow").value = st.tab2Eyebrow ?? "";
+    document.getElementById("txtTab2Title").value = st.tab2Title ?? "";
+    document.getElementById("txtHeroTitle").value = st.heroTitle ?? "";
+    document.getElementById("txtHeroCta").value = st.heroCtaText ?? "";
     document.getElementById("txtShowHeroCta").checked = st.showHeroCta !== false;
     document.getElementById("heroSlideSeconds").value = Math.max(1, Number(st.heroSlideSeconds || 3));
     document.getElementById("roomSlideSeconds").value = Math.max(1, Number(st.roomSlideSeconds || 5));
-    if (!Array.isArray(st.heroImages) || !st.heroImages.length) {
+    if (!Array.isArray(st.heroImages)) {
       st.heroImages = ["assets/acea1.png"];
     }
-    document.getElementById("txtResSecEyebrow").value = st.resSecEyebrow || "";
-    document.getElementById("txtResSecTitle").value = st.resSecTitle || "";
-    document.getElementById("txtResSecSubtitle").value = st.resSecSubtitle || "";
-    document.getElementById("txtFacilitiesTitle").value = st.facilitiesTitle || "";
-    document.getElementById("txtFooterTagline").value = st.footerTagline || "";
-    document.getElementById("txtFooterDesc").value = st.footerDesc || "";
+    document.getElementById("txtResSecEyebrow").value = st.resSecEyebrow ?? "";
+    document.getElementById("txtResSecTitle").value = st.resSecTitle ?? "";
+    document.getElementById("txtResSecSubtitle").value = st.resSecSubtitle ?? "";
+    document.getElementById("txtFacilitiesTitle").value = st.facilitiesTitle ?? "";
+    document.getElementById("txtFooterTagline").value = st.footerTagline ?? "";
+    document.getElementById("txtFooterDesc").value = st.footerDesc ?? "";
 
-    // Ensure master lists & room availability defaults exist
+    // Initialize missing lists only if never configured yet (preserve intentionally empty arrays [])
     const defRes = DEFAULT_SITE_DATA.residency;
-    if (!Array.isArray(siteData.residency.roomMedia) || !siteData.residency.roomMedia.length) {
+    if (!Array.isArray(siteData.residency.roomMedia) && (!siteData.residency.roomMediaByRoom || !Object.keys(siteData.residency.roomMediaByRoom).length)) {
       siteData.residency.roomMedia = structuredClone(defRes.roomMedia);
     }
-    if (!Array.isArray(siteData.residency.masterBenefits) || !siteData.residency.masterBenefits.length) {
+    if (!Array.isArray(siteData.residency.masterBenefits)) {
       siteData.residency.masterBenefits = structuredClone(defRes.masterBenefits);
     }
-    if (!Array.isArray(siteData.residency.masterComplimentary) || !siteData.residency.masterComplimentary.length) {
+    if (!Array.isArray(siteData.residency.masterComplimentary)) {
       siteData.residency.masterComplimentary = structuredClone(defRes.masterComplimentary);
     }
-    if (!Array.isArray(siteData.residency.roomAddons) || !siteData.residency.roomAddons.length) {
+    if (!Array.isArray(siteData.residency.roomAddons)) {
       siteData.residency.roomAddons = structuredClone(defRes.roomAddons);
     }
 
     renderRoomMediaEditor();
     renderHeroImagesEditor();
-    renderRoomsEditor();
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
-    // Migrate any existing package temples into masterTemples if masterTemples is empty
-    if ((!Array.isArray(siteData.masterTemples) || !siteData.masterTemples.length) && Array.isArray(siteData.packages)) {
+    // Migrate legacy package temples into masterTemples only if masterTemples was never configured yet
+    if (!Array.isArray(siteData.masterTemples) && Array.isArray(siteData.packages)) {
       const migratedMap = new Map();
       siteData.packages.forEach((pkg) => {
         (pkg.temples || []).forEach((t) => {
@@ -968,31 +1130,42 @@ document.addEventListener("DOMContentLoaded", () => {
               name: tName,
               price: tPrice,
               packageIds: [pkg.id],
+              packageNames: pkg.name ? [pkg.name] : [],
               media: [],
             });
           } else {
             const entry = migratedMap.get(key);
             if (!entry.packageIds.includes(pkg.id)) entry.packageIds.push(pkg.id);
+            if (pkg.name && !entry.packageNames.includes(pkg.name)) entry.packageNames.push(pkg.name);
             if (!entry.price && tPrice) entry.price = tPrice;
           }
         });
       });
-      if (migratedMap.size) {
-        siteData.masterTemples = Array.from(migratedMap.values());
-      }
+      siteData.masterTemples = Array.from(migratedMap.values());
     }
 
     renderPackagesEditor();
     renderMasterTemplesEditor();
     renderTransportEditor();
 
-    document.getElementById("contactPhone").value = siteData.contact.phone;
-    document.getElementById("contactWhatsapp").value = siteData.contact.whatsapp;
-    document.getElementById("contactEmail").value = siteData.contact.email;
+    const sareeOpt = siteData.silkSareeOption || {};
+    const sareeEnabledEl = document.getElementById("silkSareeEnabled");
+    const sareeTitleEl = document.getElementById("silkSareeTitle");
+    const sareeDescEl = document.getElementById("silkSareeDesc");
+    const sareePriceEl = document.getElementById("silkSareePrice");
+    if (sareeEnabledEl) sareeEnabledEl.checked = sareeOpt.enabled !== false;
+    if (sareeTitleEl) sareeTitleEl.value = sareeOpt.title ?? "Kanchipuram Silk Saree Shopping";
+    if (sareeDescEl) sareeDescEl.value = sareeOpt.subtitle ?? "Optional guided visit to authentic Kanchipuram handloom silk weavers.";
+    if (sareePriceEl) sareePriceEl.value = Math.max(0, Number(sareeOpt.price || 0));
+
+    siteData.contact = siteData.contact || {};
+    document.getElementById("contactPhone").value = siteData.contact.phone ?? "";
+    document.getElementById("contactWhatsapp").value = siteData.contact.whatsapp ?? "";
+    document.getElementById("contactEmail").value = siteData.contact.email ?? "";
     const combinedAddr = [siteData.contact.addressLine1, siteData.contact.addressLine2].filter(Boolean).join(", ");
     document.getElementById("contactAddr1").value = combinedAddr;
-    document.getElementById("contactMapLocation").value = siteData.contact.mapLocation || "";
-    document.getElementById("contactMapLink").value = siteData.contact.mapLink || "";
+    document.getElementById("contactMapLocation").value = siteData.contact.mapLocation ?? "";
+    document.getElementById("contactMapLink").value = siteData.contact.mapLink ?? "";
   }
 
   let selectedAdminMediaRoomIdx = 0;
@@ -1035,10 +1208,36 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
+  function collectSiteTexts() {
+    collectHeroImages();
+    const currentHeroImages = Array.isArray(siteData.siteTexts?.heroImages)
+      ? siteData.siteTexts.heroImages
+      : ["assets/acea1.png"];
+    siteData.siteTexts = {
+      ...(DEFAULT_SITE_DATA.siteTexts || {}),
+      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
+      tab1Title: document.getElementById("txtTab1Title").value.trim(),
+      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
+      tab2Title: document.getElementById("txtTab2Title").value.trim(),
+      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
+      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
+      showHeroCta: document.getElementById("txtShowHeroCta").checked,
+      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
+      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
+      heroImages: currentHeroImages,
+      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
+      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
+      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
+      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
+      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
+      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
+    };
+  }
+
   function renderHeroImagesEditor() {
     const container = document.getElementById("heroImagesEditor");
     if (!container) return;
-    const rawList = siteData.siteTexts?.heroImages || ["assets/acea1.png"];
+    const rawList = Array.isArray(siteData.siteTexts?.heroImages) ? siteData.siteTexts.heroImages : ["assets/acea1.png"];
     const list = rawList.map(normalizeHeroItem);
     siteData.siteTexts.heroImages = list;
     container.innerHTML = list
@@ -1074,9 +1273,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-hero]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectHeroImages();
+        collectHeroImages({ keepEmpty: true });
         siteData.siteTexts.heroImages.splice(Number(btn.dataset.delHero), 1);
         renderHeroImagesEditor();
+        setUnsavedChanges(true);
       });
     });
 
@@ -1086,6 +1286,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!file) return;
         const box = input.closest(".item-box");
         const idx = Number(box.dataset.heroIdx);
+        collectHeroImages({ keepEmpty: true });
         const formData = new FormData();
         formData.append("file", file, file.name);
         try {
@@ -1102,30 +1303,30 @@ document.addEventListener("DOMContentLoaded", () => {
             type: isVid ? "video" : "image",
           };
           renderHeroImagesEditor();
-          markPendingSave("Uploaded/updated � click Save Changes to publish.");
+          markPendingSave("Uploaded — click Save Changes to save permanently.");
         } catch {
-          alert("Upload failed. Please check server connection.");
+          showToast("Upload failed. Please check server connection.", "error");
         }
       });
     });
   }
 
-  function collectHeroImages() {
+  function collectHeroImages({ keepEmpty = false } = {}) {
     const boxes = document.querySelectorAll("#heroImagesEditor .item-box");
-    if (!boxes.length) return;
-    siteData.siteTexts.heroImages = Array.from(boxes)
-      .map((box) => ({
-        url: box.querySelector("[data-h-url]")?.value.trim() || "",
-        type: box.querySelector("[data-h-type]")?.value || "image",
-      }))
-      .filter((m) => m.url);
+    if (!document.getElementById("heroImagesEditor")) return;
+    const mapped = Array.from(boxes).map((box) => ({
+      url: box.querySelector("[data-h-url]")?.value.trim() || "",
+      type: box.querySelector("[data-h-type]")?.value || "image",
+    }));
+    siteData.siteTexts.heroImages = keepEmpty ? mapped : mapped.filter((m) => m.url);
   }
 
   document.getElementById("addHeroImgBtn")?.addEventListener("click", () => {
-    collectHeroImages();
+    collectHeroImages({ keepEmpty: true });
     if (!Array.isArray(siteData.siteTexts.heroImages)) siteData.siteTexts.heroImages = [];
     siteData.siteTexts.heroImages.push({ url: "", type: "image" });
     renderHeroImagesEditor();
+    setUnsavedChanges(true);
   });
 
   function renderRoomMediaEditor() {
@@ -1148,7 +1349,7 @@ document.addEventListener("DOMContentLoaded", () => {
           aria-selected="${idx === selectedAdminMediaRoomIdx}"
           data-admin-media-tab="${idx}"
         >
-          Room ${idx + 1} (${(siteData.residency.roomMediaByRoom[r.id] || []).length})
+          ${escapeAttr(getRoomLabel(r, idx))} (${(siteData.residency.roomMediaByRoom[r.id] || []).length})
         </button>
       `
         )
@@ -1156,32 +1357,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       tabsEl.querySelectorAll("[data-admin-media-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          siteData.siteTexts = {
-      ...(DEFAULT_SITE_DATA.siteTexts || {}),
-      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
-      tab1Title: document.getElementById("txtTab1Title").value.trim(),
-      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
-      tab2Title: document.getElementById("txtTab2Title").value.trim(),
-      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
-      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
-      showHeroCta: document.getElementById("txtShowHeroCta").checked,
-      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
-      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
-      heroImages: (() => {
-        collectHeroImages();
-        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
-          ? siteData.siteTexts.heroImages
-          : ["assets/acea1.png"];
-      })(),
-      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
-      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
-      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
-      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
-      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
-      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
-    };
-
-    collectRoomMedia();
+          collectSiteTexts();
+          collectRoomMedia({ keepEmpty: true });
           selectedAdminMediaRoomIdx = Number(btn.dataset.adminMediaTab);
           renderRoomMediaEditor();
         });
@@ -1191,7 +1368,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!mediaList.length) {
       container.innerHTML = `
         <div class="item-box" style="text-align:center; padding:28px; color:var(--brown);">
-          No photos or videos added for <strong>Room ${selectedAdminMediaRoomIdx + 1}</strong> yet. Click <strong>+ Add Photo / Video</strong> above to upload.
+          No photos or videos added for <strong>${escapeAttr(getRoomLabel(activeRoom, selectedAdminMediaRoomIdx))}</strong> yet. Click <strong>+ Add Photo / Video</strong> above to upload.
         </div>
       `;
       return;
@@ -1235,35 +1412,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-media]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        siteData.siteTexts = {
-      ...(DEFAULT_SITE_DATA.siteTexts || {}),
-      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
-      tab1Title: document.getElementById("txtTab1Title").value.trim(),
-      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
-      tab2Title: document.getElementById("txtTab2Title").value.trim(),
-      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
-      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
-      showHeroCta: document.getElementById("txtShowHeroCta").checked,
-      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
-      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
-      heroImages: (() => {
-        collectHeroImages();
-        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
-          ? siteData.siteTexts.heroImages
-          : ["assets/acea1.png"];
-      })(),
-      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
-      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
-      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
-      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
-      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
-      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
-    };
-
-    collectRoomMedia();
+        collectSiteTexts();
+        collectRoomMedia({ keepEmpty: true });
         const r = getActiveAdminMediaRoom();
         siteData.residency.roomMediaByRoom[r.id].splice(Number(btn.dataset.delMedia), 1);
         renderRoomMediaEditor();
+        setUnsavedChanges(true);
       });
     });
 
@@ -1274,8 +1428,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const box = input.closest(".item-box");
         const idx = Number(box.dataset.mediaIdx);
         const r = getActiveAdminMediaRoom();
+        const capVal = box.querySelector("[data-m-caption]").value.trim();
 
         const uploadBlob = async (blobToUpload, fileName) => {
+          collectRoomMedia({ keepEmpty: true });
           const formData = new FormData();
           formData.append("file", blobToUpload, fileName);
           try {
@@ -1290,12 +1446,12 @@ document.addEventListener("DOMContentLoaded", () => {
             siteData.residency.roomMediaByRoom[r.id][idx] = {
               url: `${API_BASE_URL}${data.url}`,
               type: isVid ? "video" : "image",
-              caption: box.querySelector("[data-m-caption]").value.trim() || fileName,
+              caption: capVal || fileName,
             };
             renderRoomMediaEditor();
-            markPendingSave("Uploaded/updated � click Save Changes to publish.");
+            markPendingSave("Uploaded — click Save Changes to save permanently.");
           } catch {
-            alert("Upload failed. Please check server connection.");
+            showToast("Upload failed. Please check server connection.", "error");
           }
         };
 
@@ -1502,7 +1658,7 @@ document.addEventListener("DOMContentLoaded", () => {
             (r, idx) => `
           <label class="checkbox-inline">
             <input type="checkbox" data-room-assign="${escapeAttr(r.id)}" ${set.has(r.id) ? "checked" : ""} />
-            <span>Room ${idx + 1}</span>
+            <span>${escapeAttr(getRoomLabel(r, idx))}</span>
           </label>
         `
           )
@@ -1521,7 +1677,7 @@ document.addEventListener("DOMContentLoaded", () => {
     container.innerHTML = (siteData.residency.masterBenefits || [])
       .map(
         (b, i) => `
-      <div class="item-box" data-ben-idx="${i}">
+      <div class="item-box" data-ben-idx="${i}" data-ben-id="${escapeAttr(b.id || `ben-${i + 1}`)}">
         <div class="inline-row">
           <label class="field" style="flex:1; min-width:220px;">
             <span>Benefit Name</span>
@@ -1537,9 +1693,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-ben]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectBenefitsMaster();
+        collectBenefitsMaster({ keepEmpty: true });
         siteData.residency.masterBenefits.splice(Number(btn.dataset.delBen), 1);
         renderBenefitsMasterEditor();
+        setUnsavedChanges(true);
       });
     });
   }
@@ -1549,7 +1706,7 @@ document.addEventListener("DOMContentLoaded", () => {
     container.innerHTML = (siteData.residency.masterComplimentary || [])
       .map(
         (c, i) => `
-      <div class="item-box" data-comp-idx="${i}">
+      <div class="item-box" data-comp-idx="${i}" data-comp-id="${escapeAttr(c.id || `comp-${i + 1}`)}">
         <div class="inline-row">
           <label class="field" style="flex:1; min-width:220px;">
             <span>Complimentary Item Name</span>
@@ -1565,9 +1722,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-comp]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectComp();
+        collectComp({ keepEmpty: true });
         siteData.residency.masterComplimentary.splice(Number(btn.dataset.delComp), 1);
         renderCompEditor();
+        setUnsavedChanges(true);
       });
     });
   }
@@ -1578,7 +1736,7 @@ document.addEventListener("DOMContentLoaded", () => {
     container.innerHTML = (siteData.residency.roomAddons || [])
       .map(
         (a, i) => `
-      <div class="item-box" data-addon-idx="${i}">
+      <div class="item-box" data-addon-idx="${i}" data-addon-id="${escapeAttr(a.id || `addon-${i + 1}`)}">
         <div class="inline-row">
           <label class="field" style="flex:2; min-width:200px;">
             <span>Add-on Name</span>
@@ -1642,14 +1800,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-addon]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectAddonsMaster();
+        collectAddonsMaster({ keepEmpty: true });
         siteData.residency.roomAddons.splice(Number(btn.dataset.delAddon), 1);
         renderAddonsMasterEditor();
+        setUnsavedChanges(true);
       });
     });
   }
 
-  let expandedMasterTempleIdx = -1;
+  let expandedMasterTempleId = "";
 
   function renderMasterTemplesEditor() {
     const container = document.getElementById("masterTemplesEditor");
@@ -1658,24 +1817,28 @@ document.addEventListener("DOMContentLoaded", () => {
       siteData.masterTemples = [];
     }
     const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    const allPkgIdSet = new Set(pkgs.map((pk) => pk.id));
 
     container.innerHTML = siteData.masterTemples.length
       ? siteData.masterTemples
           .map((t, i) => {
-            const isExp = expandedMasterTempleIdx === i;
+            const mtId = t.id || `mt-${i + 1}`;
+            t.id = mtId;
+            const isExp = expandedMasterTempleId === mtId;
             const pkgIds = Array.isArray(t.packageIds) ? t.packageIds : [];
             const pkgNames = Array.isArray(t.packageNames) ? t.packageNames : [];
+            const hasValidPkgId = pkgIds.some((id) => allPkgIdSet.has(id));
             const media = Array.isArray(t.media) ? t.media : [];
             return `
-      <div class="item-box" data-mt-idx="${i}">
+      <div class="item-box" data-mt-idx="${i}" data-mt-id="${escapeAttr(mtId)}">
         <div class="inline-row" style="align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" data-mt-toggle="${i}" title="Expand/Collapse Photos & Videos" style="width:28px; height:28px; border-radius:6px; border:1px solid #d9cbb3; background:#fff; color:#5a1e24; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; flex-shrink:0;">${isExp ? "▾" : "▸"}</button>
+          <button type="button" data-mt-toggle="${escapeAttr(mtId)}" title="Expand/Collapse Photos & Videos" style="width:28px; height:28px; border-radius:6px; border:1px solid #d9cbb3; background:#fff; color:#5a1e24; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; flex-shrink:0;">${isExp ? "▾" : "▸"}</button>
           <label class="field" style="flex:2; min-width:180px; margin:0;">
             <input type="text" data-mt-name value="${escapeAttr(t.name || "")}" placeholder="Temple Name" />
           </label>
           <div style="display:flex; align-items:center; gap:10px; flex:1; justify-content:center; flex-wrap:wrap;">
             ${pkgs.map((p, pi) => {
-              const checked = pkgIds.includes(p.id) || (p.name && pkgNames.includes(p.name));
+              const checked = pkgIds.includes(p.id) || (!hasValidPkgId && p.name && pkgNames.includes(p.name));
               return `
                 <label class="checkbox-inline" title="${escapeAttr(p.name || `Package ${pi + 1}`)}" style="font-size:12px; font-weight:600; color:#5a1e24; cursor:pointer;">
                   <input type="checkbox" data-mt-pkg="${escapeAttr(p.id)}" data-mt-pkg-name="${escapeAttr(p.name || "")}" ${checked ? "checked" : ""} />
@@ -1688,20 +1851,20 @@ document.addEventListener("DOMContentLoaded", () => {
             <span class="inr-prefix" aria-hidden="true">₹</span>
             <input type="number" min="0" data-mt-price value="${Math.max(0, Number(t.price || 0))}" placeholder="0" title="Temple Price (₹)" />
           </div>
-          <button type="button" class="btn btn-danger btn-sm" data-del-mt="${i}">Remove</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-mt="${escapeAttr(mtId)}">Remove</button>
         </div>
 
-        <div data-mt-body="${i}" ${isExp ? "" : "hidden"} style="margin-top:12px; padding-top:12px; border-top:1px dashed #e5d8c0;">
+        <div data-mt-body="${escapeAttr(mtId)}" ${isExp ? "" : "hidden"} style="margin-top:12px; padding-top:12px; border-top:1px dashed #e5d8c0;">
           <div class="inline-row" style="justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
             <span style="font-size:13px; font-weight:600; color:#5a1e24;">Temple Photos &amp; Videos (${media.length})</span>
             <div class="inline-row" style="gap:8px;">
               <label class="btn btn-outline btn-sm" style="cursor:pointer; margin:0;">
                 + Add Photo
-                <input type="file" accept="image/*" data-mt-upload-photo="${i}" hidden />
+                <input type="file" accept="image/*" data-mt-upload-photo="${escapeAttr(mtId)}" hidden />
               </label>
               <label class="btn btn-outline btn-sm" style="cursor:pointer; margin:0;">
                 + Add Video
-                <input type="file" accept="video/*" data-mt-upload-video="${i}" hidden />
+                <input type="file" accept="video/*" data-mt-upload-video="${escapeAttr(mtId)}" hidden />
               </label>
             </div>
           </div>
@@ -1711,7 +1874,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ${m.type === "video"
                   ? `<video src="${escapeAttr(m.url)}" controls style="width:100%; height:95px; object-fit:cover; border-radius:4px;"></video>`
                   : `<img src="${escapeAttr(m.url)}" alt="Temple media" style="width:100%; height:95px; object-fit:cover; border-radius:4px;" />`}
-                <button type="button" class="btn btn-danger btn-sm" data-del-mt-media="${i}:${mi}" style="width:100%;">Remove</button>
+                <button type="button" class="btn btn-danger btn-sm" data-del-mt-media="${escapeAttr(mtId)}:${mi}" style="width:100%;">Remove</button>
               </div>
             `).join("") : `<p class="helper-text" style="margin:0;">No photos or videos uploaded yet.</p>`}
           </div>
@@ -1724,33 +1887,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-mt-toggle]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectMasterTemples();
-        const idx = Number(btn.dataset.mtToggle);
-        expandedMasterTempleIdx = expandedMasterTempleIdx === idx ? -1 : idx;
+        collectMasterTemples({ keepEmpty: true });
+        const mtId = btn.dataset.mtToggle;
+        expandedMasterTempleId = expandedMasterTempleId === mtId ? "" : mtId;
         renderMasterTemplesEditor();
       });
     });
 
     container.querySelectorAll("[data-del-mt]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectMasterTemples();
-        const idx = Number(btn.dataset.delMt);
-        siteData.masterTemples.splice(idx, 1);
-        if (expandedMasterTempleIdx === idx) expandedMasterTempleIdx = -1;
+        collectMasterTemples({ keepEmpty: true });
+        const mtId = btn.dataset.delMt;
+        siteData.masterTemples = siteData.masterTemples.filter((x) => x.id !== mtId);
+        if (expandedMasterTempleId === mtId) expandedMasterTempleId = "";
         renderMasterTemplesEditor();
+        setUnsavedChanges(true);
       });
     });
 
     container.querySelectorAll("[data-del-mt-media]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectMasterTemples();
-        const [tIdx, mIdx] = btn.dataset.delMtMedia.split(":").map(Number);
-        siteData.masterTemples[tIdx]?.media?.splice(mIdx, 1);
+        collectMasterTemples({ keepEmpty: true });
+        const splitIdx = btn.dataset.delMtMedia.lastIndexOf(":");
+        const mtId = btn.dataset.delMtMedia.slice(0, splitIdx);
+        const mIdx = Number(btn.dataset.delMtMedia.slice(splitIdx + 1));
+        const temple = siteData.masterTemples.find((x) => x.id === mtId);
+        temple?.media?.splice(mIdx, 1);
         renderMasterTemplesEditor();
+        setUnsavedChanges(true);
       });
     });
 
-    const uploadTempleMedia = async (tIdx, blobOrFile, fileName) => {
+    const uploadTempleMedia = async (mtId, blobOrFile, fileName) => {
+      collectMasterTemples({ keepEmpty: true });
       const formData = new FormData();
       formData.append("file", blobOrFile, fileName);
       try {
@@ -1762,18 +1931,20 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!res.ok) throw new Error("Upload failed");
         const data = await res.json();
         const isVid = data.contentType && data.contentType.startsWith("video/");
-        if (!Array.isArray(siteData.masterTemples[tIdx].media)) {
-          siteData.masterTemples[tIdx].media = [];
+        const temple = siteData.masterTemples.find((x) => x.id === mtId);
+        if (!temple) return;
+        if (!Array.isArray(temple.media)) {
+          temple.media = [];
         }
-        siteData.masterTemples[tIdx].media.push({
+        temple.media.push({
           url: `${API_BASE_URL}${data.url}`,
           type: isVid ? "video" : "image",
           caption: fileName,
         });
         renderMasterTemplesEditor();
-        markPendingSave("Temple media uploaded — click Save Changes to publish.");
+        markPendingSave("Temple media uploaded — click Save Changes to save permanently.");
       } catch {
-        alert("Upload failed. Please check server connection.");
+        showToast("Upload failed. Please check server connection.", "error");
       }
     };
 
@@ -1781,14 +1952,13 @@ document.addEventListener("DOMContentLoaded", () => {
       input.addEventListener("change", () => {
         const file = input.files?.[0];
         if (!file) return;
-        const tIdx = Number(input.dataset.mtUploadPhoto);
-        collectMasterTemples();
+        const mtId = input.dataset.mtUploadPhoto;
         if (typeof openImageCropper === "function") {
           openImageCropper(file, (croppedBlob) => {
-            uploadTempleMedia(tIdx, croppedBlob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
+            uploadTempleMedia(mtId, croppedBlob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
           });
         } else {
-          uploadTempleMedia(tIdx, file, file.name);
+          uploadTempleMedia(mtId, file, file.name);
         }
       });
     });
@@ -1797,46 +1967,55 @@ document.addEventListener("DOMContentLoaded", () => {
       input.addEventListener("change", () => {
         const file = input.files?.[0];
         if (!file) return;
-        const tIdx = Number(input.dataset.mtUploadVideo);
-        collectMasterTemples();
-        uploadTempleMedia(tIdx, file, file.name);
+        const mtId = input.dataset.mtUploadVideo;
+        uploadTempleMedia(mtId, file, file.name);
       });
     });
   }
 
   document.getElementById("addMasterTempleBtn")?.addEventListener("click", () => {
-    collectMasterTemples();
+    collectMasterTemples({ keepEmpty: true });
     if (!Array.isArray(siteData.masterTemples)) siteData.masterTemples = [];
+    const newId = `mt-${Date.now()}`;
     siteData.masterTemples.push({
-      id: `mt-${Date.now()}`,
+      id: newId,
       name: "New Temple",
       price: 0,
       packageIds: [],
+      packageNames: [],
       media: [],
     });
-    expandedMasterTempleIdx = siteData.masterTemples.length - 1;
+    expandedMasterTempleId = newId;
     renderMasterTemplesEditor();
+    setUnsavedChanges(true);
   });
 
-  function collectMasterTemples() {
-    const boxes = document.querySelectorAll("#masterTemplesEditor .item-box");
-    siteData.masterTemples = Array.from(boxes)
-      .map((box, idx) => {
-        const prev = siteData.masterTemples?.[idx] || {};
-        const name = box.querySelector("[data-mt-name]")?.value.trim() || "";
-        const price = Math.max(0, Number(box.querySelector("[data-mt-price]")?.value || 0));
-        const packageIds = Array.from(box.querySelectorAll("[data-mt-pkg]:checked")).map((cb) => cb.dataset.mtPkg);
-        const packageNames = Array.from(box.querySelectorAll("[data-mt-pkg]:checked")).map((cb) => cb.dataset.mtPkgName).filter(Boolean);
-        return {
-          id: prev.id || `mt-${idx + 1}`,
-          name,
-          price,
-          packageIds,
-          packageNames,
-          media: Array.isArray(prev.media) ? prev.media : [],
-        };
-      })
-      .filter((t) => t.name);
+  function collectMasterTemples({ keepEmpty = false } = {}) {
+    const editor = document.getElementById("masterTemplesEditor");
+    if (!editor) return;
+    const boxes = editor.querySelectorAll(".item-box");
+    const prevById = new Map((siteData.masterTemples || []).map((t) => [t.id, t]));
+    const pkgNameById = new Map((siteData.packages || []).map((p) => [p.id, p.name || ""]));
+    const mapped = Array.from(boxes).map((box, idx) => {
+      const mtId = box.dataset.mtId || `mt-${idx + 1}`;
+      const prev = prevById.get(mtId) || siteData.masterTemples?.[idx] || {};
+      const name = box.querySelector("[data-mt-name]")?.value.trim() || "";
+      const price = Math.max(0, Number(box.querySelector("[data-mt-price]")?.value || 0));
+      const checkedBoxes = Array.from(box.querySelectorAll("[data-mt-pkg]:checked"));
+      const packageIds = checkedBoxes.map((cb) => cb.dataset.mtPkg);
+      const packageNames = checkedBoxes
+        .map((cb) => pkgNameById.get(cb.dataset.mtPkg) || cb.dataset.mtPkgName || "")
+        .filter(Boolean);
+      return {
+        id: prev.id || mtId,
+        name,
+        price,
+        packageIds,
+        packageNames,
+        media: Array.isArray(prev.media) ? prev.media : [],
+      };
+    });
+    siteData.masterTemples = keepEmpty ? mapped : mapped.filter((t) => t.name);
   }
 
   const DEFAULT_TRANSPORT_OPTIONS = [
@@ -1850,7 +2029,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderTransportEditor() {
     const container = document.getElementById("transportEditor");
     if (!container) return;
-    if (!Array.isArray(siteData.transportOptions) || !siteData.transportOptions.length) {
+    if (!Array.isArray(siteData.transportOptions)) {
       siteData.transportOptions = structuredClone(DEFAULT_TRANSPORT_OPTIONS);
     }
     container.innerHTML = siteData.transportOptions
@@ -1943,25 +2122,34 @@ document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById("packagesEditor");
     container.innerHTML = siteData.packages
       .map((p, i) => `
-      <div class="item-box" data-pkg-idx="${i}">
+      <div class="item-box" data-pkg-idx="${i}" data-pkg-id="${escapeAttr(p.id || `pkg-${i + 1}`)}">
         <div class="item-box-head">
           <span class="item-box-title">${escapeAttr(p.name || "Untitled Package")}</span>
           <button type="button" class="btn btn-danger btn-sm" data-del-pkg="${i}">Remove</button>
         </div>
         <div class="grid-2">
-          <label class="field"><span>Package Name</span><input type="text" data-p-field="name" value="${escapeAttr(p.name)}" /></label>
-          <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary)}" /></label>
+          <label class="field"><span>Package Name</span><input type="text" data-p-field="name" value="${escapeAttr(p.name || "")}" /></label>
+          <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary || "")}" /></label>
         </div>
       </div>
     `)
       .join("");
 
+    container.querySelectorAll('[data-p-field="name"]').forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const titleEl = inp.closest(".item-box")?.querySelector(".item-box-title");
+        if (titleEl) titleEl.textContent = inp.value.trim() || "Untitled Package";
+      });
+    });
+
     container.querySelectorAll("[data-del-pkg]").forEach((btn) => {
       btn.addEventListener("click", () => {
         collectPackages();
+        collectMasterTemples({ keepEmpty: true });
         siteData.packages.splice(Number(btn.dataset.delPkg), 1);
         renderPackagesEditor();
         renderMasterTemplesEditor();
+        setUnsavedChanges(true);
       });
     });
 
@@ -1981,11 +2169,9 @@ document.addEventListener("DOMContentLoaded", () => {
           const data = await res.json();
           const box = input.closest(".item-box");
           box.querySelector('[data-p-field="image"]').value = `${API_BASE_URL}${data.url}`;
-          toast.textContent = "Successfully saved!";
-          toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 2500);
+          showToast("Image uploaded — click Save Changes to save permanently.", "warning");
         } catch {
-          alert("Upload failed. Please check server connection.");
+          showToast("Upload failed. Please check server connection.", "error");
         }
       });
     });
@@ -2021,32 +2207,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("addMediaBtn")?.addEventListener("click", () => {
-    siteData.siteTexts = {
-      ...(DEFAULT_SITE_DATA.siteTexts || {}),
-      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
-      tab1Title: document.getElementById("txtTab1Title").value.trim(),
-      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
-      tab2Title: document.getElementById("txtTab2Title").value.trim(),
-      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
-      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
-      showHeroCta: document.getElementById("txtShowHeroCta").checked,
-      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
-      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
-      heroImages: (() => {
-        collectHeroImages();
-        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
-          ? siteData.siteTexts.heroImages
-          : ["assets/acea1.png"];
-      })(),
-      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
-      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
-      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
-      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
-      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
-      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
-    };
-
-    collectRoomMedia();
+    collectSiteTexts();
+    collectRoomMedia({ keepEmpty: true });
     const r = getActiveAdminMediaRoom();
     siteData.residency.roomMediaByRoom[r.id].push({
       url: "",
@@ -2054,11 +2216,16 @@ document.addEventListener("DOMContentLoaded", () => {
       caption: "",
     });
     renderRoomMediaEditor();
+    setUnsavedChanges(true);
   });
 
   // Add item buttons
   document.getElementById("addRoomBtn")?.addEventListener("click", () => {
     collectRooms();
+    collectBenefitsMaster({ keepEmpty: true });
+    collectComp({ keepEmpty: true });
+    collectAddonsMaster({ keepEmpty: true });
+    collectRoomMedia({ keepEmpty: true });
     siteData.residency.roomOptions.push({
       id: `room-${Date.now()}`,
       name: `Room ${siteData.residency.roomOptions.length + 1}`,
@@ -2078,30 +2245,33 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
+    setUnsavedChanges(true);
   });
 
   document.getElementById("addBenefitBtn")?.addEventListener("click", () => {
-    collectBenefitsMaster();
+    collectBenefitsMaster({ keepEmpty: true });
     siteData.residency.masterBenefits.push({
       id: `ben-${Date.now()}`,
       label: "New Room Benefit",
       roomIds: siteData.residency.roomOptions.map((r) => r.id),
     });
     renderBenefitsMasterEditor();
+    setUnsavedChanges(true);
   });
 
   document.getElementById("addCompBtn")?.addEventListener("click", () => {
-    collectComp();
+    collectComp({ keepEmpty: true });
     siteData.residency.masterComplimentary.push({
       id: `comp-${Date.now()}`,
       label: "New Complimentary Item",
       roomIds: siteData.residency.roomOptions.map((r) => r.id),
     });
     renderCompEditor();
+    setUnsavedChanges(true);
   });
 
   document.getElementById("addAddonBtn")?.addEventListener("click", () => {
-    collectAddonsMaster();
+    collectAddonsMaster({ keepEmpty: true });
     siteData.residency.roomAddons.push({
       id: `addon-${Date.now()}`,
       label: "New Add-on",
@@ -2112,10 +2282,13 @@ document.addEventListener("DOMContentLoaded", () => {
       roomIds: siteData.residency.roomOptions.map((r) => r.id),
     });
     renderAddonsMasterEditor();
+    setUnsavedChanges(true);
   });
 
   document.getElementById("addPackageBtn")?.addEventListener("click", () => {
     collectPackages();
+    collectMasterTemples({ keepEmpty: true });
+    if (!Array.isArray(siteData.packages)) siteData.packages = [];
     siteData.packages.push({
       id: `pkg-${Date.now()}`,
       tag: `0${siteData.packages.length + 1} / NEW PACKAGE`,
@@ -2123,76 +2296,48 @@ document.addEventListener("DOMContentLoaded", () => {
       summary: "Curated temple tour package.",
       duration: "1 day",
       image: "assets/acea1.png",
-      temples: [
-        { name: "Kamakshi Amman Temple", price: 0 },
-        { name: "Ekambareswarar Temple", price: 0 },
-        { name: "Kailasanathar Temple", price: 0 },
-        { name: "Varadharaja Perumal Temple", price: 0 },
-        { name: "Kachapeshwarar Temple", price: 0 },
-        { name: "Ulagalantha Perumal Temple", price: 0 },
-        { name: "Kumarakottam Murugan Temple", price: 0 },
-        { name: "Chitragupta Swamy Temple", price: 0 },
-        { name: "Vaikunta Perumal Temple", price: 0 },
-        { name: "Ashtabujakaram (Adikesava Perumal) Temple", price: 0 },
-      ],
+      temples: [],
       templeMode: "checkbox",
-      inclusions: ["Private transportation", "Complimentary snacks & drinks"],
-      price: "₹ [Price]",
+      inclusions: [],
+      price: "₹ 0",
       unit: "per person",
-      buttonStyle: "gold",
+      buttonStyle: siteData.packages.length % 2 === 0 ? "gold" : "maroon",
     });
-    // Migrate any existing package temples into masterTemples if masterTemples is empty
-    if ((!Array.isArray(siteData.masterTemples) || !siteData.masterTemples.length) && Array.isArray(siteData.packages)) {
-      const migratedMap = new Map();
-      siteData.packages.forEach((pkg) => {
-        (pkg.temples || []).forEach((t) => {
-          const tName = (typeof t === "string" ? t : t?.name || "").trim();
-          const tPrice = typeof t === "object" && t !== null ? Math.max(0, Number(t.price || 0)) : 0;
-          if (!tName) return;
-          const key = tName.toLowerCase();
-          if (!migratedMap.has(key)) {
-            migratedMap.set(key, {
-              id: `mt-${Date.now()}-${migratedMap.size + 1}`,
-              name: tName,
-              price: tPrice,
-              packageIds: [pkg.id],
-              media: [],
-            });
-          } else {
-            const entry = migratedMap.get(key);
-            if (!entry.packageIds.includes(pkg.id)) entry.packageIds.push(pkg.id);
-            if (!entry.price && tPrice) entry.price = tPrice;
-          }
-        });
-      });
-      if (migratedMap.size) {
-        siteData.masterTemples = Array.from(migratedMap.values());
-      }
-    }
 
     renderPackagesEditor();
     renderMasterTemplesEditor();
     renderTransportEditor();
+
+    const sareeOpt = siteData.silkSareeOption || {};
+    const sareeEnabledEl = document.getElementById("silkSareeEnabled");
+    const sareeTitleEl = document.getElementById("silkSareeTitle");
+    const sareeDescEl = document.getElementById("silkSareeDesc");
+    const sareePriceEl = document.getElementById("silkSareePrice");
+    if (sareeEnabledEl) sareeEnabledEl.checked = sareeOpt.enabled !== false;
+    if (sareeTitleEl) sareeTitleEl.value = sareeOpt.title ?? "Kanchipuram Silk Saree Shopping";
+    if (sareeDescEl) sareeDescEl.value = sareeOpt.subtitle ?? "Optional guided visit to authentic Kanchipuram handloom silk weavers.";
+    if (sareePriceEl) sareePriceEl.value = Math.max(0, Number(sareeOpt.price || 0));
+    setUnsavedChanges(true);
   });
 
   document.getElementById("addTempleBtn")?.addEventListener("click", () => {
     collectTemples();
     siteData.customTemples.push({ name: "New Temple", defaultSelected: false });
     renderTemplesEditor();
+    setUnsavedChanges(true);
   });
 
-  function collectRoomMedia() {
+  function collectRoomMedia({ keepEmpty = false } = {}) {
     ensureRoomMediaByRoom();
     const r = getActiveAdminMediaRoom();
     const boxes = document.querySelectorAll("#roomMediaEditor .item-box[data-media-idx]");
     if (boxes.length) {
-      siteData.residency.roomMediaByRoom[r.id] = Array.from(boxes)
-        .map((box) => ({
-          url: box.querySelector("[data-m-url]")?.value.trim() || "",
-          type: box.querySelector("[data-m-type]")?.value || "image",
-          caption: box.querySelector("[data-m-caption]")?.value.trim() || "",
-        }))
-        .filter((m) => m.url);
+      const mapped = Array.from(boxes).map((box) => ({
+        url: box.querySelector("[data-m-url]")?.value.trim() || "",
+        type: box.querySelector("[data-m-type]")?.value || "image",
+        caption: box.querySelector("[data-m-caption]")?.value.trim() || "",
+      }));
+      siteData.residency.roomMediaByRoom[r.id] = keepEmpty ? mapped : mapped.filter((m) => m.url);
     } else if (document.querySelector("#roomMediaEditor")) {
       siteData.residency.roomMediaByRoom[r.id] = [];
     }
@@ -2210,55 +2355,83 @@ document.addEventListener("DOMContentLoaded", () => {
   function collectRooms() {
     const boxes = document.querySelectorAll("#inventoryRoomsGrid .item-box[data-room-idx]");
     if (!boxes.length) return;
-    siteData.residency.roomOptions = Array.from(boxes).map((box, idx) => ({
-      id: siteData.residency.roomOptions[idx]?.id || `room-${idx + 1}`,
-      name: box.querySelector('[data-r-field="name"]')?.value.trim() || `Room ${idx + 1}`,
-      capacity: box.querySelector('[data-r-field="capacity"]')?.value.trim() || "2 Guests",
-      availability: siteData.residency.roomOptions[idx]?.availability || "Available",
-      guestsAvailable: box.querySelector("[data-r-guests-avail]")?.checked ?? true,
-      acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
-      nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
-      acPrice: ensureInrPrefix(box.querySelector('[data-r-field="acPrice"]')?.value.trim() || ""),
-      nonAcPrice: ensureInrPrefix(box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || ""),
-      offer: box.querySelector('[data-r-field="offer"]')?.value.trim() || "",
-      description: box.querySelector('[data-r-field="description"]')?.value.trim() || "",
-      photos: siteData.residency.roomOptions[idx]?.photos || [],
-    }));
+    const prevById = new Map((siteData.residency.roomOptions || []).map((r) => [r.id, r]));
+    siteData.residency.roomOptions = Array.from(boxes).map((box, idx) => {
+      const id = box.dataset.roomId || siteData.residency.roomOptions[idx]?.id || `room-${idx + 1}`;
+      const prev = prevById.get(id) || siteData.residency.roomOptions[idx] || {};
+      return {
+        id,
+        name: box.querySelector('[data-r-field="name"]')?.value.trim() || `Room ${idx + 1}`,
+        capacity: box.querySelector('[data-r-field="capacity"]')?.value.trim() || "2 Guests",
+        availability: prev.availability || "Available",
+        guestsAvailable: box.querySelector("[data-r-guests-avail]")?.checked ?? true,
+        acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
+        nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
+        acPrice: ensureInrPrefix(box.querySelector('[data-r-field="acPrice"]')?.value.trim() || ""),
+        nonAcPrice: ensureInrPrefix(box.querySelector('[data-r-field="nonAcPrice"]')?.value.trim() || ""),
+        offer: box.querySelector('[data-r-field="offer"]')?.value.trim() || "",
+        description: box.querySelector('[data-r-field="description"]')?.value.trim() || "",
+        photos: prev.photos || [],
+      };
+    });
   }
 
-  function collectBenefitsMaster() {
-    const boxes = document.querySelectorAll("#benefitsMasterEditor .item-box");
-    siteData.residency.masterBenefits = Array.from(boxes).map((box, idx) => ({
-      id: siteData.residency.masterBenefits[idx]?.id || `ben-${idx + 1}`,
-      label: box.querySelector("[data-b-label]").value.trim(),
-      roomIds: collectAssignedRooms(box),
-    })).filter((b) => b.label);
+  function collectBenefitsMaster({ keepEmpty = false } = {}) {
+    const editor = document.getElementById("benefitsMasterEditor");
+    if (!editor) return;
+    const boxes = editor.querySelectorAll(".item-box");
+    const prevById = new Map((siteData.residency.masterBenefits || []).map((b) => [b.id, b]));
+    const mapped = Array.from(boxes).map((box, idx) => {
+      const id = box.dataset.benId || siteData.residency.masterBenefits[idx]?.id || `ben-${idx + 1}`;
+      const prev = prevById.get(id) || {};
+      return {
+        id: prev.id || id,
+        label: box.querySelector("[data-b-label]").value.trim(),
+        roomIds: collectAssignedRooms(box),
+      };
+    });
+    siteData.residency.masterBenefits = keepEmpty ? mapped : mapped.filter((b) => b.label);
   }
 
-  function collectComp() {
-    const boxes = document.querySelectorAll("#compEditor .item-box");
-    siteData.residency.masterComplimentary = Array.from(boxes).map((box, idx) => ({
-      id: siteData.residency.masterComplimentary[idx]?.id || `comp-${idx + 1}`,
-      label: box.querySelector("[data-c-label]").value.trim(),
-      roomIds: collectAssignedRooms(box),
-    })).filter((c) => c.label);
+  function collectComp({ keepEmpty = false } = {}) {
+    const editor = document.getElementById("compEditor");
+    if (!editor) return;
+    const boxes = editor.querySelectorAll(".item-box");
+    const prevById = new Map((siteData.residency.masterComplimentary || []).map((c) => [c.id, c]));
+    const mapped = Array.from(boxes).map((box, idx) => {
+      const id = box.dataset.compId || siteData.residency.masterComplimentary[idx]?.id || `comp-${idx + 1}`;
+      const prev = prevById.get(id) || {};
+      return {
+        id: prev.id || id,
+        label: box.querySelector("[data-c-label]").value.trim(),
+        roomIds: collectAssignedRooms(box),
+      };
+    });
+    siteData.residency.masterComplimentary = keepEmpty ? mapped : mapped.filter((c) => c.label);
 
-    siteData.residency.complimentaryItems = siteData.residency.masterComplimentary.map((c) => ({
-      id: c.id,
-      label: c.label,
-      included: c.roomIds.length > 0,
-    }));
+    siteData.residency.complimentaryItems = siteData.residency.masterComplimentary
+      .filter((c) => c.label)
+      .map((c) => ({
+        id: c.id,
+        label: c.label,
+        included: c.roomIds.length > 0,
+      }));
   }
 
-  function collectAddonsMaster() {
-    const boxes = document.querySelectorAll("#addonsMasterEditor .item-box");
-    siteData.residency.roomAddons = Array.from(boxes).map((box, idx) => {
+  function collectAddonsMaster({ keepEmpty = false } = {}) {
+    const editor = document.getElementById("addonsMasterEditor");
+    if (!editor) return;
+    const boxes = editor.querySelectorAll(".item-box");
+    const prevById = new Map((siteData.residency.roomAddons || []).map((a) => [a.id, a]));
+    const mapped = Array.from(boxes).map((box, idx) => {
+      const id = box.dataset.addonId || siteData.residency.roomAddons[idx]?.id || `addon-${idx + 1}`;
+      const prev = prevById.get(id) || {};
       const pricingType = box.querySelector("[data-a-type]").value;
       const price = pricingType === "variable" ? 0 : Number(box.querySelector("[data-a-price]").value || 0);
       const limitEnabled = box.querySelector("[data-a-limit-enabled]")?.checked ?? false;
       const maxCount = Math.max(1, Number(box.querySelector("[data-a-limit]")?.value || 1));
       return {
-        id: siteData.residency.roomAddons[idx]?.id || `addon-${idx + 1}`,
+        id: prev.id || id,
         label: box.querySelector("[data-a-label]").value.trim(),
         pricingType,
         price,
@@ -2266,25 +2439,34 @@ document.addEventListener("DOMContentLoaded", () => {
         maxCount,
         roomIds: collectAssignedRooms(box),
       };
-    }).filter((a) => a.label);
+    });
+    siteData.residency.roomAddons = keepEmpty ? mapped : mapped.filter((a) => a.label);
   }
 
   function collectPackages() {
-    const boxes = document.querySelectorAll("#packagesEditor .item-box");
-    siteData.packages = Array.from(boxes).map((box, idx) => ({
-      ...(siteData.packages[idx] || {}),
-      id: siteData.packages[idx]?.id || `pkg-${idx + 1}`,
-      name: box.querySelector('[data-p-field="name"]').value.trim(),
-      summary: box.querySelector('[data-p-field="summary"]').value.trim(),
-      templeMode: "checkbox",
-      temples: [],
-      buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
-    }));
+    const editor = document.getElementById("packagesEditor");
+    if (!editor) return;
+    const boxes = editor.querySelectorAll(".item-box");
+    const prevById = new Map((siteData.packages || []).map((p) => [p.id, p]));
+    siteData.packages = Array.from(boxes).map((box, idx) => {
+      const id = box.dataset.pkgId || siteData.packages[idx]?.id || `pkg-${Date.now()}-${idx + 1}`;
+      const prev = prevById.get(id) || siteData.packages[idx] || {};
+      return {
+        ...prev,
+        id,
+        name: box.querySelector('[data-p-field="name"]').value.trim(),
+        summary: box.querySelector('[data-p-field="summary"]').value.trim(),
+        templeMode: "checkbox",
+        temples: [],
+        buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
+      };
+    });
   }
 
   function collectAll() {
-    siteData.residency.totalRooms = 3;
-    siteData.residency.offlineBookedRooms = 0;
+    collectRooms();
+    siteData.residency.totalRooms = Math.max(1, (siteData.residency.roomOptions || []).length);
+    siteData.residency.offlineBookedRooms = Number(siteData.residency.offlineBookedRooms || 0);
     siteData.residency.eyebrow = document.getElementById("resEyebrow").value.trim();
     siteData.residency.villaTitle = document.getElementById("resVillaTitle").value.trim();
     siteData.residency.subtitle = document.getElementById("resSubtitle").value.trim();
@@ -2294,33 +2476,8 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    siteData.siteTexts = {
-      ...(DEFAULT_SITE_DATA.siteTexts || {}),
-      tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
-      tab1Title: document.getElementById("txtTab1Title").value.trim(),
-      tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
-      tab2Title: document.getElementById("txtTab2Title").value.trim(),
-      heroTitle: document.getElementById("txtHeroTitle").value.trim(),
-      heroCtaText: document.getElementById("txtHeroCta").value.trim(),
-      showHeroCta: document.getElementById("txtShowHeroCta").checked,
-      heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
-      roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
-      heroImages: (() => {
-        collectHeroImages();
-        return Array.isArray(siteData.siteTexts?.heroImages) && siteData.siteTexts.heroImages.length
-          ? siteData.siteTexts.heroImages
-          : ["assets/acea1.png"];
-      })(),
-      resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
-      resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
-      resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
-      facilitiesTitle: document.getElementById("txtFacilitiesTitle").value.trim(),
-      footerTagline: document.getElementById("txtFooterTagline").value.trim(),
-      footerDesc: document.getElementById("txtFooterDesc").value.trim(),
-    };
-
+    collectSiteTexts();
     collectRoomMedia();
-    collectRooms();
     collectBenefitsMaster();
     collectComp();
     collectAddonsMaster();
@@ -2328,6 +2485,14 @@ document.addEventListener("DOMContentLoaded", () => {
     collectMasterTemples();
     collectTransport();
 
+    siteData.silkSareeOption = {
+      enabled: document.getElementById("silkSareeEnabled")?.checked !== false,
+      title: document.getElementById("silkSareeTitle")?.value.trim() || "Kanchipuram Silk Saree Shopping",
+      subtitle: document.getElementById("silkSareeDesc")?.value.trim() || "Optional guided visit to authentic Kanchipuram handloom silk weavers.",
+      price: Math.max(0, Number(document.getElementById("silkSareePrice")?.value || 0)),
+    };
+
+    siteData.contact = siteData.contact || {};
     siteData.contact.phone = document.getElementById("contactPhone").value.trim();
     siteData.contact.whatsapp = document.getElementById("contactWhatsapp").value.trim();
     siteData.contact.email = document.getElementById("contactEmail").value.trim();
@@ -2337,13 +2502,19 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
   }
 
-  function markPendingSave(msg = "Updated � click Save Changes to publish.") {
-    toast.textContent = msg;
-    toast.hidden = false;
-    setTimeout(() => { toast.hidden = true; }, 2600);
+  function markPendingSave(msg = "Updated — click Save Changes to save permanently.") {
+    setUnsavedChanges(true);
+    showToast(msg, "warning", 3000);
   }
 
-  async function persistAllToServer(successMsg = "Successfully saved!") {
+  async function persistAllToServer(successMsg = "Changes successfully completed! Permanently saved.") {
+    if (!serverDataLoaded) {
+      showToast("Cannot save: server data has not loaded yet. Click Retry Loading Data.", "error", 5000);
+      return false;
+    }
+    if (isSaving) return false;
+    isSaving = true;
+    setUnsavedChanges(hasUnsavedChanges);
     collectAll();
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/site-data`, {
@@ -2354,20 +2525,30 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         body: JSON.stringify(siteData),
       });
-      if (res.ok) {
-        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      if (res.status === 401) {
+        showToast("Authentication failed (401). Please log out and log in again.", "error", 6000);
+        return false;
       }
-      toast.textContent = res.ok
-        ? successMsg
-        : "Save failed on server. Please try again.";
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        showToast(`Save failed on server${errBody.error ? `: ${errBody.error}` : ". Please try again."}`, "error", 6000);
+        return false;
+      }
+      const savedData = await res.json().catch(() => null);
+      if (savedData && typeof savedData === "object" && savedData.residency) {
+        siteData = savedData;
+        saveSiteData(savedData);
+      }
+      setUnsavedChanges(false);
+      showToast(successMsg, "success", 4000);
+      return true;
     } catch {
-      saveSiteData(siteData);
-      toast.textContent = "Saved locally (server unreachable).";
+      showToast("Server unreachable! Changes were NOT saved to the database. Please try again.", "error", 6000);
+      return false;
+    } finally {
+      isSaving = false;
+      setUnsavedChanges(hasUnsavedChanges);
     }
-    toast.hidden = false;
-    setTimeout(() => {
-      toast.hidden = true;
-    }, 3500);
   }
 
   saveAllBtn?.addEventListener("click", () => persistAllToServer());
@@ -2494,22 +2675,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-b-status]").forEach((sel) => {
       sel.addEventListener("change", async () => {
-        await fetch(`${API_BASE_URL}/api/admin/bookings/${sel.dataset.bStatus}`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-          },
-          body: JSON.stringify({ status: sel.value }),
-        });
-        toast.textContent = "Successfully saved!";
-        toast.hidden = false;
-        setTimeout(() => { toast.hidden = true; }, 2200);
-        await loadBookings();
-        const fresh = await fetchSiteDataFromApi();
-        if (fresh?.residency?.roomOptions) {
-          siteData.residency.roomOptions = fresh.residency.roomOptions;
-          renderInventoryEditor(cachedBookings);
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${sel.dataset.bStatus}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+            },
+            body: JSON.stringify({ status: sel.value }),
+          });
+          if (!res.ok) {
+            showToast("Failed to update booking status.", "error");
+            return;
+          }
+          showToast("Booking status updated!", "success", 2500);
+          await loadBookings();
+        } catch {
+          showToast("Server unreachable — booking status not updated.", "error");
         }
       });
     });
@@ -2526,23 +2708,27 @@ document.addEventListener("DOMContentLoaded", () => {
           const bId = btn.dataset.bCancel;
           const rId = btn.dataset.bCancelRoom;
           const bDate = btn.dataset.bCancelDate;
-          await fetch(`${API_BASE_URL}/api/admin/bookings/${bId}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
-            },
-            body: JSON.stringify({ status: "Cancelled" }),
-          });
-          if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
-            siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
-            markPendingSave("Booking cancelled � click Save Changes to publish.");
-          } else {
-            toast.textContent = "Booking cancelled!";
-            toast.hidden = false;
-            setTimeout(() => { toast.hidden = true; }, 2200);
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/admin/bookings/${bId}`, {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+              },
+              body: JSON.stringify({ status: "Cancelled" }),
+            });
+            if (!res.ok) {
+              showToast("Failed to cancel booking on server.", "error");
+              return;
+            }
+            if (rId && bDate && siteData.residency.bookedDatesByRoom?.[rId]) {
+              siteData.residency.bookedDatesByRoom[rId] = siteData.residency.bookedDatesByRoom[rId].filter((d) => d !== bDate);
+            }
+            showToast("Booking cancelled & date released!", "success", 2500);
+            await loadBookings();
+          } catch {
+            showToast("Server unreachable — booking was not cancelled.", "error");
           }
-          await loadBookings();
         };
       });
     });
@@ -2644,9 +2830,20 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch(`${API_BASE_URL}/api/admin/bookings`, {
         headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
       });
+      if (res.status === 401) {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        sessionStorage.removeItem(AUTH_HEADER_KEY);
+        showLogin("Session expired. Please sign in again.");
+        return;
+      }
       if (!res.ok) throw new Error("Unavailable");
       cachedBookings = await res.json();
-      renderInventoryEditor(cachedBookings);
+      const invGrid = document.getElementById("inventoryRoomsGrid");
+      const userEditingInventory = invGrid && invGrid.contains(document.activeElement);
+      if (!userEditingInventory) {
+        collectRooms();
+        renderInventoryEditor(cachedBookings);
+      }
       renderBookingsTable();
       updateNotificationBell(cachedBookings);
     } catch {
@@ -2790,15 +2987,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("resetDataBtn")?.addEventListener("click", () => {
-    if (confirm("Reset all Residency, Packages, and Temple data back to defaults?")) {
+    if (!serverDataLoaded) {
+      showToast("Cannot reset while server data is not loaded.", "error");
+      return;
+    }
+    if (confirm("Reset all Residency, Packages, and Temple data back to defaults? (Click Save Changes afterwards to apply permanently.)")) {
       siteData = resetSiteData();
       populateForm();
-      toast.textContent = "Reset to default data.";
-      toast.hidden = false;
-      setTimeout(() => {
-        toast.hidden = true;
-        toast.textContent = "Changes saved! Refresh the main website to view updates.";
-      }, 3000);
+      markPendingSave("Reset in editor — click Save Changes to apply permanently.");
     }
   });
 
@@ -2814,8 +3010,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const confPass = confEl.value;
     msgEl.hidden = true;
 
-    if (curPass !== getActiveAdminPassword()) {
-      msgEl.textContent = "Current password is incorrect.";
+    if (!curPass) {
+      msgEl.textContent = "Please enter your current password.";
       msgEl.hidden = false;
       return;
     }
@@ -2830,20 +3026,30 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    siteData.security = { ...(siteData.security || {}), adminPassword: newPass };
-    localStorage.setItem(ADMIN_PASS_STORAGE_KEY, newPass);
-    sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${ADMIN_USER}:${newPass}`));
-    await saveSiteData(siteData);
-
-    curEl.value = "";
-    newEl.value = "";
-    confEl.value = "";
-    toast.textContent = "Admin login password updated!";
-    toast.hidden = false;
-    setTimeout(() => {
-      toast.hidden = true;
-      toast.textContent = "Changes saved! Refresh the main website to view updates.";
-    }, 3000);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify({ currentPassword: curPass, newPassword: newPass }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        msgEl.textContent = err.error || "Failed to update password.";
+        msgEl.hidden = false;
+        return;
+      }
+      sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${ADMIN_USER}:${newPass}`));
+      curEl.value = "";
+      newEl.value = "";
+      confEl.value = "";
+      showToast("Admin login password updated permanently!", "success", 3500);
+    } catch {
+      msgEl.textContent = "Server unreachable. Password was not updated.";
+      msgEl.hidden = false;
+    }
   });
 
   document.getElementById("secUpdatePinBtn")?.addEventListener("click", async () => {
@@ -2852,6 +3058,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const confEl = document.getElementById("secConfirmPin");
     const msgEl = document.getElementById("secPinMsg");
     if (!curEl || !newEl || !confEl || !msgEl) return;
+
+    if (!serverDataLoaded) {
+      msgEl.textContent = "Server data not loaded. Click Retry Loading Data first.";
+      msgEl.hidden = false;
+      return;
+    }
 
     const curPin = curEl.value.trim();
     const newPin = newEl.value.trim();
@@ -2875,18 +3087,19 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const prevPin = siteData.residency.fieldLockPin;
     siteData.residency.fieldLockPin = newPin;
-    await saveSiteData(siteData);
+    const saved = await persistAllToServer("Field lock PIN updated and saved permanently!");
+    if (!saved) {
+      siteData.residency.fieldLockPin = prevPin;
+      msgEl.textContent = "Failed to save new PIN to server.";
+      msgEl.hidden = false;
+      return;
+    }
 
     curEl.value = "";
     newEl.value = "";
     confEl.value = "";
-    toast.textContent = "Field lock PIN updated!";
-    toast.hidden = false;
-    setTimeout(() => {
-      toast.hidden = true;
-      toast.textContent = "Changes saved! Refresh the main website to view updates.";
-    }, 3000);
   });
 
   function stripInrPrefix(val) {

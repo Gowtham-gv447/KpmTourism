@@ -170,24 +170,10 @@ function getSiteData() {
         ...(parsed.darshan || {}),
       },
       siteTexts: {
-    tab1Eyebrow: "01 / VILLA & PRIVATE ROOMS",
-    tab1Title: "Srineevasa Residency",
-    tab2Eyebrow: "02 / TEMPLE PACKAGES & CUSTOM TRIPS",
-    tab2Title: "Kanchi Tours & Travels",
-    heroTitle: "Your Peaceful Stay in the Heart of Kanchipuram",
-    heroCtaText: "Explore Rooms & Villa",
-    showHeroCta: true,
-    heroSlideSeconds: 3,
-    roomSlideSeconds: 5,
-    heroImages: ["assets/acea1.png"],
-    resSecEyebrow: "SRINEEVASA RESIDENCY",
-    resSecTitle: "Book your peaceful stay.",
-    resSecSubtitle: "All 3 rooms offer identical comfort, complimentary care, and transparent pricing.",
-    facilitiesTitle: "Every detail, taken care of.",
-    footerTagline: "A welcoming stay. A meaningful journey.",
-    footerDesc: "Discover the spiritual heart of Kanchipuram with Srineevasa Residency & Kanchi Tours. Comfortable stays and thoughtful local care.",
-  },
-  contact: {
+        ...structuredClone(DEFAULT_SITE_DATA.siteTexts),
+        ...(parsed.siteTexts || {}),
+      },
+      contact: {
         ...structuredClone(DEFAULT_SITE_DATA.contact),
         ...(parsed.contact || {}),
       },
@@ -198,32 +184,60 @@ function getSiteData() {
 }
 
 function saveSiteData(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {}
 }
 
 function resetSiteData() {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
   return structuredClone(DEFAULT_SITE_DATA);
 }
 
-async function fetchSiteDataFromApi() {
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/site-data?_=${Date.now()}`, {
-      cache: "no-store",
-      headers: {
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-        Pragma: "no-cache",
-      },
-    });
-    if (!res.ok) throw new Error("API unavailable");
-    const remote = await res.json();
+async function fetchSiteDataStrict({ retries = 2, retryDelayMs = 1200 } = {}) {
+  let lastError = "Server unavailable";
+  for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
-    return remote;
-  } catch {
-    return getSiteData();
+      const res = await fetch(`${API_BASE_URL}/api/site-data?_=${Date.now()}`, {
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+        },
+      });
+      if (!res.ok) {
+        lastError = `Server returned ${res.status}`;
+        if (attempt < retries && (res.status === 502 || res.status === 503 || res.status === 504)) {
+          await new Promise((r) => setTimeout(r, retryDelayMs));
+          continue;
+        }
+        return { ok: false, status: res.status, error: lastError };
+      }
+      const remote = await res.json();
+      if (!remote || typeof remote !== "object" || !remote.residency) {
+        return { ok: false, status: res.status, error: "Invalid site data response" };
+      }
+      return { ok: true, status: res.status, data: remote };
+    } catch (err) {
+      lastError = err?.message || "Network error";
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, retryDelayMs));
+        continue;
+      }
+    }
   }
+  return { ok: false, status: 0, error: lastError };
+}
+
+async function fetchSiteDataFromApi() {
+  const result = await fetchSiteDataStrict({ retries: 2, retryDelayMs: 1200 });
+  if (result.ok) {
+    saveSiteData(result.data);
+    return result.data;
+  }
+  return getSiteData();
 }
 
 async function submitBookingToApi(payload) {

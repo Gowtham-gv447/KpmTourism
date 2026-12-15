@@ -9,6 +9,7 @@ public class TourPackage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String code;
     private String tag;
     private String name;
 
@@ -31,6 +32,8 @@ public class TourPackage {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
     public String getTag() { return tag; }
     public void setTag(String tag) { this.tag = tag; }
     public String getName() { return name; }

@@ -151,43 +151,57 @@ document.addEventListener("DOMContentLoaded", async () => {
     introSplash.remove();
   }
 
-  const siteData = await fetchSiteDataFromApi();
+  function normalizeSiteData(raw) {
+    const data = raw && typeof raw === "object" ? raw : structuredClone(DEFAULT_SITE_DATA);
+    if (!data.residency || typeof data.residency !== "object") {
+      data.residency = structuredClone(DEFAULT_SITE_DATA.residency);
+    }
 
-  // Replace bracketed placeholder strings with clean sample content if not yet customized in Admin
-  if (!siteData.darshan?.price || siteData.darshan.price.includes("[Price]")) {
-    siteData.darshan = { ...DEFAULT_SITE_DATA.darshan, ...(siteData.darshan || {}), price: DEFAULT_SITE_DATA.darshan.price };
-  }
-  if (Array.isArray(siteData.packages)) {
-    siteData.packages = siteData.packages.map((p, idx) => {
-      const defPkg = DEFAULT_SITE_DATA.packages[idx];
-      if (defPkg && (!p.price || p.price.includes("[Price]"))) {
-        return { ...p, price: defPkg.price };
-      }
-      return p;
-    });
-  }
-  if (!siteData.contact?.phone || siteData.contact.phone.includes("[Phone")) {
-    siteData.contact = { ...DEFAULT_SITE_DATA.contact };
-  }
-
-  // Ensure room options & add-ons always have rich metadata (benefits, complimentary, availability, photos)
-  const defaultRooms = DEFAULT_SITE_DATA.residency.roomOptions;
-  if (!Array.isArray(siteData.residency.roomOptions) || siteData.residency.roomOptions.length === 0) {
-    siteData.residency.roomOptions = structuredClone(defaultRooms);
-  } else {
-    siteData.residency.roomOptions = siteData.residency.roomOptions.map((r, idx) => {
-      const fallback = defaultRooms[idx] || defaultRooms[0];
-      return {
-        ...fallback,
-        ...r,
-        benefits: Array.isArray(r.benefits) && r.benefits.length ? r.benefits : fallback.benefits,
-        complimentary: Array.isArray(r.complimentary) && r.complimentary.length ? r.complimentary : fallback.complimentary,
-        photos: Array.isArray(r.photos) && r.photos.length ? r.photos : fallback.photos,
-        availability: r.availability || fallback.availability || "Available",
+    // Replace bracketed placeholder strings with clean sample content ONLY if still in unedited placeholder state
+    if (!data.darshan?.price || data.darshan.price.includes("[Price]")) {
+      data.darshan = { ...DEFAULT_SITE_DATA.darshan, ...(data.darshan || {}), price: DEFAULT_SITE_DATA.darshan.price };
+    }
+    if (Array.isArray(data.packages)) {
+      data.packages = data.packages.map((p, idx) => {
+        const defPkg = DEFAULT_SITE_DATA.packages[idx];
+        if (defPkg && (!p.price || p.price.includes("[Price]"))) {
+          return { ...p, price: defPkg.price };
+        }
+        return p;
+      });
+    }
+    if (!data.contact || typeof data.contact !== "object") {
+      data.contact = { ...DEFAULT_SITE_DATA.contact };
+    } else if (String(data.contact.phone || "").includes("[Phone")) {
+      data.contact = {
+        ...DEFAULT_SITE_DATA.contact,
+        ...Object.fromEntries(
+          Object.entries(data.contact).filter(([, v]) => (typeof v === "string" ? !v.includes("[") : v != null))
+        ),
       };
-    });
+    }
+
+    const defaultRooms = DEFAULT_SITE_DATA.residency.roomOptions;
+    if (!Array.isArray(data.residency.roomOptions)) {
+      data.residency.roomOptions = structuredClone(defaultRooms);
+    } else {
+      data.residency.roomOptions = data.residency.roomOptions.map((r, idx) => {
+        const fallback = defaultRooms[idx] || defaultRooms[0];
+        return {
+          ...fallback,
+          ...r,
+          benefits: Array.isArray(r.benefits) ? r.benefits : fallback.benefits,
+          complimentary: Array.isArray(r.complimentary) ? r.complimentary : fallback.complimentary,
+          photos: Array.isArray(r.photos) ? r.photos : fallback.photos,
+          availability: r.availability || fallback.availability || "Available",
+        };
+      });
+    }
+    return data;
   }
-  const roomAddons = Array.isArray(siteData.residency.roomAddons) && siteData.residency.roomAddons.length
+
+  let siteData = normalizeSiteData(await fetchSiteDataFromApi());
+  let roomAddons = Array.isArray(siteData.residency.roomAddons)
     ? siteData.residency.roomAddons
     : DEFAULT_SITE_DATA.residency.roomAddons;
 
@@ -242,6 +256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const tourAccordionListEl = document.getElementById("tourAccordionList");
   const tourPhotoImgEl = document.getElementById("tourPhotoImg");
+  const tourVideoEl = document.getElementById("tourVideoEl");
   const tourPhotoTitleEl = document.getElementById("tourPhotoTitle");
   const tourPhotoCounterEl = document.getElementById("tourPhotoCounter");
   const tourPhotoPrevBtn = document.getElementById("tourPhotoPrev");
@@ -259,7 +274,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   let selectedTourIndex = 0; // tracks last selected package for Right preview
   let expandedTourIndex = -1; // -1 = all collapsed by default
   let currentTourPhotoIndex = 0;
+  let tourAutoTimer = null;
+  let selectedSilkSaree = false;
   const selectedCustomTemples = new Set();
+
+  function getSilkSareeConfig() {
+    const cfg = siteData.silkSareeOption || {};
+    return {
+      enabled: cfg.enabled !== false,
+      title: (cfg.title || "").trim() || "Kanchipuram Silk Saree Shopping",
+      subtitle: (cfg.subtitle || "").trim() || "Optional guided visit to authentic Kanchipuram handloom silk weavers.",
+      price: Math.max(0, Number(cfg.price || 0)),
+    };
+  }
 
   // Modal elements
   const modal = document.getElementById("bookingModal");
@@ -337,7 +364,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
     const setTxt = (id, val) => {
       const el = document.getElementById(id);
-      if (el && val) el.textContent = val;
+      if (el && val !== undefined && val !== null) el.textContent = val;
     };
     setTxt("tab1Eyebrow", st.tab1Eyebrow);
     setTxt("tab1Title", st.tab1Title);
@@ -349,7 +376,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTxt("facilitiesTitle", st.facilitiesTitle);
     setTxt("footerTagline", st.footerTagline);
     const footerAboutEl = document.getElementById("footerAbout");
-    if (footerAboutEl && st.footerDesc) {
+    if (footerAboutEl && st.footerDesc !== undefined && st.footerDesc !== null) {
       footerAboutEl.innerHTML = `<p>${escapeHtml(st.footerDesc)}</p>`;
     }
     if (heroCtaBtn) {
@@ -457,11 +484,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (category === "residency") {
       panelResidency.hidden = false;
       panelTours.hidden = true;
+      if (tourAutoTimer) {
+        clearTimeout(tourAutoTimer);
+        tourAutoTimer = null;
+      }
+      tourVideoEl?.pause?.();
       const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
-      heroEyebrow.textContent = siteData.residency.eyebrow;
-      heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle || "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
-      heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle)}</span>`;
-      heroCtaText.textContent = st.heroCtaText || "Explore Rooms & Villa";
+      heroEyebrow.textContent = siteData.residency.eyebrow ?? "";
+      heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle ?? "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
+      heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle ?? "")}</span>`;
+      heroCtaText.textContent = st.heroCtaText ?? "Explore Rooms & Villa";
       if (heroCtaBtn) {
         const showCta = st.showHeroCta !== false;
         heroCtaBtn.hidden = !showCta;
@@ -470,6 +502,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     } else {
       panelResidency.hidden = true;
       panelTours.hidden = false;
+      updateTourPreview();
       heroEyebrow.textContent = "KANCHI TOURS & TRAVELS  /  TEMPLE TOURS";
       heroTitle.innerHTML = `<span>Explore the Spiritual</span><span>Heritage of</span><span>Kanchipuram</span>`;
       heroSubtitle.innerHTML = `<span>A sacred city. A thousand stories. Discover timeless temples</span><span>with thoughtfully planned tours and a welcoming stay.</span>`;
@@ -518,14 +551,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getRoomBenefits(room) {
-    const master = (Array.isArray(siteData.residency.masterBenefits) && siteData.residency.masterBenefits.length)
+    const master = Array.isArray(siteData.residency.masterBenefits)
       ? siteData.residency.masterBenefits
       : DEFAULT_SITE_DATA.residency.masterBenefits;
     return master.filter((b) => Array.isArray(b.roomIds) && b.roomIds.includes(room.id)).map((b) => b.label);
   }
 
   function getRoomComplimentary(room) {
-    const master = (Array.isArray(siteData.residency.masterComplimentary) && siteData.residency.masterComplimentary.length)
+    const master = Array.isArray(siteData.residency.masterComplimentary)
       ? siteData.residency.masterComplimentary
       : DEFAULT_SITE_DATA.residency.masterComplimentary;
     return master.filter((c) => Array.isArray(c.roomIds) && c.roomIds.includes(room.id)).map((c) => c.label);
@@ -576,7 +609,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getCleanRoomName(idx) {
-    return `Room ${idx + 1}`;
+    const rooms = siteData.residency?.roomOptions || [];
+    const name = (rooms[idx]?.name || "").trim();
+    return name || `Room ${idx + 1}`;
   }
 
   function formatDisplayDate(iso) {
@@ -1246,7 +1281,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let selectedTransport = "";
 
   function getEnabledTransportOptions() {
-    if (Array.isArray(siteData.transportOptions) && siteData.transportOptions.length) {
+    if (Array.isArray(siteData.transportOptions)) {
       return siteData.transportOptions
         .filter((t) => t.enabled !== false && (t.name || t.id))
         .map((t) => {
@@ -1287,20 +1322,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getTemplesForPkg(pkg) {
-    const master = Array.isArray(siteData.masterTemples) ? siteData.masterTemples : [];
-    const assigned = master
-      .filter((t) => {
-        if (!t.name) return false;
-        const byId = Array.isArray(t.packageIds) && t.packageIds.includes(pkg.id);
-        const byName = pkg.name && Array.isArray(t.packageNames) && t.packageNames.includes(pkg.name);
-        return byId || byName;
-      })
-      .map((t) => ({
-        name: String(t.name).trim(),
-        price: Math.max(0, Number(t.price || 0)),
-        media: Array.isArray(t.media) ? t.media : [],
-      }));
-    if (assigned.length) return assigned;
+    if (Array.isArray(siteData.masterTemples)) {
+      const allPkgIds = new Set((siteData.packages || []).map((p) => p.id));
+      return siteData.masterTemples
+        .filter((t) => {
+          if (!t.name) return false;
+          const pkgIds = Array.isArray(t.packageIds) ? t.packageIds : [];
+          const byId = pkgIds.includes(pkg.id);
+          const hasValidId = pkgIds.some((id) => allPkgIds.has(id));
+          const byName = !hasValidId && pkg.name && Array.isArray(t.packageNames) && t.packageNames.includes(pkg.name);
+          return byId || byName;
+        })
+        .map((t) => ({
+          name: String(t.name).trim(),
+          price: Math.max(0, Number(t.price || 0)),
+          media: Array.isArray(t.media) ? t.media : [],
+        }));
+    }
     return (Array.isArray(pkg.temples) ? pkg.temples : []).map(normalizeTemple).filter((t) => t.name);
   }
 
@@ -1419,6 +1457,26 @@ document.addEventListener("DOMContentLoaded", async () => {
                       : `<p class="room-option-desc">No transport options enabled.</p>`;
                   })()}
                 </div>
+                ${(() => {
+                  const saree = getSilkSareeConfig();
+                  if (!saree.enabled) return "";
+                  const sareePriceLabel = saree.price > 0 ? formatRupees(saree.price) : "Complimentary";
+                  return `
+                    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-cream);">
+                      <p class="room-option-desc" style="margin-bottom: 6px;">Optional Shopping Assistance (Available with any tour):</p>
+                      <button type="button" class="temple-choice ${selectedSilkSaree ? "selected" : ""}" data-silk-saree-toggle aria-pressed="${selectedSilkSaree}" style="justify-content: space-between; width: 100%; border-color: var(--gold-muted);">
+                        <span style="display:flex; align-items:center; gap:8px; text-align:left;">
+                          <span class="temple-checkbox" aria-hidden="true">${selectedSilkSaree ? "✓" : ""}</span>
+                          <span>
+                            <span class="temple-label" style="display:block; font-weight:600;">${escapeHtml(saree.title)}</span>
+                            <span style="display:block; font-size:11px; color:var(--brown);">${escapeHtml(saree.subtitle)}</span>
+                          </span>
+                        </span>
+                        <span style="font-size:12px; font-weight:600; color:var(--gold-muted); white-space:nowrap;">${escapeHtml(sareePriceLabel)}</span>
+                      </button>
+                    </div>
+                  `;
+                })()}
               </div>
             </div>
           </div>
@@ -1427,6 +1485,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     }).join("");
 
     tourAccordionListEl.innerHTML = pkgsHtml;
+
+    tourAccordionListEl.querySelectorAll("[data-silk-saree-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedSilkSaree = !selectedSilkSaree;
+        tourAccordionListEl.querySelectorAll("[data-silk-saree-toggle]").forEach((b) => {
+          b.classList.toggle("selected", selectedSilkSaree);
+          b.setAttribute("aria-pressed", String(selectedSilkSaree));
+          const cb = b.querySelector(".temple-checkbox");
+          if (cb) cb.textContent = selectedSilkSaree ? "✓" : "";
+        });
+        updateTourPreview();
+      });
+    });
 
     tourAccordionListEl.querySelectorAll("[data-transport]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1509,7 +1580,67 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Handled inside renderPackages() Custom Package accordion item
   }
 
-  function updateTourPreview() {
+  function getCurrentTourSlides() {
+    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    const pkg = pkgs[selectedTourIndex] || pkgs[0];
+    if (!pkg) return [{ name: "Tour Package", src: "assets/acea1.png", type: "image" }];
+    const title = pkg.name || "Tour Package";
+    const fallbackImg = pkg.image || "assets/acea1.png";
+    const selectedTemples = getSelectedTemplesForPkg(pkg);
+    const allPkgTemples = getTemplesForPkg(pkg);
+    const focusedObj = focusedTempleName ? allPkgTemples.find((t) => t.name === focusedTempleName) : null;
+    const slideSources = focusedObj ? [focusedObj] : selectedTemples;
+
+    const slides = [];
+    slideSources.forEach((t) => {
+      const mediaItems = Array.isArray(t.media) ? t.media.filter((m) => m && m.url) : [];
+      if (mediaItems.length) {
+        mediaItems.forEach((m) => {
+          const isVid = m.type === "video" || /\.(mp4|webm|ogg)(\?|$)/i.test(m.url);
+          slides.push({ name: t.name, src: m.url, type: isVid ? "video" : "image" });
+        });
+      } else {
+        slides.push({ name: t.name, src: getTemplePhoto(t.name, fallbackImg), type: "image" });
+      }
+    });
+    if (!slides.length) {
+      slides.push({ name: title, src: fallbackImg, type: "image" });
+    }
+    return slides;
+  }
+
+  function scheduleTourSlideAdvance(slides) {
+    if (tourAutoTimer) {
+      clearTimeout(tourAutoTimer);
+      tourAutoTimer = null;
+    }
+    if (tourVideoEl) {
+      tourVideoEl.onended = null;
+    }
+    if (!slides || slides.length <= 1) {
+      if (tourVideoEl && slides?.[0]?.type === "video") {
+        tourVideoEl.loop = true;
+      }
+      return;
+    }
+    const currentSlide = slides[currentTourPhotoIndex];
+    if (currentSlide?.type === "video" && tourVideoEl) {
+      tourVideoEl.loop = false;
+      tourVideoEl.onended = () => {
+        currentTourPhotoIndex = (currentTourPhotoIndex + 1) % slides.length;
+        updateTourPreview(true);
+      };
+    } else {
+      tourAutoTimer = setTimeout(() => {
+        const latestSlides = getCurrentTourSlides();
+        if (latestSlides.length <= 1) return;
+        currentTourPhotoIndex = (currentTourPhotoIndex + 1) % latestSlides.length;
+        updateTourPreview(true);
+      }, 5000);
+    }
+  }
+
+  function updateTourPreview(animateSwipe = false) {
     if (!tourPhotoImgEl) return;
 
     const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
@@ -1519,7 +1650,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const title = pkg.name || "Tour Package";
     const enabledTransports = getEnabledTransportOptions();
     const selectedTr = selectedTransport ? (enabledTransports.find((t) => t.id === selectedTransport) || null) : null;
-    const fallbackImg = pkg.image || "assets/acea1.png";
+    const saree = getSilkSareeConfig();
+    const sareeIncluded = saree.enabled && selectedSilkSaree;
 
     const selectedTemples = getSelectedTemplesForPkg(pkg);
     const templeNames = selectedTemples.map((t) => t.name);
@@ -1528,37 +1660,56 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const templesTotal = selectedTemples.reduce((sum, t) => sum + Number(t.price || 0), 0);
     const transportPriceNum = selectedTr ? parsePriceNumber(selectedTr.price) : 0;
-    const grandTotal = templesTotal + transportPriceNum;
+    const sareePriceNum = sareeIncluded ? saree.price : 0;
+    const grandTotal = templesTotal + transportPriceNum + sareePriceNum;
     const priceDisplay = grandTotal > 0 ? formatRupees(grandTotal) : (selectedTr?.price || "₹ 0");
 
     const duration = `${templeNames.length} ${templeNames.length === 1 ? "Place" : "Places"} Selected`;
-    const meta = `${title}${selectedTr ? ` · ${selectedTr.label}` : ""}`;
+    const meta = [title, selectedTr?.label, sareeIncluded ? saree.title : ""].filter(Boolean).join(" · ");
 
-    const allPkgTemples = getTemplesForPkg(pkg);
-    const focusedObj = focusedTempleName ? allPkgTemples.find((t) => t.name === focusedTempleName) : null;
-    const slideSources = focusedObj ? [focusedObj] : selectedTemples;
-
-    const slides = [];
-    slideSources.forEach((t) => {
-      const imgs = Array.isArray(t.media) ? t.media.filter((m) => m.type !== "video" && m.url) : [];
-      if (imgs.length) {
-        imgs.forEach((m) => slides.push({ name: t.name, src: m.url }));
-      } else {
-        slides.push({ name: t.name, src: getTemplePhoto(t.name, fallbackImg) });
-      }
-    });
-    if (!slides.length) {
-      slides.push({ name: title, src: fallbackImg });
-    }
+    const slides = getCurrentTourSlides();
+    const stageEl = tourPhotoImgEl.closest(".room-photo-stage");
 
     if (currentTourPhotoIndex >= slides.length) currentTourPhotoIndex = 0;
     if (currentTourPhotoIndex < 0) currentTourPhotoIndex = slides.length - 1;
 
+    if (tourPhotoPrevBtn) tourPhotoPrevBtn.hidden = slides.length <= 1;
+    if (tourPhotoNextBtn) tourPhotoNextBtn.hidden = slides.length <= 1;
+
     const currentSlide = slides[currentTourPhotoIndex];
-    tourPhotoImgEl.src = currentSlide.src;
-    tourPhotoImgEl.alt = currentSlide.name;
+    const isVideo = currentSlide.type === "video";
+    stageEl?.classList.toggle("is-video", isVideo);
+
+    if (isVideo && tourVideoEl) {
+      tourPhotoImgEl.hidden = true;
+      tourVideoEl.hidden = false;
+      tourVideoEl.muted = true;
+      tourVideoEl.loop = slides.length <= 1;
+      if (tourVideoEl.getAttribute("src") !== currentSlide.src) {
+        tourVideoEl.setAttribute("src", currentSlide.src);
+        tourVideoEl.load();
+      } else {
+        try { tourVideoEl.currentTime = 0; } catch {}
+      }
+      tourVideoEl.play().catch(() => {});
+    } else {
+      if (tourVideoEl) {
+        tourVideoEl.hidden = true;
+        tourVideoEl.pause?.();
+      }
+      tourPhotoImgEl.hidden = false;
+      tourPhotoImgEl.classList.remove("swipe-lr");
+      if (animateSwipe) {
+        void tourPhotoImgEl.offsetWidth;
+        tourPhotoImgEl.classList.add("swipe-lr");
+      }
+      tourPhotoImgEl.src = currentSlide.src;
+      tourPhotoImgEl.alt = currentSlide.name;
+    }
+
     tourPhotoTitleEl.textContent = currentSlide.name;
     tourPhotoCounterEl.textContent = `${currentTourPhotoIndex + 1} / ${slides.length}`;
+    scheduleTourSlideAdvance(slides);
 
     tourDurationBadgeEl.textContent = duration;
     tourCoveredTemplesEl.innerHTML = templeNames.length
@@ -1576,6 +1727,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         `<div class="price-line muted"><span>✓ Transport: ${escapeHtml(selectedTr.label)}</span><span>${escapeHtml(selectedTr.price || "Included")}</span></div>`
       );
     }
+    if (sareeIncluded) {
+      breakdownRows.push(
+        `<div class="price-line muted"><span>✓ ${escapeHtml(saree.title)}</span><span>${saree.price > 0 ? escapeHtml(formatRupees(saree.price)) : "Complimentary"}</span></div>`
+      );
+    }
     tourBreakdownListEl.innerHTML = breakdownRows.join("");
 
     tourSelectedPriceEl.textContent = priceDisplay;
@@ -1583,26 +1739,26 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   tourPhotoPrevBtn?.addEventListener("click", () => {
-    const pkgs = siteData.packages || [];
-    const isCustom = selectedTourIndex >= pkgs.length;
-    const len = isCustom ? Math.max(selectedCustomTemples.size, 1) : Math.max((pkgs[selectedTourIndex]?.temples || []).length, 1);
+    const len = Math.max(getCurrentTourSlides().length, 1);
     currentTourPhotoIndex = (currentTourPhotoIndex - 1 + len) % len;
-    updateTourPreview();
+    updateTourPreview(true);
   });
 
   tourPhotoNextBtn?.addEventListener("click", () => {
-    const pkgs = siteData.packages || [];
-    const isCustom = selectedTourIndex >= pkgs.length;
-    const len = isCustom ? Math.max(selectedCustomTemples.size, 1) : Math.max((pkgs[selectedTourIndex]?.temples || []).length, 1);
+    const len = Math.max(getCurrentTourSlides().length, 1);
     currentTourPhotoIndex = (currentTourPhotoIndex + 1) % len;
-    updateTourPreview();
+    updateTourPreview(true);
   });
 
   bookTourBtn?.addEventListener("click", () => {
     const pkgs = siteData.packages || [];
     if (selectedTourIndex < pkgs.length && pkgs[selectedTourIndex]) {
       const p = pkgs[selectedTourIndex];
-      openModal(`${p.name} (${p.duration}) — ${p.price}`);
+      const durText = tourDurationBadgeEl?.textContent || p.duration || "";
+      const priceText = tourSelectedPriceEl?.textContent || p.price || "";
+      const saree = getSilkSareeConfig();
+      const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
+      openModal(`${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
     } else {
       const selected = Array.from(selectedCustomTemples);
       const extra = document.getElementById("customPlaceInput")?.value.trim();
@@ -1755,13 +1911,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     await submitBookingToApi(payload);
     if (pendingBookingType === "RESIDENCY") {
-      const fresh = await fetchSiteDataFromApi();
-      siteData.residency.availableRooms = fresh.residency?.availableRooms ?? Math.max(0, (siteData.residency.availableRooms ?? 3) - pendingRoomCount);
-      if (fresh.residency?.bookedDatesByRoom) {
-        siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom;
-      }
-      if (Array.isArray(fresh.residency?.roomOptions)) {
-        siteData.residency.roomOptions = fresh.residency.roomOptions;
+      const res = await fetchSiteDataStrict({ retries: 1 });
+      if (res.ok && res.data?.residency) {
+        saveSiteData(res.data);
+        const fresh = normalizeSiteData(res.data);
+        siteData.residency.availableRooms = fresh.residency.availableRooms ?? siteData.residency.availableRooms;
+        if (fresh.residency.bookedDatesByRoom) {
+          siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom;
+        }
+        if (Array.isArray(fresh.residency.roomOptions)) {
+          siteData.residency.roomOptions = fresh.residency.roomOptions;
+        }
       }
       renderResidencyForm();
     }
@@ -1820,29 +1980,89 @@ document.addEventListener("DOMContentLoaded", async () => {
     }).catch(() => {});
   } catch {}
 
-  // Live background sync every 5 seconds (updates availability/dates/offers without page reload)
-  let lastLiveSnapshot = JSON.stringify({
-    b: siteData.residency.bookedDatesByRoom || {},
-    o: siteData.residency.scheduledOffersByRoom || {},
-    r: (siteData.residency.roomOptions || []).map((rm) => rm.availability),
+  // Live background sync every 5 seconds (updates all Admin changes & bookings cleanly without ever reverting to defaults)
+  let lastLiveHeroSig = JSON.stringify({
+    h: siteData.siteTexts?.heroImages || [],
+    s: siteData.siteTexts?.heroSlideSeconds || 3,
+  });
+  let lastLiveFullSig = JSON.stringify({
+    residency: siteData.residency,
+    siteTexts: siteData.siteTexts,
+    packages: siteData.packages,
+    masterTemples: siteData.masterTemples,
+    transportOptions: siteData.transportOptions,
+    silkSareeOption: siteData.silkSareeOption,
+    contact: siteData.contact,
   });
   setInterval(async () => {
     try {
-      const fresh = await fetchSiteDataFromApi();
-      if (!fresh?.residency) return;
-      const nextSnapshot = JSON.stringify({
-        b: fresh.residency.bookedDatesByRoom || {},
-        o: fresh.residency.scheduledOffersByRoom || {},
-        r: (fresh.residency.roomOptions || []).map((rm) => rm.availability),
+      const res = await fetchSiteDataStrict({ retries: 0 });
+      if (!res.ok) return;
+      saveSiteData(res.data);
+      const fresh = normalizeSiteData(res.data);
+      const nextFullSig = JSON.stringify({
+        residency: fresh.residency,
+        siteTexts: fresh.siteTexts,
+        packages: fresh.packages,
+        masterTemples: fresh.masterTemples,
+        transportOptions: fresh.transportOptions,
+        silkSareeOption: fresh.silkSareeOption,
+        contact: fresh.contact,
       });
-      if (nextSnapshot !== lastLiveSnapshot) {
-        lastLiveSnapshot = nextSnapshot;
-        siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom || {};
-        siteData.residency.scheduledOffersByRoom = fresh.residency.scheduledOffersByRoom || {};
-        if (Array.isArray(fresh.residency.roomOptions)) {
-          siteData.residency.roomOptions = fresh.residency.roomOptions;
+      if (nextFullSig === lastLiveFullSig) return;
+
+      const prevRes = siteData.residency;
+      const prevPackages = siteData.packages;
+      const prevMasterTemples = siteData.masterTemples;
+      const prevTransport = siteData.transportOptions;
+      const prevSilkSaree = siteData.silkSareeOption;
+      const prevContact = siteData.contact;
+      const prevSiteTexts = siteData.siteTexts;
+
+      siteData = fresh;
+      roomAddons = Array.isArray(siteData.residency.roomAddons)
+        ? siteData.residency.roomAddons
+        : DEFAULT_SITE_DATA.residency.roomAddons;
+      lastLiveFullSig = nextFullSig;
+
+      const nextHeroSig = JSON.stringify({
+        h: siteData.siteTexts?.heroImages || [],
+        s: siteData.siteTexts?.heroSlideSeconds || 3,
+      });
+      if (nextHeroSig !== lastLiveHeroSig) {
+        lastLiveHeroSig = nextHeroSig;
+        initHeroSlideshow();
+      }
+      if (JSON.stringify(prevSiteTexts) !== JSON.stringify(siteData.siteTexts) ||
+          prevRes?.eyebrow !== siteData.residency?.eyebrow ||
+          prevRes?.subtitle !== siteData.residency?.subtitle) {
+        applySiteTexts();
+        if (activeCategory === "residency") {
+          const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+          if (heroEyebrow) heroEyebrow.textContent = siteData.residency.eyebrow ?? "";
+          if (heroTitle) heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle ?? "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
+          if (heroSubtitle) heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle ?? "")}</span>`;
+          if (heroCtaText) heroCtaText.textContent = st.heroCtaText ?? "Explore Rooms & Villa";
         }
+      }
+      if (JSON.stringify(prevRes) !== JSON.stringify(siteData.residency)) {
         renderResidencyForm();
+        if (JSON.stringify(prevRes?.roomMediaByRoom) !== JSON.stringify(siteData.residency?.roomMediaByRoom) ||
+            JSON.stringify(prevRes?.roomMedia) !== JSON.stringify(siteData.residency?.roomMedia)) {
+          updateRoomMedia();
+        }
+        if (JSON.stringify(prevRes?.facilities) !== JSON.stringify(siteData.residency?.facilities)) {
+          renderFacilities();
+        }
+      }
+      if (JSON.stringify(prevPackages) !== JSON.stringify(siteData.packages) ||
+          JSON.stringify(prevMasterTemples) !== JSON.stringify(siteData.masterTemples) ||
+          JSON.stringify(prevTransport) !== JSON.stringify(siteData.transportOptions) ||
+          JSON.stringify(prevSilkSaree) !== JSON.stringify(siteData.silkSareeOption)) {
+        renderPackages();
+      }
+      if (JSON.stringify(prevContact) !== JSON.stringify(siteData.contact)) {
+        renderFooterContact();
       }
     } catch {}
   }, 5000);

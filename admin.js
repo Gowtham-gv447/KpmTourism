@@ -82,13 +82,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) {
         if (loadErrorBanner) loadErrorBanner.hidden = false;
         if (loadErrorText) {
-          loadErrorText.textContent = `Connecting to server (${res.error})… Retrying automatically in the background.`;
+          loadErrorText.textContent = `Server is restarting or updating (${res.error}) — loading automatically in a few seconds…`;
         }
         setUnsavedChanges(false);
         if (!dashboardView.hidden) {
           autoRetryTimer = setTimeout(() => {
             loadDashboardDataFromServer({ isAutoRetry: true });
-          }, 2500);
+          }, 1500);
         }
         return false;
       }

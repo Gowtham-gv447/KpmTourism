@@ -210,11 +210,11 @@ button {
 }
 
 .admin-load-error-banner {
-  background-color: #fef2f2;
-  border: 1px solid #ef4444;
-  color: #991b1b;
+  background-color: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #92400e;
   border-radius: 6px;
-  padding: 14px 18px;
+  padding: 12px 16px;
   margin-bottom: 16px;
   display: flex;
   align-items: center;

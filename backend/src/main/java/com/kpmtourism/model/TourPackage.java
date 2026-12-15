@@ -28,6 +28,7 @@ public class TourPackage {
     private String price;
     private String unit;
     private String buttonStyle;
+    private Boolean fixedTemples;
     private Integer sortOrder;
 
     public Long getId() { return id; }
@@ -54,6 +55,8 @@ public class TourPackage {
     public void setUnit(String unit) { this.unit = unit; }
     public String getButtonStyle() { return buttonStyle; }
     public void setButtonStyle(String buttonStyle) { this.buttonStyle = buttonStyle; }
+    public Boolean getFixedTemples() { return fixedTemples; }
+    public void setFixedTemples(Boolean fixedTemples) { this.fixedTemples = fixedTemples; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
 }

@@ -2201,6 +2201,10 @@ document.addEventListener("DOMContentLoaded", () => {
           <label class="field"><span>Package Name</span><input type="text" data-p-field="name" value="${escapeAttr(p.name || "")}" /></label>
           <label class="field"><span>Summary</span><input type="text" data-p-field="summary" value="${escapeAttr(p.summary || "")}" /></label>
         </div>
+        <label class="field-check" style="margin-top:10px; display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:13px;">
+          <input type="checkbox" data-p-field="fixedTemples" ${p.fixedTemples ? "checked" : ""} />
+          <span>Fixed Temple List (Show as fixed list without checkboxes on user page)</span>
+        </label>
       </div>
     `)
       .join("");
@@ -2523,12 +2527,14 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.packages = Array.from(boxes).map((box, idx) => {
       const id = box.dataset.pkgId || siteData.packages[idx]?.id || `pkg-${Date.now()}-${idx + 1}`;
       const prev = prevById.get(id) || siteData.packages[idx] || {};
+      const fixedTemples = Boolean(box.querySelector('[data-p-field="fixedTemples"]')?.checked);
       return {
         ...prev,
         id,
         name: box.querySelector('[data-p-field="name"]').value.trim(),
         summary: box.querySelector('[data-p-field="summary"]').value.trim(),
-        templeMode: "checkbox",
+        fixedTemples,
+        templeMode: fixedTemples ? "fixed" : "checkbox",
         temples: [],
         buttonStyle: idx % 2 === 0 ? "gold" : "maroon",
       };

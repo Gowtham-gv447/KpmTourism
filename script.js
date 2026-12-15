@@ -1728,6 +1728,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getSelectedTemplesForPkg(pkg) {
     const list = getTemplesForPkg(pkg);
+    if (pkg?.fixedTemples) {
+      return list;
+    }
     if (!selectedPkgTemples.has(pkg.id)) {
       selectedPkgTemples.set(pkg.id, new Set(list.map((t) => t.name)));
     }
@@ -1806,7 +1809,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         selectedPkgTemples.set(pkg.id, activeSet);
       }
 
-      const templesHtml = `
+      const isFixed = Boolean(pkg.fixedTemples);
+      const templesHtml = isFixed
+        ? `
+          <p class="room-option-desc">Included temples in this package:</p>
+          <div class="temple-choices">
+            ${temples.map((t) => {
+              const isFocused = focusedTempleName === t.name;
+              return `
+                <div class="temple-choice selected is-fixed" data-pkg-id="${escapeHtml(pkg.id)}" data-temple="${escapeHtml(t.name)}" style="justify-content: space-between; width: 100%; cursor: pointer; ${isFocused ? "outline: 2px solid var(--gold-muted);" : ""}">
+                  <span style="display:flex; align-items:center; gap:8px;">
+                    <span style="color:var(--bg-maroon); font-weight:700; font-size:13px;">✓</span>
+                    <span class="temple-label">${escapeHtml(t.name)}</span>
+                  </span>
+                  ${t.price > 0 ? `<span style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-left:auto;">${escapeHtml(formatRupees(t.price))}</span>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `
+        : `
           <p class="room-option-desc">Select the temples you wish to visit:</p>
           <div class="temple-choices">
             ${temples.map((t) => {
@@ -1833,7 +1855,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               <span class="room-acc-sub">${escapeHtml(pkg.summary || `${temples.length} Temples · ${pkg.duration || "1 day"}`)}</span>
             </div>
             <div class="room-acc-right">
-              <span class="availability-badge request">Customizable</span>
+              <span class="availability-badge ${isFixed ? "available" : "request"}">${isFixed ? "Fixed Package" : "Customizable"}</span>
               <span class="room-acc-chevron" aria-hidden="true">▾</span>
             </div>
           </button>

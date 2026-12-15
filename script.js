@@ -218,7 +218,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function diffNights(inIso, outIso) {
     if (!inIso || !outIso) return 1;
     const diff = Math.round((new Date(outIso) - new Date(inIso)) / 86400000);
-    return Math.max(1, diff || 1);
+    return Math.max(0, diff || 0);
   }
 
   let selectedCheckDate = getTodayIso();
@@ -445,9 +445,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
           : `${meta?.baseAllowedGuests || maxLimit} Guests`;
       const inD = meta?.date || selectedCheckDate;
-      const outD = meta?.checkOut || selectedCheckOutDate || addDaysToIso(inD, 1);
-      const nights = meta?.nights || diffNights(inD, outD);
-      const days = nights + 1;
+      const outD = meta?.checkOut || selectedCheckOutDate || inD;
+      const rawNights = diffNights(inD, outD);
+      const nights = Math.max(1, rawNights);
+      const days = rawNights + 1;
       const rows = bookingType === "RESIDENCY"
         ? [
             meta?.roomName ? ["Room", meta.roomName] : null,
@@ -886,16 +887,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
-    if (!selectedCheckOutDate || selectedCheckOutDate <= selectedCheckDate) {
-      selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
+    if (!selectedCheckOutDate || selectedCheckOutDate < selectedCheckDate) {
+      selectedCheckOutDate = selectedCheckDate;
     }
-    const stayNights = diffNights(selectedCheckDate, selectedCheckOutDate);
+    const rawStayNights = diffNights(selectedCheckDate, selectedCheckOutDate);
+    const stayNights = Math.max(1, rawStayNights);
+    const stayDaysDisplay = rawStayNights + 1;
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
     const hasClimate = acOk || nonAcOk;
     const roomBookedSet = new Set(Array.isArray(bookedDatesByRoom[room.id]) ? bookedDatesByRoom[room.id] : []);
     const isDateBooked = (() => {
-      for (let i = 0; i < stayNights; i++) {
+      for (let i = 0; i <= rawStayNights; i++) {
         if (roomBookedSet.has(addDaysToIso(selectedCheckDate, i))) return true;
       }
       return false;
@@ -995,7 +998,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div>
             <p class="price-label">Estimated Total</p>
             <p class="package-price-value">${baseNum > 0 ? escapeHtml(formatRupees(Math.max(0, baseNum - discountPerRoom))) : escapeHtml(basePriceStr)}</p>
-            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayNights + 1} ${stayNights + 1 === 1 ? "Day" : "Days"} / ${stayNights} ${stayNights === 1 ? "Night" : "Nights"}</p>
+            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayDaysDisplay} ${stayDaysDisplay === 1 ? "Day" : "Days"}${rawStayNights > 0 ? ` / ${rawStayNights} ${rawStayNights === 1 ? "Night" : "Nights"}` : " (Same Day)"}</p>
           </div>
           <div class="room-booked-stamp is-footer-stamp">BOOKED</div>
         </div>
@@ -1290,7 +1293,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderSharedCalPopover({ pop, mode, checkIn, checkOut, bookedDates, isFullLocked, viewObj, onNavigate, onSelect }) {
     if (!pop) return;
     const todayIso = getTodayIso();
-    const minSelectableIso = mode === "out" ? addDaysToIso(checkIn, 1) : todayIso;
+    const minSelectableIso = mode === "out" ? checkIn : todayIso;
     const minParts = minSelectableIso.split("-").map(Number);
     const minYear = minParts[0];
     const minMonth = minParts[1] - 1;
@@ -1305,10 +1308,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const firstDow = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    const hasConflictInRange = (startIso, endExclusiveIso) => {
+    const hasConflictInRange = (startIso, endInclusiveIso) => {
       if (isFullLocked) return true;
       let cur = startIso;
-      for (let guard = 0; guard < 60 && cur < endExclusiveIso; guard++) {
+      for (let guard = 0; guard < 60 && cur <= endInclusiveIso; guard++) {
         if (bookedDates.has(cur)) return true;
         cur = addDaysToIso(cur, 1);
       }
@@ -1343,7 +1346,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       pop.querySelectorAll("[data-ucal-day]").forEach((btn) => {
         btn.classList.remove("range-hover-ok", "range-hover-conflict");
       });
-      if (mode !== "out" || !endIso || endIso <= checkIn) return;
+      if (mode !== "out" || !endIso || endIso < checkIn) return;
       const conflict = hasConflictInRange(checkIn, endIso);
       const cls = conflict ? "range-hover-conflict" : "range-hover-ok";
       pop.querySelectorAll("[data-ucal-day]").forEach((btn) => {
@@ -1354,7 +1357,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     };
 
-    if (mode === "out" && checkOut > checkIn) applyRangeHighlight(checkOut);
+    if (mode === "out" && checkOut >= checkIn) applyRangeHighlight(checkOut);
 
     pop.querySelector("[data-ucal-prev]")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1410,8 +1413,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       onNavigate: renderUserCalPopover,
       onSelect: (iso) => {
         selectedCheckDate = iso;
-        if (!selectedCheckOutDate || selectedCheckOutDate <= selectedCheckDate) {
-          selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
+        if (!selectedCheckOutDate || selectedCheckOutDate < selectedCheckDate) {
+          selectedCheckOutDate = selectedCheckDate;
         }
         if (pop) pop.hidden = true;
         renderResidencyForm();

@@ -17,6 +17,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let siteData = structuredClone(DEFAULT_SITE_DATA);
   let serverDataLoaded = false;
   let isSaving = false;
+  let isFetchingServerData = false;
+  let autoRetryTimer = null;
   let hasUnsavedChanges = false;
   let toastTimer = null;
   const openRoomDetails = new Set();
@@ -60,30 +62,47 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  async function loadDashboardDataFromServer() {
-    serverDataLoaded = false;
-    setUnsavedChanges(false);
-    if (saveAllBtn) {
-      saveAllBtn.disabled = true;
-      saveAllBtn.textContent = "Loading...";
+  async function loadDashboardDataFromServer({ isAutoRetry = false } = {}) {
+    if (isFetchingServerData) return false;
+    isFetchingServerData = true;
+    if (autoRetryTimer) {
+      clearTimeout(autoRetryTimer);
+      autoRetryTimer = null;
     }
-    const res = await fetchSiteDataStrict({ retries: 3, retryDelayMs: 1200 });
-    if (!res.ok) {
-      if (loadErrorBanner) loadErrorBanner.hidden = false;
-      if (loadErrorText) {
-        loadErrorText.textContent = `Unable to load saved data from server (${res.error}). Saving is disabled to protect your existing data.`;
-      }
+    if (!isAutoRetry) {
+      serverDataLoaded = false;
       setUnsavedChanges(false);
-      showToast("Unable to load live data from server. Click Retry Loading Data.", "error", 5000);
-      return false;
+      if (saveAllBtn) {
+        saveAllBtn.disabled = true;
+        saveAllBtn.textContent = "Loading...";
+      }
     }
-    if (loadErrorBanner) loadErrorBanner.hidden = true;
-    siteData = res.data;
-    serverDataLoaded = true;
-    setUnsavedChanges(false);
-    populateForm();
-    loadBookings();
-    return true;
+    try {
+      const res = await fetchSiteDataStrict({ retries: isAutoRetry ? 1 : 5, retryDelayMs: 1200 });
+      if (!res.ok) {
+        if (loadErrorBanner) loadErrorBanner.hidden = false;
+        if (loadErrorText) {
+          loadErrorText.textContent = `Connecting to server (${res.error})… Retrying automatically in the background.`;
+        }
+        setUnsavedChanges(false);
+        if (!dashboardView.hidden) {
+          autoRetryTimer = setTimeout(() => {
+            loadDashboardDataFromServer({ isAutoRetry: true });
+          }, 2500);
+        }
+        return false;
+      }
+      if (loadErrorBanner) loadErrorBanner.hidden = true;
+      siteData = res.data;
+      saveSiteData(res.data);
+      serverDataLoaded = true;
+      setUnsavedChanges(false);
+      populateForm();
+      loadBookings();
+      return true;
+    } finally {
+      isFetchingServerData = false;
+    }
   }
 
   async function showDashboard() {
@@ -93,6 +112,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showLogin(msg = "") {
+    if (autoRetryTimer) {
+      clearTimeout(autoRetryTimer);
+      autoRetryTimer = null;
+    }
+    if (loadErrorBanner) loadErrorBanner.hidden = true;
     loginView.hidden = false;
     dashboardView.hidden = true;
     serverDataLoaded = false;

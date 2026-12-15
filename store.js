@@ -196,17 +196,21 @@ function resetSiteData() {
   return structuredClone(DEFAULT_SITE_DATA);
 }
 
-async function fetchSiteDataStrict({ retries = 2, retryDelayMs = 1200 } = {}) {
+async function fetchSiteDataStrict({ retries = 4, retryDelayMs = 1200, timeoutMs = 8000 } = {}) {
   let lastError = "Server unavailable";
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
       const res = await fetch(`${API_BASE_URL}/api/site-data?_=${Date.now()}`, {
         cache: "no-store",
+        signal: controller ? controller.signal : undefined,
         headers: {
           "Cache-Control": "no-cache, no-store, must-revalidate",
           Pragma: "no-cache",
         },
       });
+      if (timer) clearTimeout(timer);
       if (!res.ok) {
         lastError = `Server returned ${res.status}`;
         if (attempt < retries && (res.status === 502 || res.status === 503 || res.status === 504)) {
@@ -221,7 +225,8 @@ async function fetchSiteDataStrict({ retries = 2, retryDelayMs = 1200 } = {}) {
       }
       return { ok: true, status: res.status, data: remote };
     } catch (err) {
-      lastError = err?.message || "Network error";
+      if (timer) clearTimeout(timer);
+      lastError = err?.name === "AbortError" ? "Connection timed out" : (err?.message || "Network error");
       if (attempt < retries) {
         await new Promise((r) => setTimeout(r, retryDelayMs));
         continue;

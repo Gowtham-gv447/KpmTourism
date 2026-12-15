@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261215p49" />
+  <link rel="stylesheet" href="admin.css?v=20261215p50" />
 </head>
 <body>
   <!-- Login View -->
@@ -852,16 +852,20 @@
         <h3>Update Booking Details</h3>
         <button type="button" class="btn btn-outline btn-sm" id="adminEditBookingCloseBtn">✕</button>
       </div>
+      <div id="ebAvailNote" class="helper-text" style="color:#991b1b; font-weight:600; margin-bottom:8px;" hidden></div>
       <div class="eb-form-grid">
         <label class="field"><span>Primary Guest Name</span><input type="text" id="ebName" /></label>
         <label class="field"><span>Phone</span><input type="tel" id="ebPhone" /></label>
-        <label class="field"><span>Room</span><input type="text" id="ebRoom" /></label>
-        <label class="field"><span>Preference</span><select id="ebAc"><option value="AC">AC</option><option value="Non-AC">Non-AC</option></select></label>
+        <label class="field"><span>Room</span><select id="ebRoom"></select></label>
+        <label class="field"><span>Preference</span><select id="ebAc"></select></label>
         <label class="field"><span>Check-in Date</span><input type="date" id="ebCheckIn" /></label>
         <label class="field"><span>Check-out Date</span><input type="date" id="ebCheckOut" /></label>
-        <label class="field"><span>Guests</span><input type="number" min="1" id="ebGuests" /></label>
-        <label class="field"><span>Estimated Amount</span><input type="text" id="ebTotal" /></label>
-        <label class="field"><span>Add-ons (comma separated)</span><input type="text" id="ebAddons" /></label>
+        <label class="field"><span id="ebGuestsLabel">Guests</span><input type="number" min="1" id="ebGuests" /></label>
+        <label class="field"><span>Estimated Amount (Auto)</span><input type="text" id="ebTotal" readonly class="eb-readonly-total" /></label>
+        <div class="field" style="grid-column:1 / -1;">
+          <span>Add-ons (Optional)</span>
+          <div id="ebAddonsContainer" class="eb-addons-box"></div>
+        </div>
         <label class="field"><span>Status</span><select id="ebStatus"><option value="Confirmed">Confirmed</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></select></label>
       </div>
       <div class="eb-modal-actions">
@@ -909,7 +913,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261215p49"></script>
-  <script src="admin.js?v=20261215p49"></script>
+  <script src="store.js?v=20261215p50"></script>
+  <script src="admin.js?v=20261215p50"></script>
 </body>
 </html>

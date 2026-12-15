@@ -1449,11 +1449,11 @@ button {
 
 /* Update Booking Details Modal */
 .eb-modal-card {
-  background-color: #fffdf9;
-  border: 1.5px solid #d4b895;
+  background-color: #f5ead8;
+  border: 1.5px solid #caa982;
   border-radius: 12px;
   padding: 22px 26px;
-  max-width: 640px;
+  max-width: 680px;
   width: 94vw;
   max-height: 90vh;
   overflow-y: auto;
@@ -1466,7 +1466,7 @@ button {
   justify-content: space-between;
   padding-bottom: 12px;
   margin-bottom: 14px;
-  border-bottom: 1px solid #e5d5c1;
+  border-bottom: 1px solid #d9c3a5;
 }
 
 .eb-modal-head h3 {
@@ -1490,12 +1490,60 @@ button {
 .eb-form-grid .field select {
   width: 100%;
   box-sizing: border-box;
+  background-color: #ffffff;
+  border: 1.5px solid #cbb292;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--text-body);
+}
+
+.eb-form-grid .field input.eb-readonly-total {
+  background-color: #eadbc6;
+  color: var(--bg-maroon);
+  font-weight: 700;
+  cursor: default;
+}
+
+.eb-addons-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fffdf9;
+  border: 1.5px solid #cbb292;
+  border-radius: 6px;
+  padding: 8px 10px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.eb-addon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.eb-addon-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.eb-addon-stepper button {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid #cbb292;
+  background: #f5ead8;
+  cursor: pointer;
+  font-weight: 700;
 }
 
 .eb-modal-actions {
   margin-top: 18px;
   padding-top: 12px;
-  border-top: 1px solid #e5d5c1;
+  border-top: 1px solid #d9c3a5;
   display: flex;
   justify-content: flex-end;
   gap: 10px;

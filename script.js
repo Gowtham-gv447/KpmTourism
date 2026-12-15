@@ -217,7 +217,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     return `${y}-${m}-${day}`;
   }
 
+  function addDaysToIso(iso, days = 1) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return getTodayIso();
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + Number(days || 1));
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+  }
+
+  function diffNights(inIso, outIso) {
+    if (!inIso || !outIso) return 1;
+    const diff = Math.round((new Date(outIso) - new Date(inIso)) / 86400000);
+    return Math.max(1, diff || 1);
+  }
+
   let selectedCheckDate = getTodayIso();
+  let selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
   let selectedAcMode = "ac";
   let currentMediaIndex = 0;
   let pendingBookingType = "TOUR";
@@ -439,11 +454,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         : meta?.allowedBeds > 0
           ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
           : `${meta?.baseAllowedGuests || maxLimit} Guests`;
+      const inD = meta?.date || selectedCheckDate;
+      const outD = meta?.checkOut || selectedCheckOutDate || addDaysToIso(inD, 1);
+      const nights = meta?.nights || diffNights(inD, outD);
+      const days = nights + 1;
       const rows = bookingType === "RESIDENCY"
         ? [
             meta?.roomName ? ["Room", meta.roomName] : null,
             meta?.acMode ? ["Preference", meta.acMode] : null,
-            ["Check-in Date", formatDisplayDate(meta?.date || selectedCheckDate)],
+            ["Check-in / Check-out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
+            ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
             allowedText ? ["Allowed Guests", allowedText] : null,
             meta?.addons ? ["Add-ons", meta.addons] : null,
             meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
@@ -829,13 +849,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             )
             .join("")}
         </div>
-        <div class="room-date-nav" id="roomDateNavWrap">
+        <div class="room-date-nav" id="roomDateNavWrap" style="flex-wrap:wrap; gap:8px;">
           <button type="button" class="room-date-step" id="roomDatePrevBtn" aria-label="Previous Day" title="Previous Day" ${selectedCheckDate <= getTodayIso() ? "disabled" : ""}>‹</button>
           <button type="button" class="room-date-picker" id="roomDatePickerLabel" title="Select Check-in Date">
+            <span style="font-size:11px; color:var(--gold-muted); margin-right:3px;">In:</span>
             <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
             <span aria-hidden="true">📅</span>
           </button>
           <button type="button" class="room-date-step" id="roomDateNextBtn" aria-label="Next Day" title="Next Day">›</button>
+          <label class="room-date-picker" style="gap:5px; padding:4px 8px;" title="Select Check-out Date">
+            <span style="font-size:11px; color:var(--gold-muted);">Out:</span>
+            <input type="date" id="roomCheckOutInput" min="${addDaysToIso(selectedCheckDate, 1)}" value="${selectedCheckOutDate}" style="border:none; background:transparent; font-size:12px; font-weight:600; color:var(--bg-maroon); cursor:pointer; outline:none;" />
+          </label>
           <div id="userCalPopover" class="user-cal-popover" hidden></div>
         </div>
       </div>
@@ -860,10 +885,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
+    if (!selectedCheckOutDate || selectedCheckOutDate <= selectedCheckDate) {
+      selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
+    }
+    const stayNights = diffNights(selectedCheckDate, selectedCheckOutDate);
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
     const hasClimate = acOk || nonAcOk;
-    const isDateBooked = Array.isArray(bookedDatesByRoom[room.id]) && bookedDatesByRoom[room.id].includes(selectedCheckDate);
+    const roomBookedSet = new Set(Array.isArray(bookedDatesByRoom[room.id]) ? bookedDatesByRoom[room.id] : []);
+    const isDateBooked = (() => {
+      for (let i = 0; i < stayNights; i++) {
+        if (roomBookedSet.has(addDaysToIso(selectedCheckDate, i))) return true;
+      }
+      return false;
+    })();
     const isRoomUnavailable = room.availability === "Unavailable" || isDateBooked;
     const benefitsList = getRoomBenefits(room);
     const compList = getRoomComplimentary(room);
@@ -926,7 +961,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const discountPerRoom = calcOfferDiscount(baseNum, offerText);
-    const totalDiscount = discountPerRoom * selectedRoomCount;
+    const totalDiscount = discountPerRoom * selectedRoomCount * stayNights;
 
     const wrapBooked = (innerHtml) => {
       if (!isRoomUnavailable) return `<div class="room-content-wrap">${innerHtml}</div>`;
@@ -960,7 +995,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div>
             <p class="price-label">Estimated Total</p>
             <p class="package-price-value">${baseNum > 0 ? escapeHtml(formatRupees(Math.max(0, baseNum - discountPerRoom))) : escapeHtml(basePriceStr)}</p>
-            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · per night</p>
+            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayNights + 1} ${stayNights + 1 === 1 ? "Day" : "Days"} / ${stayNights} ${stayNights === 1 ? "Night" : "Nights"}</p>
           </div>
           <button type="button" class="btn btn-maroon" disabled>
             <span>Booked</span>
@@ -997,7 +1032,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       .join("");
 
     const lines = [
-      `<div class="price-line"><span>${selectedRoomCount} × Room (${modeLabel})</span><span>${baseNum > 0 ? formatRupees(baseNum * selectedRoomCount) : escapeHtml(basePriceStr)}</span></div>`,
+      `<div class="price-line"><span>${selectedRoomCount} × Room (${modeLabel}) · ${stayNights} ${stayNights === 1 ? "Night" : "Nights"}</span><span>${baseNum > 0 ? formatRupees(baseNum * selectedRoomCount * stayNights) : escapeHtml(basePriceStr)}</span></div>`,
     ];
 
     let fixedAddonTotal = 0;
@@ -1009,9 +1044,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           variableAddonNames.push(qty > 1 ? `${addon.label} (${qty}×)` : addon.label);
           lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}${qty > 1 ? ` (${qty}×)` : ""}</span><span>As per order</span></div>`);
         } else {
-          const p = Number(addon.price || 0) * selectedRoomCount * qty;
+          const p = Number(addon.price || 0) * selectedRoomCount * qty * stayNights;
           fixedAddonTotal += p;
-          const multLabel = qty > 1 ? `${selectedRoomCount}×${qty}` : `${selectedRoomCount}×`;
+          const multLabel = qty > 1 ? `${selectedRoomCount}×${qty}×${stayNights}N` : `${selectedRoomCount}×${stayNights}N`;
           lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)} (${multLabel})</span><span>${formatRupees(p)}</span></div>`);
         }
       }
@@ -1021,7 +1056,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       lines.push(`<div class="price-line muted"><span>Complimentary (${escapeHtml(compList.join(", "))})</span><span>Included</span></div>`);
     }
 
-    const originalTotal = baseNum * selectedRoomCount + fixedAddonTotal;
+    const originalTotal = baseNum * selectedRoomCount * stayNights + fixedAddonTotal;
     const grandTotal = Math.max(0, originalTotal - totalDiscount);
     const baseTotalStr = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
     const origTotalStr = baseNum > 0 && totalDiscount > 0 ? `<span class="price-strike">${escapeHtml(formatRupees(originalTotal))}</span>` : "";
@@ -1103,7 +1138,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <p class="price-label">Estimated Total</p>
           <p class="package-price-value">${origTotalStr}${escapeHtml(totalDisplay)}</p>
           ${savingsHtml}
-          <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · per night</p>
+          <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayNights + 1} ${stayNights + 1 === 1 ? "Day" : "Days"} / ${stayNights} ${stayNights === 1 ? "Night" : "Nights"}</p>
         </div>
         <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
           <span>Book ${escapeHtml(roomTitle)}  ↗</span>
@@ -1205,6 +1240,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         {
           roomName: roomTitle,
           acMode: modeLabel,
+          date: selectedCheckDate,
+          checkOut: selectedCheckOutDate,
+          nights: stayNights,
           guests: guestsOptionEnabled ? selectedGuestCount : 1,
           guestsOptionEnabled,
           guestLimitEnabled,
@@ -1327,6 +1365,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function bindRoomDateNav() {
+    document.getElementById("roomCheckOutInput")?.addEventListener("change", (e) => {
+      if (e.target.value && e.target.value > selectedCheckDate) {
+        selectedCheckOutDate = e.target.value;
+      } else {
+        selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
+      }
+      renderResidencyForm();
+    });
     document.getElementById("roomDatePrevBtn")?.addEventListener("click", () => shiftCheckDate(-1));
     document.getElementById("roomDateNextBtn")?.addEventListener("click", () => shiftCheckDate(1));
     document.getElementById("roomDatePickerLabel")?.addEventListener("click", (e) => {
@@ -2119,6 +2165,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const combinedNotes = [
       primary.email ? `Email: ${primary.email}` : "",
       primary.address ? `Address: ${primary.address}` : "",
+      pendingBookingType === "RESIDENCY" && pendingBookingMeta.checkOut ? `Check-out: ${pendingBookingMeta.checkOut}` : "",
+      pendingBookingType === "RESIDENCY" && pendingBookingMeta.nights ? `Days: ${pendingBookingMeta.nights}` : "",
       guestSummary ? `Guests: ${guestSummary}` : "",
     ]
       .filter(Boolean)

@@ -2930,25 +2930,7 @@ document.addEventListener("DOMContentLoaded", () => {
     container.querySelectorAll("[data-b-edit]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const id = Number(btn.dataset.bEdit);
-        const b = cachedBookings.find((x) => Number(x.id) === id);
-        if (!b) return;
-        const parsed = parseBookingGuestNotes(b.notes);
-        const modal = document.getElementById("adminEditBookingModal");
-        if (!modal) return;
-        modal.dataset.bookingId = String(id);
-        document.getElementById("ebName").value = b.customerName || "";
-        document.getElementById("ebPhone").value = b.phone || "";
-        document.getElementById("ebRoom").value = b.roomName || "";
-        document.getElementById("ebAc").value = b.acMode === "Non-AC" ? "Non-AC" : "AC";
-        document.getElementById("ebCheckIn").value = b.preferredDate || "";
-        const days = parsed.days || 1;
-        document.getElementById("ebCheckOut").value = parsed.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, days) : "");
-        document.getElementById("ebGuests").value = String(b.guestCount || 1);
-        document.getElementById("ebTotal").value = b.estimatedTotal || "";
-        document.getElementById("ebAddons").value = b.addons || "";
-        document.getElementById("ebStatus").value = b.status || "Confirmed";
-        modal.hidden = false;
+        openEditBookingModal(Number(btn.dataset.bEdit));
       });
     });
 
@@ -3787,6 +3769,217 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  let ebSelectedAddons = new Map();
+
+  function parseRupeeInt(str) {
+    const m = String(str || "").replace(/,/g, "").match(/\d+/);
+    return m ? Number(m[0]) : 0;
+  }
+
+  function formatRupeeVal(n) {
+    return `₹ ${Math.max(0, Number(n || 0)).toLocaleString("en-IN")}`;
+  }
+
+  function getRoomsListForEdit() {
+    return Array.isArray(siteData.residency?.roomOptions) && siteData.residency.roomOptions.length
+      ? siteData.residency.roomOptions
+      : DEFAULT_SITE_DATA.residency.roomOptions;
+  }
+
+  function syncEditBookingDynamicUI() {
+    const rooms = getRoomsListForEdit();
+    const roomSel = document.getElementById("ebRoom");
+    const acSel = document.getElementById("ebAc");
+    const guestsInp = document.getElementById("ebGuests");
+    const guestsLbl = document.getElementById("ebGuestsLabel");
+    const checkInInp = document.getElementById("ebCheckIn");
+    const checkOutInp = document.getElementById("ebCheckOut");
+    const totalInp = document.getElementById("ebTotal");
+    const addonsBox = document.getElementById("ebAddonsContainer");
+    const availNote = document.getElementById("ebAvailNote");
+
+    const room = rooms.find((r) => r.id === roomSel?.value) || rooms[0];
+    if (!room) return;
+
+    // 1. AC / Non-AC options based on room availability
+    const acOk = room.acAvailable !== false;
+    const nonAcOk = room.nonAcAvailable !== false;
+    const prevAc = acSel.value;
+    const acOpts = [];
+    if (acOk) acOpts.push(`<option value="AC">AC (${escapeAttr(room.acPrice || "₹ 1,800")})</option>`);
+    if (nonAcOk) acOpts.push(`<option value="Non-AC">Non-AC (${escapeAttr(room.nonAcPrice || "₹ 1,200")})</option>`);
+    if (!acOpts.length) acOpts.push(`<option value="AC">Standard</option>`);
+    acSel.innerHTML = acOpts.join("");
+    if ([...acSel.options].some((o) => o.value === prevAc)) acSel.value = prevAc;
+
+    // 2. Check-in / Check-out nights & availability warning
+    const inVal = checkInInp.value;
+    if (inVal) {
+      const minOut = addDaysIso(inVal, 1);
+      checkOutInp.min = minOut;
+      if (!checkOutInp.value || checkOutInp.value <= inVal) checkOutInp.value = minOut;
+    }
+    const nights = (/^\d{4}-\d{2}-\d{2}$/.test(checkInInp.value) && /^\d{4}-\d{2}-\d{2}$/.test(checkOutInp.value))
+      ? Math.max(1, Math.round((new Date(checkOutInp.value) - new Date(checkInInp.value)) / 86400000))
+      : 1;
+
+    // Check if room is unavailable or booked by another active booking on these nights
+    const editId = Number(document.getElementById("adminEditBookingModal")?.dataset.bookingId || 0);
+    const conflictBooking = cachedBookings.find((other) => {
+      if (Number(other.id) === editId) return false;
+      if (String(other.bookingType || "").toUpperCase() !== "RESIDENCY") return false;
+      if (["Cancelled", "Completed"].includes(other.status)) return false;
+      if (String(other.roomId || "").toLowerCase() !== String(room.id || "").toLowerCase()) return false;
+      const op = parseBookingGuestNotes(other.notes);
+      const oIn = other.preferredDate;
+      const oNights = op.days || 1;
+      for (let i = 0; i < nights; i++) {
+        const dStr = addDaysIso(inVal, i);
+        for (let j = 0; j < oNights; j++) {
+          if (dStr === addDaysIso(oIn, j)) return true;
+        }
+      }
+      return false;
+    });
+    if (availNote) {
+      if (room.availability === "Unavailable") {
+        availNote.textContent = "Note: Selected room is currently locked (Unavailable).";
+        availNote.hidden = false;
+      } else if (conflictBooking) {
+        availNote.textContent = `Warning: Room already has an active booking (#${conflictBooking.id}) overlapping these dates.`;
+        availNote.hidden = false;
+      } else {
+        availNote.hidden = true;
+      }
+    }
+
+    // 3. Add-ons applicable to this room
+    const masterAddons = Array.isArray(siteData.residency?.roomAddons) ? siteData.residency.roomAddons : [];
+    const appAddons = masterAddons.filter((a) => !Array.isArray(a.roomIds) || a.roomIds.includes(room.id));
+    addonsBox.innerHTML = appAddons.length
+      ? appAddons
+          .map((a) => {
+            const isSel = ebSelectedAddons.has(a.id);
+            const qty = ebSelectedAddons.get(a.id) || 1;
+            const maxQ = a.limitEnabled ? Math.max(1, Number(a.maxCount || 1)) : 1;
+            const pLabel = a.pricingType === "variable" ? "As per order" : formatRupeeVal(Number(a.price || 0) * qty * nights);
+            return `
+              <div class="eb-addon-row">
+                <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="checkbox" data-eba-cb="${escapeAttr(a.id)}" ${isSel ? "checked" : ""} />
+                  <span>${escapeAttr(a.label)}</span>
+                </label>
+                <span style="display:inline-flex; align-items:center; gap:8px;">
+                  ${isSel && a.limitEnabled ? `
+                    <span class="eb-addon-stepper">
+                      <button type="button" data-eba-minus="${escapeAttr(a.id)}">−</button>
+                      <span>${qty}</span>
+                      <button type="button" data-eba-plus="${escapeAttr(a.id)}" ${qty >= maxQ ? "disabled" : ""}>+</button>
+                    </span>
+                  ` : ""}
+                  <span class="helper-text" style="font-size:12px;">${pLabel}</span>
+                </span>
+              </div>
+            `;
+          })
+          .join("")
+      : `<span class="helper-text">No add-ons for this room.</span>`;
+
+    addonsBox.querySelectorAll("[data-eba-cb]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const aid = cb.dataset.ebaCb;
+        if (cb.checked) ebSelectedAddons.set(aid, 1);
+        else ebSelectedAddons.delete(aid);
+        syncEditBookingDynamicUI();
+      });
+    });
+    addonsBox.querySelectorAll("[data-eba-minus]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const aid = btn.dataset.ebaMinus;
+        const cur = ebSelectedAddons.get(aid) || 1;
+        if (cur > 1) ebSelectedAddons.set(aid, cur - 1);
+        syncEditBookingDynamicUI();
+      });
+    });
+    addonsBox.querySelectorAll("[data-eba-plus]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const aid = btn.dataset.ebaPlus;
+        const a = appAddons.find((x) => x.id === aid);
+        const maxQ = a?.limitEnabled ? Math.max(1, Number(a.maxCount || 1)) : 1;
+        const cur = ebSelectedAddons.get(aid) || 1;
+        ebSelectedAddons.set(aid, Math.min(maxQ, cur + 1));
+        syncEditBookingDynamicUI();
+      });
+    });
+
+    // 4. Guests max limit = Allowed Guests + Extra Bed Limit
+    const limitOn = room.guestLimitEnabled !== false;
+    const baseCap = limitOn ? Math.max(1, Number(String(room.capacity || "2").match(/\d+/)?.[0] || 2)) : 30;
+    const bedAddon = appAddons.find((a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""));
+    const bedMax = bedAddon ? (bedAddon.limitEnabled ? Math.max(1, Number(bedAddon.maxCount || 1)) : 1) : 0;
+    const maxGuests = limitOn ? baseCap + bedMax : 30;
+    guestsInp.min = "1";
+    guestsInp.max = String(maxGuests);
+    if (Number(guestsInp.value || 1) > maxGuests) guestsInp.value = String(maxGuests);
+    if (guestsLbl) guestsLbl.textContent = limitOn ? `Guests (Max ${maxGuests})` : "Guests";
+
+    // 5. Auto-calculate Estimated Amount (read-only)
+    const unitRoomPrice = acSel.value === "Non-AC" ? parseRupeeInt(room.nonAcPrice) : parseRupeeInt(room.acPrice);
+    let addonSum = 0;
+    let hasVarAddon = false;
+    appAddons.forEach((a) => {
+      if (ebSelectedAddons.has(a.id)) {
+        if (a.pricingType === "variable") hasVarAddon = true;
+        else addonSum += Number(a.price || 0) * (ebSelectedAddons.get(a.id) || 1) * nights;
+      }
+    });
+    const totalAmount = unitRoomPrice * nights + addonSum;
+    totalInp.value = `${formatRupeeVal(totalAmount)}${hasVarAddon ? " + Variable Add-ons" : ""}`;
+  }
+
+  function openEditBookingModal(id) {
+    const b = cachedBookings.find((x) => Number(x.id) === id);
+    if (!b) return;
+    const modal = document.getElementById("adminEditBookingModal");
+    if (!modal) return;
+    modal.dataset.bookingId = String(id);
+    const parsed = parseBookingGuestNotes(b.notes);
+
+    const rooms = getRoomsListForEdit();
+    const roomSel = document.getElementById("ebRoom");
+    roomSel.innerHTML = rooms.map((r) => `<option value="${escapeAttr(r.id)}">${escapeAttr(r.name || r.id)}</option>`).join("");
+    const matchedRoom = rooms.find((r) => r.id === b.roomId || (r.name && r.name === b.roomName)) || rooms[0];
+    if (matchedRoom) roomSel.value = matchedRoom.id;
+
+    document.getElementById("ebName").value = b.customerName || "";
+    document.getElementById("ebPhone").value = b.phone || "";
+    document.getElementById("ebAc").value = b.acMode === "Non-AC" ? "Non-AC" : "AC";
+    document.getElementById("ebCheckIn").value = b.preferredDate || "";
+    const days = parsed.days || 1;
+    document.getElementById("ebCheckOut").value = parsed.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, days) : "");
+    document.getElementById("ebGuests").value = String(b.guestCount || 1);
+    document.getElementById("ebStatus").value = b.status || "Confirmed";
+
+    // Pre-populate selected add-ons from booking's addons string
+    ebSelectedAddons = new Map();
+    const masterAddons = Array.isArray(siteData.residency?.roomAddons) ? siteData.residency.roomAddons : [];
+    String(b.addons || "").split(",").map((s) => s.trim()).filter(Boolean).forEach((tok) => {
+      const m = tok.match(/^(.+?)\s*(?:\((\d+)×\))?$/);
+      if (!m) return;
+      const lbl = m[1].trim().toLowerCase();
+      const qty = m[2] ? Math.max(1, Number(m[2])) : 1;
+      const found = masterAddons.find((a) => (a.label || "").trim().toLowerCase() === lbl);
+      if (found) ebSelectedAddons.set(found.id, qty);
+    });
+
+    syncEditBookingDynamicUI();
+    modal.hidden = false;
+  }
+
+  ["ebRoom", "ebAc", "ebCheckIn", "ebCheckOut"].forEach((eid) => {
+    document.getElementById(eid)?.addEventListener("change", syncEditBookingDynamicUI);
+  });
+
   const closeEditBookingModal = () => {
     const m = document.getElementById("adminEditBookingModal");
     if (m) m.hidden = true;
@@ -3798,16 +3991,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const id = Number(modal?.dataset.bookingId || 0);
     const b = cachedBookings.find((x) => Number(x.id) === id);
     if (!b) return;
+    const rooms = getRoomsListForEdit();
+    const room = rooms.find((r) => r.id === document.getElementById("ebRoom").value) || rooms[0];
     const parsed = parseBookingGuestNotes(b.notes);
     const checkIn = document.getElementById("ebCheckIn").value.trim();
     const checkOut = document.getElementById("ebCheckOut").value.trim();
-    let days = parsed.days || 1;
+    let days = 1;
     if (/^\d{4}-\d{2}-\d{2}$/.test(checkIn) && /^\d{4}-\d{2}-\d{2}$/.test(checkOut)) {
       const diff = Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000);
       if (diff >= 1) days = diff;
     }
     parsed.days = days;
     parsed.checkOut = checkOut || (checkIn ? addDaysIso(checkIn, days) : "");
+
+    const masterAddons = Array.isArray(siteData.residency?.roomAddons) ? siteData.residency.roomAddons : [];
+    const appAddons = masterAddons.filter((a) => !Array.isArray(a.roomIds) || a.roomIds.includes(room?.id));
+    const addonLabels = appAddons
+      .filter((a) => ebSelectedAddons.has(a.id))
+      .map((a) => {
+        const qty = ebSelectedAddons.get(a.id) || 1;
+        return a.limitEnabled && qty > 1 ? `${a.label} (${qty}×)` : a.label;
+      });
     const updatedNotes = rebuildBookingGuestNotes(parsed, parsed.guests);
 
     try {
@@ -3820,12 +4024,13 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({
           customerName: document.getElementById("ebName").value.trim(),
           phone: document.getElementById("ebPhone").value.trim(),
-          roomName: document.getElementById("ebRoom").value.trim(),
+          roomId: room?.id || b.roomId,
+          roomName: room?.name || b.roomName,
           acMode: document.getElementById("ebAc").value,
           preferredDate: checkIn,
-          guestCount: Math.max(1, Number(document.getElementById("ebGuests").value || 1)),
+          guestCount: Math.max(1, Math.min(Number(document.getElementById("ebGuests").max || 30), Number(document.getElementById("ebGuests").value || 1))),
           estimatedTotal: document.getElementById("ebTotal").value.trim(),
-          addons: document.getElementById("ebAddons").value.trim(),
+          addons: addonLabels.join(", "),
           status: document.getElementById("ebStatus").value,
           notes: updatedNotes,
         }),

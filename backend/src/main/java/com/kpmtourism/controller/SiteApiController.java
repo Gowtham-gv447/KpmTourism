@@ -260,9 +260,10 @@ public class SiteApiController {
                 .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
                 .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
                 .filter(b -> b.getRoomId() != null && !b.getRoomId().isBlank() && b.getPreferredDate() != null && !b.getPreferredDate().isBlank())
-                .forEach(b -> bookedDatesByRoom
-                        .computeIfAbsent(b.getRoomId(), k -> new ArrayList<>())
-                        .add(b.getPreferredDate().trim()));
+                .forEach(b -> {
+                    List<String> target = bookedDatesByRoom.computeIfAbsent(b.getRoomId(), k -> new ArrayList<>());
+                    target.addAll(extractStayDates(b.getPreferredDate(), b.getNotes()));
+                });
         bookedDatesByRoom.replaceAll((k, v) -> v.stream().distinct().sorted().toList());
         residency.put("bookedDatesByRoom", bookedDatesByRoom);
 
@@ -316,13 +317,15 @@ public class SiteApiController {
                                 .body(Map.of("error", "Selected room is already booked"));
                     }
                     final String finalRoomCode = targetRoom.getCode();
-                    boolean dateAlreadyBooked = !preferredDate.isBlank() && bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                    Set<String> requestedDates = new LinkedHashSet<>(extractStayDates(preferredDate, strRaw(body.get("notes"))));
+                    boolean dateAlreadyBooked = !requestedDates.isEmpty() && bookingRepo.findAllByOrderByCreatedAtDesc().stream()
                             .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
                             .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
-                            .anyMatch(b -> finalRoomCode.equalsIgnoreCase(b.getRoomId()) && preferredDate.equals(b.getPreferredDate()));
+                            .filter(b -> finalRoomCode.equalsIgnoreCase(b.getRoomId()))
+                            .anyMatch(b -> extractStayDates(b.getPreferredDate(), b.getNotes()).stream().anyMatch(requestedDates::contains));
                     if (dateAlreadyBooked) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
-                                .body(Map.of("error", "Selected room is already booked on " + preferredDate));
+                                .body(Map.of("error", "Selected room is already booked for one or more selected stay dates"));
                     }
                     roomId = finalRoomCode;
                 }
@@ -919,6 +922,32 @@ public class SiteApiController {
             return Integer.parseInt(String.valueOf(v).trim());
         } catch (NumberFormatException ignored) {
             return defaultVal;
+        }
+    }
+
+    private List<String> extractStayDates(String preferredDate, String notes) {
+        if (preferredDate == null || preferredDate.isBlank()) return List.of();
+        String start = preferredDate.trim();
+        try {
+            java.time.LocalDate inDate = java.time.LocalDate.parse(start);
+            java.time.LocalDate outDate = inDate.plusDays(1);
+            if (notes != null && !notes.isBlank()) {
+                Matcher outM = Pattern.compile("(?:^|\\|\\s*)Check-out:\\s*(\\d{4}-\\d{2}-\\d{2})", Pattern.CASE_INSENSITIVE).matcher(notes);
+                if (outM.find()) {
+                    java.time.LocalDate parsedOut = java.time.LocalDate.parse(outM.group(1));
+                    if (parsedOut.isAfter(inDate)) {
+                        outDate = parsedOut;
+                    }
+                }
+            }
+            List<String> dates = new ArrayList<>();
+            long nights = Math.min(30, java.time.temporal.ChronoUnit.DAYS.between(inDate, outDate));
+            for (long i = 0; i < Math.max(1, nights); i++) {
+                dates.add(inDate.plusDays(i).toString());
+            }
+            return dates;
+        } catch (Exception ignored) {
+            return List.of(start);
         }
     }
 

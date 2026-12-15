@@ -453,6 +453,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.body.style.overflow = "hidden";
   }
 
+  function showBookingConfirmedSequence() {
+    const existing = document.getElementById("bookingConfirmedPopup");
+    if (existing) existing.remove();
+
+    const el = document.createElement("div");
+    el.id = "bookingConfirmedPopup";
+    el.className = "booking-confirmed-popup";
+    el.setAttribute("role", "status");
+    el.innerHTML = `
+      <span class="booking-confirmed-icon" aria-hidden="true">✓</span>
+      <span class="booking-confirmed-text">Booking Confirmed</span>
+    `;
+    document.body.appendChild(el);
+
+    // Phase 1: Stay centered for 2 seconds, then slow-motion glide to top-right corner
+    setTimeout(() => {
+      el.classList.add("is-corner");
+    }, 2000);
+
+    // Phase 2+3: 1.1s glide + 2s stay in top-right corner = 5100ms, then collapse from left to right
+    setTimeout(() => {
+      el.style.width = `${el.offsetWidth}px`;
+      void el.offsetWidth;
+      el.classList.add("is-collapsing");
+    }, 5100);
+
+    // Phase 4: Remove after 0.9s collapse finishes
+    setTimeout(() => {
+      el.remove();
+    }, 6100);
+  }
+
   function closeModal() {
     modal.hidden = true;
     document.body.style.overflow = "";
@@ -2105,10 +2137,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     bookingForm.hidden = true;
     const mTitle = document.getElementById("modalTitle");
     const mSub = document.getElementById("modalSubtitle");
-    if (mTitle) mTitle.hidden = true;
-    if (mSub) mSub.hidden = true;
     if (btn) btn.disabled = false;
-    modalSuccess.hidden = false;
+    closeModal();
+    showBookingConfirmedSequence();
   });
 
   function escapeHtml(str) {

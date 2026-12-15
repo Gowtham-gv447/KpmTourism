@@ -3400,3 +3400,67 @@ body.intro-running .logo-link .logo-img {
   overflow-y: auto;
   padding-bottom: 16px;
 }
+
+/* Booking Confirmed Animated Popup */
+.booking-confirmed-popup {
+  position: fixed;
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+  z-index: 9999;
+  background: linear-gradient(135deg, #fffdf9 0%, #fdf3e1 100%);
+  border: 1.5px solid var(--bg-maroon);
+  border-radius: 10px;
+  padding: 16px 24px;
+  box-shadow: 0 14px 38px rgba(101, 20, 20, 0.22);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition:
+    top 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    right 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.9s ease-in-out,
+    padding-left 0.9s ease-in-out,
+    padding-right 0.9s ease-in-out,
+    border-width 0.9s ease-in-out,
+    opacity 0.9s ease-in-out;
+}
+
+.booking-confirmed-popup.is-corner {
+  top: 24px;
+  right: 24px;
+  transform: translate(0, 0);
+}
+
+.booking-confirmed-popup.is-collapsing {
+  width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-width: 0 !important;
+  opacity: 0;
+}
+
+.booking-confirmed-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: #166534;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.booking-confirmed-text {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--bg-maroon);
+}

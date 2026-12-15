@@ -1344,6 +1344,7 @@ button {
   width: 34px;
   height: 32px;
   padding: 0 !important;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -3521,53 +3521,26 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  document.getElementById("alertPdfDownloadBtn")?.addEventListener("click", () => {
-    const rows = Array.isArray(allBookings) ? allBookings : [];
-    const bodyRows = [];
-    rows.forEach((b, i) => {
-      const sNo = rows.length - i;
-      const parsed = parseBookingGuestNotes(b.notes);
-      const guestRows = parsed.guests.length
-        ? parsed.guests
-        : [{ name: b.customerName || "—", age: "—", aadhaar: "—", isPrimary: true }];
-      guestRows.forEach((g, gIdx) => {
-        const first = gIdx === 0;
-        bodyRows.push([
-          first ? String(sNo) : "",
-          `#${b.id ?? ""}`,
-          first ? (b.customerName || "—") : "",
-          g.isPrimary ? (b.phone || "—") : "",
-          g.isPrimary ? (parsed.email || "—") : "",
-          g.isPrimary ? (parsed.address || "—") : "",
-          first ? (b.preferredDate || "—") : "",
-          first ? (b.roomName || b.experience || b.bookingType || "—") : "",
-          `Guest ${gIdx + 1}`,
-          g.name || "—",
-          g.age || "—",
-          g.aadhaar || "—",
-          g.isPrimary ? "Primary" : "Guest",
-          first ? (b.estimatedTotal || "—") : "",
-          first ? (b.status || "Confirmed") : "",
-        ]);
+  document.getElementById("alertPdfDownloadBtn")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/bookings/export.pdf`, {
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
       });
-    });
-
-    if (window.jspdf && window.jspdf.jsPDF) {
-      const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-      doc.setFontSize(14);
-      doc.setTextColor(92, 26, 26);
-      doc.text("Srineevasa Residency & Kanchi Tours — Customer Bookings", 28, 30);
-      doc.autoTable({
-        startY: 42,
-        margin: { left: 20, right: 20 },
-        styles: { fontSize: 7, cellPadding: 3 },
-        headStyles: { fillColor: [92, 26, 26], textColor: 255 },
-        head: [["S.No", "ID", "Primary Guest", "Phone", "Email", "Address", "Date", "Room / Exp", "Guest #", "Guest Name", "Age", "Aadhaar", "Role", "Total", "Status"]],
-        body: bodyRows,
-      });
-      doc.save(`kpmtourism-bookings-${new Date().toISOString().slice(0, 10)}.pdf`);
-      return;
+      if (!res.ok) {
+        showToast("Unable to download bookings PDF.", "error");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kpmtourism-bookings-${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      showToast("Network error while downloading PDF.", "error");
     }
-    showToast("PDF library loading — please try again in a moment.", "warning");
   });
 });

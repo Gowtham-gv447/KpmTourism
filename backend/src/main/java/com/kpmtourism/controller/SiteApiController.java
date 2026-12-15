@@ -14,6 +14,18 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.lowagie.text.Document;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.net.http.HttpClient;
@@ -914,6 +926,108 @@ public class SiteApiController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         return buildBookingsCsvResponse();
+    }
+
+    @GetMapping(value = "/admin/bookings/export.pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> exportBookingsPdf(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            List<BookingRequest> list = new ArrayList<>(bookingRepo.findAll());
+            list.sort((a, b) -> {
+                if (a.getCreatedAt() == null && b.getCreatedAt() == null) return 0;
+                if (a.getCreatedAt() == null) return 1;
+                if (b.getCreatedAt() == null) return -1;
+                return b.getCreatedAt().compareTo(a.getCreatedAt());
+            });
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            Document doc = new Document(PageSize.A4.rotate(), 18, 18, 22, 22);
+            PdfWriter.getInstance(doc, baos);
+            doc.open();
+
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, new Color(92, 26, 26));
+            Paragraph title = new Paragraph("Srineevasa Residency & Kanchi Tours - Customer Bookings", titleFont);
+            title.setSpacingAfter(10f);
+            doc.add(title);
+
+            String[] headers = {"S.No", "ID", "Primary Guest", "Phone", "Email", "Address", "Date", "Room / Exp", "Guest #", "Guest Name", "Age", "Aadhaar", "Role", "Total", "Status"};
+            PdfPTable table = new PdfPTable(headers.length);
+            table.setWidthPercentage(100);
+            table.setWidths(new float[]{3.2f, 3.5f, 7f, 6.5f, 8f, 9f, 6f, 10f, 5f, 7f, 3f, 8f, 4.5f, 5.5f, 5.5f});
+
+            Font headFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7, Color.WHITE);
+            Font cellFont = FontFactory.getFont(FontFactory.HELVETICA, 6.8f, Color.BLACK);
+            for (String h : headers) {
+                PdfPCell c = new PdfPCell(new Phrase(h, headFont));
+                c.setBackgroundColor(new Color(92, 26, 26));
+                c.setPadding(4f);
+                c.setHorizontalAlignment(Element.ALIGN_LEFT);
+                table.addCell(c);
+            }
+
+            Pattern emailPat = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
+            Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
+            Pattern guestsPat = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+            Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+
+            int sNo = list.size();
+            for (BookingRequest b : list) {
+                int currentSno = sNo--;
+                String rawNotes = b.getNotes() != null ? b.getNotes().trim() : "";
+                Matcher em = emailPat.matcher(rawNotes);
+                String email = em.find() ? em.group(1).trim() : "";
+                Matcher am = addrPat.matcher(rawNotes);
+                String address = am.find() ? am.group(1).trim() : "";
+                Matcher gm = guestsPat.matcher(rawNotes);
+                List<String[]> guestRows = new ArrayList<>();
+                if (gm.find()) {
+                    for (String part : gm.group(1).split("\\s*;\\s*")) {
+                        Matcher sg = singleGuestPat.matcher(part.trim());
+                        if (sg.matches()) {
+                            boolean isPrim = sg.group(4) != null && !sg.group(4).isBlank();
+                            guestRows.add(new String[]{sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest"});
+                        }
+                    }
+                }
+                if (guestRows.isEmpty()) {
+                    guestRows.add(new String[]{b.getCustomerName() != null ? b.getCustomerName() : "", "", "", "Primary"});
+                }
+                for (int idx = 0; idx < guestRows.size(); idx++) {
+                    String[] g = guestRows.get(idx);
+                    boolean first = (idx == 0);
+                    boolean isPrim = "Primary".equals(g[3]);
+                    String[] vals = {
+                        first ? String.valueOf(currentSno) : "",
+                        "#" + b.getId(),
+                        first && b.getCustomerName() != null ? b.getCustomerName() : "",
+                        isPrim && b.getPhone() != null ? b.getPhone() : "",
+                        isPrim ? email : "",
+                        isPrim ? address : "",
+                        first && b.getPreferredDate() != null ? b.getPreferredDate() : "",
+                        first && b.getExperience() != null ? b.getExperience() : "",
+                        "Guest " + (idx + 1),
+                        g[0], g[1], g[2], g[3],
+                        first && b.getEstimatedTotal() != null ? b.getEstimatedTotal() : "",
+                        first && b.getStatus() != null ? b.getStatus() : ""
+                    };
+                    for (String v : vals) {
+                        PdfPCell c = new PdfPCell(new Phrase(v, cellFont));
+                        c.setPadding(3.5f);
+                        table.addCell(c);
+                    }
+                }
+            }
+            doc.add(table);
+            doc.close();
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"kpmtourism-bookings.pdf\"")
+                    .body(baos.toByteArray());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @GetMapping(value = "/admin/bookings/export.csv", produces = "text/csv; charset=UTF-8")

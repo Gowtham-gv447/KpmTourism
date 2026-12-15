@@ -354,7 +354,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="guest-card-grid">
             <label class="form-field">
               <span>Full Name <span style="color:#b91c1c;">*</span></span>
-              <input type="text" data-g-name maxlength="40" value="${escapeHtml(g.name || "")}" placeholder="Enter your name" required />
+              <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter your name" required />
             </label>
             <label class="form-field">
               <span>Age <span style="color:#b91c1c;">*</span></span>
@@ -387,7 +387,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const EMAIL_REGEX = /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
     listEl.querySelectorAll("[data-g-name]").forEach((inp) => {
-      const cleanName = (raw) => String(raw || "").replace(/[^\p{L}\s]/gu, "").replace(/^\s+/, "").replace(/\s{2,}/g, " ").slice(0, 40);
+      const cleanName = (raw) => String(raw || "").replace(/[^\p{L}\s]/gu, "").replace(/^\s+/, "").replace(/\s{2,}/g, " ").slice(0, 20);
       inp.value = cleanName(inp.value);
       inp.addEventListener("input", () => {
         const cleaned = cleanName(inp.value);

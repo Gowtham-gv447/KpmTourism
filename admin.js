@@ -3815,8 +3815,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 2. Check-in / Check-out nights & availability warning
     const inVal = checkInInp.value;
     if (inVal) {
-      const minOut = addDaysIso(inVal, 1);
-      if (!checkOutInp.value || checkOutInp.value <= inVal) checkOutInp.value = minOut;
+      if (!checkOutInp.value || checkOutInp.value < inVal) checkOutInp.value = inVal;
     }
     const inTextEl = document.getElementById("ebCheckInText");
     const outTextEl = document.getElementById("ebCheckOutText");
@@ -4004,8 +4003,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const now = new Date();
     const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const checkIn = document.getElementById("ebCheckIn").value || todayIso;
-    const checkOut = document.getElementById("ebCheckOut").value || addDaysIso(checkIn, 1);
-    const minSelectableIso = mode === "out" ? addDaysIso(checkIn, 1) : todayIso;
+    const checkOut = document.getElementById("ebCheckOut").value || checkIn;
+    const minSelectableIso = mode === "out" ? checkIn : todayIso;
     const minParts = minSelectableIso.split("-").map(Number);
     const minYear = minParts[0];
     const minMonth = minParts[1] - 1;
@@ -4033,10 +4032,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const isFullLocked = room?.availability === "Unavailable";
     const bookedDates = getEbRoomBookedSet(roomId, editId);
 
-    const hasConflict = (startIso, endExclusiveIso) => {
+    const hasConflict = (startIso, endInclusiveIso) => {
       if (isFullLocked) return true;
       let cur = startIso;
-      for (let g = 0; g < 60 && cur < endExclusiveIso; g++) {
+      for (let g = 0; g < 60 && cur <= endInclusiveIso; g++) {
         if (bookedDates.has(cur)) return true;
         cur = addDaysIso(cur, 1);
       }
@@ -4069,14 +4068,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const applyRange = (endIso) => {
       pop.querySelectorAll("[data-ebcal-day]").forEach((btn) => btn.classList.remove("range-hover-ok", "range-hover-conflict"));
-      if (mode !== "out" || !endIso || endIso <= checkIn) return;
+      if (mode !== "out" || !endIso || endIso < checkIn) return;
       const cls = hasConflict(checkIn, endIso) ? "range-hover-conflict" : "range-hover-ok";
       pop.querySelectorAll("[data-ebcal-day]").forEach((btn) => {
         const dIso = btn.dataset.ebcalDay;
         if (dIso >= checkIn && dIso <= endIso) btn.classList.add(cls);
       });
     };
-    if (mode === "out" && checkOut > checkIn) applyRange(checkOut);
+    if (mode === "out" && checkOut >= checkIn) applyRange(checkOut);
 
     pop.querySelector("[data-ebcal-prev]")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -4107,8 +4106,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (picked < minSelectableIso) return;
         if (mode === "in") {
           document.getElementById("ebCheckIn").value = picked;
-          if (!document.getElementById("ebCheckOut").value || document.getElementById("ebCheckOut").value <= picked) {
-            document.getElementById("ebCheckOut").value = addDaysIso(picked, 1);
+          if (!document.getElementById("ebCheckOut").value || document.getElementById("ebCheckOut").value < picked) {
+            document.getElementById("ebCheckOut").value = picked;
           }
         } else {
           document.getElementById("ebCheckOut").value = picked;

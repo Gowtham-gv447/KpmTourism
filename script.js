@@ -209,13 +209,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   let selectedRoomIndex = 0;
   let selectedRoomCount = 1;
   let selectedGuestCount = 2;
-  let selectedCheckDate = (() => {
+  function getTodayIso() {
     const d = new Date();
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
-  })();
+  }
+
+  let selectedCheckDate = getTodayIso();
   let selectedAcMode = "ac";
   let currentMediaIndex = 0;
   let pendingBookingType = "TOUR";
@@ -310,7 +312,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       guestsInput.value = meta?.guests || 2;
     }
     const dateInput = bookingForm?.querySelector('input[name="date"]');
-    if (dateInput) dateInput.value = meta?.date || selectedCheckDate;
+    if (dateInput) {
+      const todayIso = getTodayIso();
+      dateInput.min = todayIso;
+      const val = meta?.date || selectedCheckDate;
+      dateInput.value = val < todayIso ? todayIso : val;
+    }
 
     const extraRow = document.getElementById("modalExtraDateRow");
     if (extraRow) extraRow.hidden = bookingType === "RESIDENCY";
@@ -662,7 +669,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             .join("")}
         </div>
         <div class="room-date-nav" id="roomDateNavWrap">
-          <button type="button" class="room-date-step" id="roomDatePrevBtn" aria-label="Previous Day" title="Previous Day">‹</button>
+          <button type="button" class="room-date-step" id="roomDatePrevBtn" aria-label="Previous Day" title="Previous Day" ${selectedCheckDate <= getTodayIso() ? "disabled" : ""}>‹</button>
           <button type="button" class="room-date-picker" id="roomDatePickerLabel" title="Select Check-in Date">
             <span id="roomDateText">${escapeHtml(formatDisplayDate(selectedCheckDate))}</span>
             <span aria-hidden="true">📅</span>
@@ -1053,13 +1060,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function shiftCheckDate(deltaDays) {
+    const todayIso = getTodayIso();
     const parts = selectedCheckDate.split("-");
     const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
     d.setDate(d.getDate() + deltaDays);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
-    selectedCheckDate = `${y}-${m}-${day}`;
+    const nextIso = `${y}-${m}-${day}`;
+    selectedCheckDate = nextIso < todayIso ? todayIso : nextIso;
     renderResidencyForm();
   }
 
@@ -1068,6 +1077,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderUserCalPopover() {
     const pop = document.getElementById("userCalPopover");
     if (!pop) return;
+    const todayIso = getTodayIso();
+    const nowDate = new Date();
+    const todayYear = nowDate.getFullYear();
+    const todayMonth = nowDate.getMonth();
+    if (selectedCheckDate < todayIso) selectedCheckDate = todayIso;
+
     const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length
       ? siteData.residency.roomOptions
       : DEFAULT_SITE_DATA.residency.roomOptions;
@@ -1079,7 +1094,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       const parts = selectedCheckDate.split("-");
       userCalView = { year: Number(parts[0]), month: Number(parts[1]) - 1 };
     }
+    if (userCalView.year < todayYear || (userCalView.year === todayYear && userCalView.month < todayMonth)) {
+      userCalView = { year: todayYear, month: todayMonth };
+    }
     const { year, month } = userCalView;
+    const isPrevMonthBlocked = year < todayYear || (year === todayYear && month <= todayMonth);
     const monthTitle = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
     const firstDow = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1088,15 +1107,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     for (let e = 0; e < firstDow; e++) cells.push(`<div class="user-cal-day is-empty"></div>`);
     for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const isPast = iso < todayIso;
       const isBooked = isFullLocked || bookedDates.has(iso);
       const isSel = iso === selectedCheckDate;
-      const cls = ["user-cal-day", isBooked ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
-      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}">${d}</button>`);
+      const cls = ["user-cal-day", isPast ? "is-past" : "", isBooked && !isPast ? "is-booked" : "", isSel ? "is-selected" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ucal-day="${iso}" ${isPast ? "disabled" : ""}>${d}</button>`);
     }
 
     pop.innerHTML = `
       <div class="user-cal-head">
-        <button type="button" class="user-cal-nav-btn" id="uCalPrevBtn">‹</button>
+        <button type="button" class="user-cal-nav-btn" id="uCalPrevBtn" ${isPrevMonthBlocked ? "disabled" : ""}>‹</button>
         <span class="user-cal-title">${escapeHtml(monthTitle)}</span>
         <button type="button" class="user-cal-nav-btn" id="uCalNextBtn">›</button>
       </div>
@@ -1109,6 +1129,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     pop.querySelector("#uCalPrevBtn")?.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (isPrevMonthBlocked) return;
       userCalView.month -= 1;
       if (userCalView.month < 0) { userCalView.month = 11; userCalView.year -= 1; }
       renderUserCalPopover();
@@ -1119,9 +1140,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (userCalView.month > 11) { userCalView.month = 0; userCalView.year += 1; }
       renderUserCalPopover();
     });
-    pop.querySelectorAll("[data-ucal-day]").forEach((btn) => {
+    pop.querySelectorAll("[data-ucal-day]:not(:disabled)").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (btn.dataset.ucalDay < todayIso) return;
         selectedCheckDate = btn.dataset.ucalDay;
         pop.hidden = true;
         renderResidencyForm();
@@ -1352,11 +1374,57 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Render Packages Accordion
+  function getTempleTourPackages() {
+    const rawPkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    return rawPkgs.filter((p) => {
+      const temples = getTemplesForPkg(p);
+      const isSilkPkg = /\b(silk|saree|sarees|pattu)\b/i.test(p?.name || "") && temples.length === 0;
+      return !isSilkPkg;
+    });
+  }
+
+  function renderSilkSareeSpotlight() {
+    const mount = document.getElementById("silkSareeSpotlightMount");
+    if (!mount) return;
+    const saree = getSilkSareeConfig();
+    if (!saree.enabled) {
+      mount.innerHTML = "";
+      return;
+    }
+    const sareePriceLabel = saree.price > 0 ? formatRupees(saree.price) : "Complimentary";
+    mount.innerHTML = `
+      <div class="silk-saree-spotlight ${selectedSilkSaree ? "is-added" : ""}">
+        <div class="silk-saree-head">
+          <div>
+            <span class="silk-saree-eyebrow">Exclusive Guest Privilege</span>
+            <h3 class="silk-saree-title">${escapeHtml(saree.title)}</h3>
+          </div>
+          <span class="silk-saree-price-tag">${escapeHtml(sareePriceLabel)}</span>
+        </div>
+        <p class="silk-saree-desc">${escapeHtml(saree.subtitle)}</p>
+        <div class="silk-saree-perks">
+          <span class="silk-saree-perk">✓ Original Kanchipuram Pattu</span>
+          <span class="silk-saree-perk">✓ Trusted Weaver Showrooms</span>
+          <span class="silk-saree-perk">✓ Special Guest Discount</span>
+        </div>
+        <button type="button" class="silk-saree-action-btn ${selectedSilkSaree ? "is-added" : ""}" data-silk-saree-toggle aria-pressed="${selectedSilkSaree}">
+          ${selectedSilkSaree ? "✓ Added to Your Trip" : "+ Include Saree Shopping Assistance"}
+        </button>
+      </div>
+    `;
+    mount.querySelector("[data-silk-saree-toggle]")?.addEventListener("click", () => {
+      selectedSilkSaree = !selectedSilkSaree;
+      renderSilkSareeSpotlight();
+      updateTourPreview();
+    });
+  }
+
   function renderPackages() {
     if (!tourAccordionListEl) return;
-    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    const pkgs = getTempleTourPackages();
     if (!pkgs.length) {
       tourAccordionListEl.innerHTML = `<p class="room-option-desc">No packages available.</p>`;
+      renderSilkSareeSpotlight();
       return;
     }
 
@@ -1457,26 +1525,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                       : `<p class="room-option-desc">No transport options enabled.</p>`;
                   })()}
                 </div>
-                ${(() => {
-                  const saree = getSilkSareeConfig();
-                  if (!saree.enabled) return "";
-                  const sareePriceLabel = saree.price > 0 ? formatRupees(saree.price) : "Complimentary";
-                  return `
-                    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-cream);">
-                      <p class="room-option-desc" style="margin-bottom: 6px;">Optional Shopping Assistance (Available with any tour):</p>
-                      <button type="button" class="temple-choice ${selectedSilkSaree ? "selected" : ""}" data-silk-saree-toggle aria-pressed="${selectedSilkSaree}" style="justify-content: space-between; width: 100%; border-color: var(--gold-muted);">
-                        <span style="display:flex; align-items:center; gap:8px; text-align:left;">
-                          <span class="temple-checkbox" aria-hidden="true">${selectedSilkSaree ? "✓" : ""}</span>
-                          <span>
-                            <span class="temple-label" style="display:block; font-weight:600;">${escapeHtml(saree.title)}</span>
-                            <span style="display:block; font-size:11px; color:var(--brown);">${escapeHtml(saree.subtitle)}</span>
-                          </span>
-                        </span>
-                        <span style="font-size:12px; font-weight:600; color:var(--gold-muted); white-space:nowrap;">${escapeHtml(sareePriceLabel)}</span>
-                      </button>
-                    </div>
-                  `;
-                })()}
               </div>
             </div>
           </div>
@@ -1485,19 +1533,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }).join("");
 
     tourAccordionListEl.innerHTML = pkgsHtml;
-
-    tourAccordionListEl.querySelectorAll("[data-silk-saree-toggle]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedSilkSaree = !selectedSilkSaree;
-        tourAccordionListEl.querySelectorAll("[data-silk-saree-toggle]").forEach((b) => {
-          b.classList.toggle("selected", selectedSilkSaree);
-          b.setAttribute("aria-pressed", String(selectedSilkSaree));
-          const cb = b.querySelector(".temple-checkbox");
-          if (cb) cb.textContent = selectedSilkSaree ? "✓" : "";
-        });
-        updateTourPreview();
-      });
-    });
+    renderSilkSareeSpotlight();
 
     tourAccordionListEl.querySelectorAll("[data-transport]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1581,7 +1617,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function getCurrentTourSlides() {
-    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    const pkgs = getTempleTourPackages();
     const pkg = pkgs[selectedTourIndex] || pkgs[0];
     if (!pkg) return [{ name: "Tour Package", src: "assets/acea1.png", type: "image" }];
     const title = pkg.name || "Tour Package";
@@ -1643,7 +1679,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateTourPreview(animateSwipe = false) {
     if (!tourPhotoImgEl) return;
 
-    const pkgs = Array.isArray(siteData.packages) ? siteData.packages : [];
+    const pkgs = getTempleTourPackages();
     const pkg = pkgs[selectedTourIndex] || pkgs[0];
     if (!pkg) return;
 
@@ -1751,7 +1787,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   bookTourBtn?.addEventListener("click", () => {
-    const pkgs = siteData.packages || [];
+    const pkgs = getTempleTourPackages();
     if (selectedTourIndex < pkgs.length && pkgs[selectedTourIndex]) {
       const p = pkgs[selectedTourIndex];
       const durText = tourDurationBadgeEl?.textContent || p.duration || "";

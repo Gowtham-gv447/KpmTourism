@@ -1780,16 +1780,16 @@ document.addEventListener("DOMContentLoaded", () => {
               <input type="number" min="0" data-a-price value="${Number(a.price || 0)}" ${a.pricingType === "variable" ? "disabled" : ""} />
             </div>
           </label>
-          <label class="field" style="width:auto; min-width:110px; justify-content:center;">
+          <label class="field" style="width:auto; min-width:115px; justify-content:center;">
             <span>Count Limit</span>
             <span style="display:flex; align-items:center; gap:6px; height:38px;">
               <input type="checkbox" data-a-limit-enabled ${a.limitEnabled ? "checked" : ""} />
-              <span style="font-size:12px; color:#555;">Enable</span>
+              <span data-a-limit-status style="font-size:12px; font-weight:${a.limitEnabled ? "600" : "500"}; color:${a.limitEnabled ? "#166534" : "#8b7a72"};">${a.limitEnabled ? "Enabled" : "Disabled"}</span>
             </span>
           </label>
-          <label class="field" style="width:100px;">
-            <span>Max Count</span>
-            <input type="number" min="1" data-a-limit value="${Math.max(1, Number(a.maxCount || 1))}" ${a.limitEnabled ? "" : "disabled"} />
+          <label class="field" style="width:105px;">
+            <span data-a-limit-label style="color:${a.limitEnabled ? "" : "#8b7a72"};">${a.limitEnabled ? "Max Count" : "Default Count"}</span>
+            <input type="number" min="1" data-a-limit value="${a.limitEnabled ? Math.max(1, Number(a.maxCount || 1)) : 1}" ${a.limitEnabled ? "" : "readonly"} style="${a.limitEnabled ? "" : "background:#f5f2ed; color:#6b5c54; cursor:default;"}" />
           </label>
           <button type="button" class="btn btn-danger btn-sm" data-del-addon="${i}">Remove</button>
         </div>
@@ -1813,11 +1813,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-a-limit-enabled]").forEach((cb) => {
       cb.addEventListener("change", () => {
-        const limitInput = cb.closest(".item-box").querySelector("[data-a-limit]");
+        const box = cb.closest(".item-box");
+        const limitInput = box.querySelector("[data-a-limit]");
+        const statusEl = box.querySelector("[data-a-limit-status]");
+        const labelEl = box.querySelector("[data-a-limit-label]");
+        if (statusEl) {
+          statusEl.textContent = cb.checked ? "Enabled" : "Disabled";
+          statusEl.style.color = cb.checked ? "#166534" : "#8b7a72";
+          statusEl.style.fontWeight = cb.checked ? "600" : "500";
+        }
+        if (labelEl) {
+          labelEl.textContent = cb.checked ? "Max Count" : "Default Count";
+          labelEl.style.color = cb.checked ? "" : "#8b7a72";
+        }
         if (!limitInput) return;
-        limitInput.disabled = !cb.checked;
-        if (cb.checked && (!limitInput.value || Number(limitInput.value) < 1)) {
+        limitInput.readOnly = !cb.checked;
+        if (cb.checked) {
+          limitInput.style.background = "";
+          limitInput.style.color = "";
+          limitInput.style.cursor = "";
+          if (!limitInput.value || Number(limitInput.value) < 1) {
+            limitInput.value = "1";
+          }
+          limitInput.focus();
+        } else {
           limitInput.value = "1";
+          limitInput.style.background = "#f5f2ed";
+          limitInput.style.color = "#6b5c54";
+          limitInput.style.cursor = "default";
         }
       });
     });

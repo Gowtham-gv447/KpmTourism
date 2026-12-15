@@ -4,12 +4,15 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.*;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -33,6 +36,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -1260,49 +1265,357 @@ public class SiteApiController {
                 }
             }
 
+            Set<String> recipientEmails = new LinkedHashSet<>();
+            String rawNotes = saved.getNotes() != null ? saved.getNotes().trim() : "";
+            Matcher guestEmailMatcher = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE).matcher(rawNotes);
+            String primaryGuestEmail = guestEmailMatcher.find() ? guestEmailMatcher.group(1).trim() : "";
+            if (!primaryGuestEmail.isEmpty() && primaryGuestEmail.contains("@")) {
+                recipientEmails.add(primaryGuestEmail);
+            }
+
             if (emailEnabled && alerts.get("emailIds") instanceof List<?> emails) {
                 for (Object item : emails) {
                     if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
                         String email = strVal(m.get("email"));
-                        if (!email.isEmpty()) {
-                            System.out.println("[BOOKING ALERT][EMAIL] To=" + email
-                                    + " | Booking#" + saved.getId()
-                                    + " | Name=" + saved.getCustomerName()
-                                    + " | Phone=" + saved.getPhone()
-                                    + " | Date=" + saved.getPreferredDate()
-                                    + " | Details=" + saved.getExperience());
-                            if (mailSender != null && mailFrom != null && !mailFrom.isBlank()) {
-                                try {
-                                    SimpleMailMessage mail = new SimpleMailMessage();
-                                    mail.setFrom(mailFrom);
-                                    mail.setTo(email);
-                                    mail.setSubject("New Booking #" + saved.getId() + " - " + saved.getCustomerName());
-                                    mail.setText("New Booking Received:\n\n"
-                                            + "Booking ID: #" + saved.getId() + "\n"
-                                            + "Type: " + saved.getBookingType() + "\n"
-                                            + "Customer Name: " + saved.getCustomerName() + "\n"
-                                            + "Phone: " + saved.getPhone() + "\n"
-                                            + "Check-in / Preferred Date: " + saved.getPreferredDate() + "\n"
-                                            + "Room / Package: " + saved.getExperience() + "\n"
-                                            + (saved.getAcMode() != null && !saved.getAcMode().isBlank() ? "Preference: " + saved.getAcMode() + "\n" : "")
-                                            + "Guests: " + saved.getGuestCount() + "\n"
-                                            + "Add-ons: " + (saved.getAddons() != null ? saved.getAddons() : "") + "\n"
-                                            + "Estimated Total: " + (saved.getEstimatedTotal() != null ? saved.getEstimatedTotal() : "") + "\n"
-                                            + "Notes: " + (saved.getNotes() != null ? saved.getNotes() : ""));
-                                    mailSender.send(mail);
-                                    System.out.println("[BOOKING ALERT][EMAIL] Sent to " + email + " for Booking#" + saved.getId());
-                                } catch (Exception ex) {
-                                    System.err.println("[BOOKING ALERT][EMAIL][ERROR] To=" + email + " | " + ex.getMessage());
-                                }
-                            } else {
-                                System.err.println("[BOOKING ALERT][EMAIL][SKIPPED] mailSender or mailFrom not configured.");
-                            }
+                        if (!email.isEmpty() && email.contains("@")) {
+                            recipientEmails.add(email);
                         }
+                    }
+                }
+            }
+
+            if (!recipientEmails.isEmpty()) {
+                byte[] invoicePdf = buildBookingInvoicePdf(saved, s);
+                String htmlBody = buildBookingEmailHtml(saved, s);
+                String pdfName = "Booking-Invoice-#" + saved.getId() + ".pdf";
+                String subject = "Booking Confirmed #" + saved.getId() + " - " + saved.getCustomerName() + " | Srineevasa Residency";
+
+                for (String email : recipientEmails) {
+                    System.out.println("[BOOKING ALERT][EMAIL] To=" + email
+                            + " | Booking#" + saved.getId()
+                            + " | Name=" + saved.getCustomerName()
+                            + " | Phone=" + saved.getPhone()
+                            + " | Date=" + saved.getPreferredDate()
+                            + " | Details=" + saved.getExperience());
+                    if (mailSender != null && mailFrom != null && !mailFrom.isBlank()) {
+                        try {
+                            MimeMessage msg = mailSender.createMimeMessage();
+                            MimeMessageHelper helper = new MimeMessageHelper(msg, true, "UTF-8");
+                            helper.setFrom(mailFrom);
+                            helper.setTo(email);
+                            helper.setSubject(subject);
+                            helper.setText(htmlBody, true);
+                            if (invoicePdf != null && invoicePdf.length > 0) {
+                                helper.addAttachment(pdfName, new ByteArrayResource(invoicePdf), "application/pdf");
+                            }
+                            mailSender.send(msg);
+                            System.out.println("[BOOKING ALERT][EMAIL] Sent HTML + PDF to " + email + " for Booking#" + saved.getId());
+                        } catch (Exception ex) {
+                            System.err.println("[BOOKING ALERT][EMAIL][ERROR] To=" + email + " | " + ex.getMessage());
+                        }
+                    } else {
+                        System.err.println("[BOOKING ALERT][EMAIL][SKIPPED] mailSender or mailFrom not configured.");
                     }
                 }
             }
         } catch (Exception ex) {
             System.err.println("[BOOKING ALERT][DISPATCH ERROR] " + ex.getMessage());
+        }
+    }
+
+    private String escHtml(Object val) {
+        String s = val == null ? "" : String.valueOf(val);
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    private String extractNoteField(String rawNotes, String fieldName) {
+        if (rawNotes == null || rawNotes.isBlank()) return "";
+        Matcher m = Pattern.compile("(?:^|\\|\\s*)" + Pattern.quote(fieldName) + ":\\s*([^|]+)", Pattern.CASE_INSENSITIVE)
+                .matcher(rawNotes);
+        return m.find() ? m.group(1).trim() : "";
+    }
+
+    private List<String[]> parseGuestsFromNotes(BookingRequest b) {
+        List<String[]> guestRows = new ArrayList<>();
+        String rawNotes = b.getNotes() != null ? b.getNotes().trim() : "";
+        Matcher gm = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(rawNotes);
+        Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+        if (gm.find()) {
+            for (String part : gm.group(1).split("\\s*;\\s*")) {
+                Matcher sg = singleGuestPat.matcher(part.trim());
+                if (sg.matches()) {
+                    boolean isPrim = sg.group(4) != null && !sg.group(4).isBlank();
+                    guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest" });
+                }
+            }
+        }
+        if (guestRows.isEmpty()) {
+            guestRows.add(new String[] { b.getCustomerName() != null ? b.getCustomerName() : "", "—", "—", "Primary" });
+        }
+        return guestRows;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, String> getCompanyContactInfo(SiteSettings settings) {
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("name", "Srineevasa Residency & Kanchi Tours");
+        info.put("phone", "+91 82482 55624");
+        info.put("email", mailFrom != null && !mailFrom.isBlank() ? mailFrom : "");
+        info.put("address", "Kanchipuram, Tamil Nadu");
+        if (settings != null && settings.getContactJson() != null) {
+            try {
+                Map<String, Object> c = mapper.readValue(settings.getContactJson(), new TypeReference<>() {});
+                String p = strVal(c.get("phone"));
+                String e = strVal(c.get("email"));
+                String a1 = strVal(c.get("addressLine1"));
+                String a2 = strVal(c.get("addressLine2"));
+                String loc = strVal(c.get("mapLocation"));
+                if (!p.isBlank()) info.put("phone", p);
+                if (!e.isBlank() && !e.startsWith("[")) info.put("email", e);
+                String addr = String.join(", ", Arrays.asList(a1, a2, loc).stream().filter(x -> !x.isBlank()).toList());
+                if (!addr.isBlank()) info.put("address", addr);
+            } catch (Exception ignored) {}
+        }
+        return info;
+    }
+
+    private String buildBookingEmailHtml(BookingRequest saved, SiteSettings settings) {
+        String rawNotes = saved.getNotes() != null ? saved.getNotes().trim() : "";
+        String guestEmail = extractNoteField(rawNotes, "Email");
+        String guestAddress = extractNoteField(rawNotes, "Address");
+        String checkOutDate = extractNoteField(rawNotes, "Check-out");
+        if (checkOutDate.isBlank()) checkOutDate = saved.getPreferredDate() != null ? saved.getPreferredDate() : "";
+        String bookedOn = saved.getCreatedAt() != null
+                ? DateTimeFormatter.ofPattern("dd-MM-yyyy hh:mm a").withZone(ZoneId.of("Asia/Kolkata")).format(saved.getCreatedAt()) + " IST"
+                : "";
+        String roomOrPkg = (saved.getRoomName() != null && !saved.getRoomName().isBlank())
+                ? saved.getRoomName()
+                : (saved.getExperience() != null ? saved.getExperience() : "Booking");
+        if (saved.getAcMode() != null && !saved.getAcMode().isBlank()) {
+            roomOrPkg += " (" + saved.getAcMode() + ")";
+        }
+        String dateRange = (saved.getPreferredDate() != null ? saved.getPreferredDate() : "")
+                + (!checkOutDate.isBlank() && !checkOutDate.equals(saved.getPreferredDate()) ? " to " + checkOutDate : "");
+        Map<String, String> company = getCompanyContactInfo(settings);
+
+        String[][] rows = new String[][] {
+                { "Booking ID", "#" + saved.getId() },
+                { "Name", saved.getCustomerName() != null ? saved.getCustomerName() : "—" },
+                { "Contact Number", saved.getPhone() != null ? saved.getPhone() : "—" },
+                { "Mail ID", !guestEmail.isBlank() ? guestEmail : "Not provided" },
+                { "Room / Package", roomOrPkg },
+                { "Date of Booking", bookedOn + (dateRange.isBlank() ? "" : " (Stay/Tour: " + dateRange + ")") },
+                { "Number of Guests", String.valueOf(saved.getGuestCount() != null ? saved.getGuestCount() : 1) },
+                { "Amount", (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? saved.getEstimatedTotal() : "Confirmed") + " — Payment Completed" },
+                { "Address", !guestAddress.isBlank() ? guestAddress : "—" }
+        };
+
+        StringBuilder trs = new StringBuilder();
+        for (int i = 0; i < rows.length; i++) {
+            String valBg = (i % 2 == 0) ? "#fffdf9" : "#fdf7ee";
+            trs.append("<tr>")
+               .append("<td style=\"padding:10px 14px; background-color:#f3e5d0; color:#651414; font-weight:700; font-size:13px; border:1px solid #e2cbb0; width:36%;\">")
+               .append(escHtml(rows[i][0])).append("</td>")
+               .append("<td style=\"padding:10px 14px; background-color:").append(valBg).append("; color:#2c1810; font-size:13px; border:1px solid #e2cbb0;\">")
+               .append(escHtml(rows[i][1])).append("</td>")
+               .append("</tr>");
+        }
+
+        return "<div style=\"font-family:Arial,Helvetica,sans-serif; background-color:#faf5ec; padding:24px;\">"
+                + "<div style=\"max-width:640px; margin:0 auto; background-color:#ffffff; border:1px solid #d9c3a3; border-radius:10px; overflow:hidden;\">"
+                + "<div style=\"background-color:#651414; color:#fffcf5; padding:20px 24px;\">"
+                + "<div style=\"font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:#f3d6a4;\">BOOKING CONFIRMED &bull; PAYMENT COMPLETED</div>"
+                + "<h2 style=\"margin:6px 0 2px; font-size:22px; color:#ffffff;\">" + escHtml(company.get("name")) + "</h2>"
+                + "<div style=\"font-size:12px; color:#f5e6d3;\">" + escHtml(company.get("address")) + " &bull; " + escHtml(company.get("phone")) + "</div>"
+                + "</div>"
+                + "<div style=\"padding:20px 24px;\">"
+                + "<p style=\"margin:0 0 14px; font-size:14px; color:#2c1810; line-height:1.5;\">"
+                + "Dear <strong>" + escHtml(saved.getCustomerName()) + "</strong>, your booking has been confirmed and payment is completed. "
+                + "Please find your full billing invoice PDF attached with this email.</p>"
+                + "<table style=\"width:100%; border-collapse:collapse; margin-top:8px;\">"
+                + trs
+                + "</table>"
+                + "<p style=\"margin:16px 0 0; font-size:12px; color:#6b4f3a;\">"
+                + "For any assistance, contact us at <strong>" + escHtml(company.get("phone")) + "</strong>"
+                + (!company.get("email").isBlank() ? " or <strong>" + escHtml(company.get("email")) + "</strong>" : "")
+                + ".</p>"
+                + "</div></div></div>";
+    }
+
+    private byte[] buildBookingInvoicePdf(BookingRequest saved, SiteSettings settings) {
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            Document doc = new Document(PageSize.A4, 32, 32, 28, 28);
+            PdfWriter.getInstance(doc, baos);
+            doc.open();
+
+            Color maroon = new Color(101, 20, 20);
+            Color gold = new Color(166, 124, 62);
+            Color creamHeader = new Color(243, 229, 208);
+            Color creamAlt = new Color(253, 249, 242);
+            Color greenBg = new Color(220, 252, 231);
+            Color greenText = new Color(22, 101, 52);
+
+            Font companyFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, maroon);
+            Font subFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, new Color(75, 55, 42));
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, maroon);
+            Font badgeFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9.5f, greenText);
+            Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, maroon);
+            Font labelFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9.5f, maroon);
+            Font valFont = FontFactory.getFont(FontFactory.HELVETICA, 9.5f, new Color(35, 24, 18));
+            Font thFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE);
+
+            Map<String, String> company = getCompanyContactInfo(settings);
+
+            // Header Table with Logo + Company Info + Payment Completed Badge
+            PdfPTable headTbl = new PdfPTable(new float[]{1.3f, 3.7f, 2.2f});
+            headTbl.setWidthPercentage(100);
+            headTbl.setSpacingAfter(14);
+
+            PdfPCell logoCell = new PdfPCell();
+            logoCell.setBorderColor(gold);
+            logoCell.setPadding(6);
+            logoCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            logoCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+            try {
+                byte[] logoBytes = null;
+                for (String p : List.of("assets/logo-transparent.png", "../assets/logo-transparent.png", "/opt/kpmtourism/app/assets/logo-transparent.png", "assets/a34bb.png", "../assets/a34bb.png")) {
+                    Path path = Path.of(p);
+                    if (Files.exists(path)) {
+                        logoBytes = Files.readAllBytes(path);
+                        break;
+                    }
+                }
+                if (logoBytes != null) {
+                    com.lowagie.text.Image logoImg = com.lowagie.text.Image.getInstance(logoBytes);
+                    logoImg.scaleToFit(72, 54);
+                    logoCell.addElement(logoImg);
+                } else {
+                    logoCell.addElement(new Phrase("SR", companyFont));
+                }
+            } catch (Exception ignored) {
+                logoCell.addElement(new Phrase("SR", companyFont));
+            }
+            headTbl.addCell(logoCell);
+
+            PdfPCell compCell = new PdfPCell();
+            compCell.setBorderColor(gold);
+            compCell.setPadding(8);
+            compCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            compCell.addElement(new Paragraph(company.get("name"), companyFont));
+            compCell.addElement(new Paragraph(company.get("address"), subFont));
+            compCell.addElement(new Paragraph("Phone: " + company.get("phone")
+                    + (!company.get("email").isBlank() ? "  |  Email: " + company.get("email") : ""), subFont));
+            headTbl.addCell(compCell);
+
+            PdfPCell invCell = new PdfPCell();
+            invCell.setBorderColor(gold);
+            invCell.setPadding(8);
+            invCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            invCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            Paragraph invTitle = new Paragraph("BILLING RECEIPT", titleFont);
+            invTitle.setAlignment(Element.ALIGN_RIGHT);
+            invCell.addElement(invTitle);
+            String bookedOn = saved.getCreatedAt() != null
+                    ? DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(ZoneId.of("Asia/Kolkata")).format(saved.getCreatedAt()) + " IST"
+                    : "";
+            Paragraph invMeta = new Paragraph("Invoice: KPM-" + saved.getId() + "\nDate: " + bookedOn, subFont);
+            invMeta.setAlignment(Element.ALIGN_RIGHT);
+            invCell.addElement(invMeta);
+            PdfPTable badgeTbl = new PdfPTable(1);
+            badgeTbl.setWidthPercentage(100);
+            badgeTbl.setSpacingBefore(4);
+            PdfPCell badgeCell = new PdfPCell(new Phrase("PAYMENT COMPLETED", badgeFont));
+            badgeCell.setBackgroundColor(greenBg);
+            badgeCell.setBorderColor(greenText);
+            badgeCell.setHorizontalAlignment(Element.ALIGN_CENTER);
+            badgeCell.setPadding(4);
+            badgeTbl.addCell(badgeCell);
+            invCell.addElement(badgeTbl);
+            headTbl.addCell(invCell);
+
+            doc.add(headTbl);
+
+            // Booking & Billing Summary Table
+            Paragraph sec1 = new Paragraph("Booking & Payment Details", sectionFont);
+            sec1.setSpacingAfter(6);
+            doc.add(sec1);
+
+            String rawNotes = saved.getNotes() != null ? saved.getNotes().trim() : "";
+            String guestEmail = extractNoteField(rawNotes, "Email");
+            String guestAddress = extractNoteField(rawNotes, "Address");
+            String checkOutDate = extractNoteField(rawNotes, "Check-out");
+            if (checkOutDate.isBlank()) checkOutDate = saved.getPreferredDate() != null ? saved.getPreferredDate() : "";
+            String roomOrPkg = (saved.getRoomName() != null && !saved.getRoomName().isBlank())
+                    ? saved.getRoomName()
+                    : (saved.getExperience() != null ? saved.getExperience() : "");
+
+            String[][] summaryRows = new String[][] {
+                    { "Booking ID", "#" + saved.getId(), "Booking Type", saved.getBookingType() != null ? saved.getBookingType() : "" },
+                    { "Primary Guest", saved.getCustomerName() != null ? saved.getCustomerName() : "", "Contact Number", saved.getPhone() != null ? saved.getPhone() : "" },
+                    { "Email ID", !guestEmail.isBlank() ? guestEmail : "Not provided", "Address", !guestAddress.isBlank() ? guestAddress : "—" },
+                    { "Room / Package", roomOrPkg, "Preference", saved.getAcMode() != null && !saved.getAcMode().isBlank() ? saved.getAcMode() : "—" },
+                    { "Check-in Date", saved.getPreferredDate() != null ? saved.getPreferredDate() : "", "Check-out Date", checkOutDate },
+                    { "Number of Guests", String.valueOf(saved.getGuestCount() != null ? saved.getGuestCount() : 1), "Room Count", String.valueOf(saved.getRoomCount() != null ? saved.getRoomCount() : 1) },
+                    { "Add-ons", saved.getAddons() != null && !saved.getAddons().isBlank() ? saved.getAddons() : "None", "Payment Status", "Completed (" + (saved.getStatus() != null ? saved.getStatus() : "Confirmed") + ")" },
+                    { "Booked On", bookedOn, "Total Amount", saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? saved.getEstimatedTotal() : "Confirmed" }
+            };
+
+            PdfPTable sumTbl = new PdfPTable(new float[]{1.4f, 2.2f, 1.4f, 2.2f});
+            sumTbl.setWidthPercentage(100);
+            sumTbl.setSpacingAfter(14);
+            for (int r = 0; r < summaryRows.length; r++) {
+                Color vBg = (r % 2 == 0) ? Color.WHITE : creamAlt;
+                for (int c = 0; c < 4; c++) {
+                    boolean isLbl = (c % 2 == 0);
+                    PdfPCell cell = new PdfPCell(new Phrase(summaryRows[r][c], isLbl ? labelFont : valFont));
+                    cell.setBackgroundColor(isLbl ? creamHeader : vBg);
+                    cell.setBorderColor(new Color(226, 203, 176));
+                    cell.setPadding(6);
+                    sumTbl.addCell(cell);
+                }
+            }
+            doc.add(sumTbl);
+
+            // All Guests Table
+            Paragraph sec2 = new Paragraph("Guest Details", sectionFont);
+            sec2.setSpacingAfter(6);
+            doc.add(sec2);
+
+            PdfPTable gTbl = new PdfPTable(new float[]{0.9f, 2.5f, 0.8f, 2.0f, 1.1f});
+            gTbl.setWidthPercentage(100);
+            gTbl.setSpacingAfter(16);
+            for (String h : List.of("Guest #", "Guest Name", "Age", "Aadhaar Number", "Role")) {
+                PdfPCell hc = new PdfPCell(new Phrase(h, thFont));
+                hc.setBackgroundColor(maroon);
+                hc.setBorderColor(maroon);
+                hc.setPadding(6);
+                gTbl.addCell(hc);
+            }
+            List<String[]> guests = parseGuestsFromNotes(saved);
+            for (int i = 0; i < guests.size(); i++) {
+                String[] g = guests.get(i);
+                Color rBg = (i % 2 == 0) ? Color.WHITE : creamAlt;
+                for (String val : List.of("Guest " + (i + 1), g[0], g[1], g[2], g[3])) {
+                    PdfPCell gc = new PdfPCell(new Phrase(val, valFont));
+                    gc.setBackgroundColor(rBg);
+                    gc.setBorderColor(new Color(226, 203, 176));
+                    gc.setPadding(5);
+                    gTbl.addCell(gc);
+                }
+            }
+            doc.add(gTbl);
+
+            Paragraph footer = new Paragraph(
+                    "Thank you for booking with " + company.get("name") + ". This is a computer-generated billing receipt confirming your booking and payment.",
+                    subFont);
+            footer.setAlignment(Element.ALIGN_CENTER);
+            doc.add(footer);
+
+            doc.close();
+            return baos.toByteArray();
+        } catch (Exception ex) {
+            System.err.println("[BOOKING PDF][ERROR] " + ex.getMessage());
+            return null;
         }
     }
 

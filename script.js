@@ -998,7 +998,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div>
             <p class="price-label">Estimated Total</p>
             <p class="package-price-value">${baseNum > 0 ? escapeHtml(formatRupees(Math.max(0, baseNum - discountPerRoom))) : escapeHtml(basePriceStr)}</p>
-            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayDaysDisplay} ${stayDaysDisplay === 1 ? "Day" : "Days"}${rawStayNights > 0 ? ` / ${rawStayNights} ${rawStayNights === 1 ? "Night" : "Nights"}` : " (Same Day)"}</p>
+            <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel}</p>
           </div>
           <div class="room-booked-stamp is-footer-stamp">BOOKED</div>
         </div>

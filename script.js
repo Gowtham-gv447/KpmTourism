@@ -684,7 +684,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const nums = String(room.capacity || "2").match(/\d+/g);
       return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
     })();
-    const applicableBedAddon = (Array.isArray(roomAddonsMaster) ? roomAddonsMaster : []).find(
+    const applicableBedAddon = (Array.isArray(roomAddons) ? roomAddons : []).find(
       (a) => Array.isArray(a.roomIds) && a.roomIds.includes(room.id) && (a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""))
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
@@ -800,7 +800,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const nums = String(room.capacity || "2").match(/\d+/g);
       return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
     })();
-    const applicableBedAddon = (Array.isArray(roomAddonsMaster) ? roomAddonsMaster : []).find(
+    const applicableBedAddon = (Array.isArray(roomAddons) ? roomAddons : []).find(
       (a) => Array.isArray(a.roomIds) && a.roomIds.includes(room.id) && (a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""))
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;

@@ -978,7 +978,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!isRoomUnavailable) return `<div class="room-content-wrap">${innerHtml}</div>`;
       return `
         <div class="room-content-wrap is-booked">
-          <div class="room-booked-stamp">BOOKED</div>
           <div class="room-content-inner">${innerHtml}</div>
         </div>
       `;
@@ -994,7 +993,6 @@ document.addEventListener("DOMContentLoaded", async () => {
           <span class="availability-badge unavailable">Booked</span>
         </div>
         ${metaGridHtml}
-        ${stayDatesRowHtml}
         ${hasClimate ? `
         <div class="config-block">
           <p class="temples-label">ROOM PREFERENCE</p>
@@ -1009,12 +1007,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             <p class="package-price-value">${baseNum > 0 ? escapeHtml(formatRupees(Math.max(0, baseNum - discountPerRoom))) : escapeHtml(basePriceStr)}</p>
             <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel} · ${stayNights + 1} ${stayNights + 1 === 1 ? "Day" : "Days"} / ${stayNights} ${stayNights === 1 ? "Night" : "Nights"}</p>
           </div>
-          <button type="button" class="btn btn-maroon" disabled>
-            <span>Booked</span>
-          </button>
+          <div class="room-booked-stamp is-footer-stamp">BOOKED</div>
         </div>
       `;
-      residencyFormCardEl.innerHTML = `${roomTabsHtml}${wrapBooked(innerUnavailable)}`;
+      residencyFormCardEl.innerHTML = `${roomTabsHtml}${stayDatesRowHtml}${wrapBooked(innerUnavailable)}`;
       residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedRoomIndex = Number(btn.dataset.roomTab);

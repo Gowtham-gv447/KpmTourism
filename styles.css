@@ -2858,6 +2858,15 @@ body.intro-running .logo-link .logo-img {
   pointer-events: none;
 }
 
+.room-booked-stamp.is-footer-stamp {
+  position: static;
+  transform: rotate(-6deg);
+  padding: 8px 22px;
+  font-size: 17px;
+  letter-spacing: 0.16em;
+  flex-shrink: 0;
+}
+
 .price-strike {
   text-decoration: line-through;
   color: #9a8576;

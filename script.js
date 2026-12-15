@@ -312,6 +312,192 @@ document.addEventListener("DOMContentLoaded", async () => {
   let modalPrimaryGuestIdx = 0;
   let modalGuestsState = [];
 
+  function showUserCenterAlert(message, title = "Notice") {
+    const alertModal = document.getElementById("userCenterAlertModal");
+    const titleEl = document.getElementById("userCenterAlertTitle");
+    const msgEl = document.getElementById("userCenterAlertMessage");
+    const okBtn = document.getElementById("userCenterAlertOkBtn");
+    if (!alertModal || !msgEl) {
+      alert(message);
+      return;
+    }
+    if (titleEl) titleEl.textContent = title;
+    msgEl.textContent = message;
+    alertModal.hidden = false;
+    if (okBtn) {
+      okBtn.onclick = () => {
+        alertModal.hidden = true;
+      };
+    }
+    alertModal.onclick = (e) => {
+      if (e.target === alertModal) alertModal.hidden = true;
+    };
+  }
+
+  let aadhaarCropState = null;
+  let aadhaarCropBound = false;
+  const AADHAAR_TARGET_W = 1000;
+  const AADHAAR_TARGET_H = 630;
+  const AADHAAR_TARGET_RATIO = AADHAAR_TARGET_W / AADHAAR_TARGET_H;
+
+  function isAadhaarCropGreen() {
+    if (!aadhaarCropState) return false;
+    const r = aadhaarCropState.w / aadhaarCropState.h;
+    return Math.abs(r - AADHAAR_TARGET_RATIO) <= 0.12;
+  }
+
+  function drawAadhaarCropper() {
+    const cropCanvas = document.getElementById("aadhaarCropCanvas");
+    const cropCtx = cropCanvas?.getContext("2d");
+    const statusBadge = document.getElementById("aadhaarCropStatusBadge");
+    if (!aadhaarCropState || !cropCtx) return;
+    const { img: im, cw: w0, ch: h0, x, y, w, h } = aadhaarCropState;
+    cropCtx.clearRect(0, 0, w0, h0);
+    cropCtx.drawImage(im, 0, 0, w0, h0);
+    cropCtx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    cropCtx.fillRect(0, 0, w0, y);
+    cropCtx.fillRect(0, y + h, w0, h0 - (y + h));
+    cropCtx.fillRect(0, y, x, h);
+    cropCtx.fillRect(x + w, y, w0 - (x + w), h);
+    const matched = isAadhaarCropGreen();
+    const color = matched ? "#16a34a" : "#dc2626";
+    cropCtx.strokeStyle = color;
+    cropCtx.lineWidth = 3;
+    cropCtx.strokeRect(x, y, w, h);
+    cropCtx.fillStyle = color;
+    cropCtx.fillRect(x, y + h - 4, w, 5);
+    if (statusBadge) {
+      statusBadge.textContent = matched ? "Perfect Aadhaar size! Ready to upload" : "Adjust crop to fit Aadhaar size";
+      statusBadge.classList.toggle("green", matched);
+      statusBadge.classList.toggle("red", !matched);
+    }
+  }
+
+  function openAadhaarCropper(img, fileName, onReady) {
+    const cropModal = document.getElementById("aadhaarCropModal");
+    const cropCanvas = document.getElementById("aadhaarCropCanvas");
+    const wSlider = document.getElementById("aadhaarCropWidthSlider");
+    const hSlider = document.getElementById("aadhaarCropHeightSlider");
+    const snapBtn = document.getElementById("aadhaarCropSnapBtn");
+    const cancelBtn = document.getElementById("aadhaarCropCancelBtn");
+    const uploadBtn = document.getElementById("aadhaarCropUploadBtn");
+    if (!cropModal || !cropCanvas) return;
+
+    const maxW = 580;
+    const maxH = 340;
+    const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+    const cw = Math.max(120, Math.round(img.width * scale));
+    const ch = Math.max(90, Math.round(img.height * scale));
+    cropCanvas.width = cw;
+    cropCanvas.height = ch;
+
+    const initW = Math.round(cw * 0.8);
+    const initH = Math.round(ch * 0.8);
+    aadhaarCropState = {
+      img,
+      fileName,
+      onReady,
+      cw,
+      ch,
+      x: Math.round((cw - initW) / 2),
+      y: Math.round((ch - initH) / 2),
+      w: initW,
+      h: initH,
+      dragging: false,
+      dragOffsetX: 0,
+      dragOffsetY: 0,
+    };
+
+    if (!aadhaarCropBound) {
+      aadhaarCropBound = true;
+      wSlider?.addEventListener("input", () => {
+        if (!aadhaarCropState) return;
+        aadhaarCropState.w = Math.max(40, Math.round((aadhaarCropState.cw * Number(wSlider.value)) / 100));
+        aadhaarCropState.x = Math.min(aadhaarCropState.x, aadhaarCropState.cw - aadhaarCropState.w);
+        drawAadhaarCropper();
+      });
+      hSlider?.addEventListener("input", () => {
+        if (!aadhaarCropState) return;
+        aadhaarCropState.h = Math.max(40, Math.round((aadhaarCropState.ch * Number(hSlider.value)) / 100));
+        aadhaarCropState.y = Math.min(aadhaarCropState.y, aadhaarCropState.ch - aadhaarCropState.h);
+        drawAadhaarCropper();
+      });
+      snapBtn?.addEventListener("click", () => {
+        if (!aadhaarCropState) return;
+        let w = Math.round(aadhaarCropState.cw * 0.9);
+        let h = Math.round(w / AADHAAR_TARGET_RATIO);
+        if (h > aadhaarCropState.ch * 0.9) {
+          h = Math.round(aadhaarCropState.ch * 0.9);
+          w = Math.round(h * AADHAAR_TARGET_RATIO);
+        }
+        aadhaarCropState.w = w;
+        aadhaarCropState.h = h;
+        aadhaarCropState.x = Math.round((aadhaarCropState.cw - w) / 2);
+        aadhaarCropState.y = Math.round((aadhaarCropState.ch - h) / 2);
+        if (wSlider) wSlider.value = String(Math.round((w / aadhaarCropState.cw) * 100));
+        if (hSlider) hSlider.value = String(Math.round((h / aadhaarCropState.ch) * 100));
+        drawAadhaarCropper();
+      });
+      cropCanvas.addEventListener("pointerdown", (e) => {
+        if (!aadhaarCropState) return;
+        const rect = cropCanvas.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) * cropCanvas.width) / rect.width;
+        const py = ((e.clientY - rect.top) * cropCanvas.height) / rect.height;
+        const { x, y, w, h } = aadhaarCropState;
+        if (px >= x && px <= x + w && py >= y && py <= y + h) {
+          aadhaarCropState.dragging = true;
+          aadhaarCropState.dragOffsetX = px - x;
+          aadhaarCropState.dragOffsetY = py - y;
+          cropCanvas.setPointerCapture(e.pointerId);
+        }
+      });
+      cropCanvas.addEventListener("pointermove", (e) => {
+        if (!aadhaarCropState?.dragging) return;
+        const rect = cropCanvas.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) * cropCanvas.width) / rect.width;
+        const py = ((e.clientY - rect.top) * cropCanvas.height) / rect.height;
+        aadhaarCropState.x = Math.max(0, Math.min(aadhaarCropState.cw - aadhaarCropState.w, Math.round(px - aadhaarCropState.dragOffsetX)));
+        aadhaarCropState.y = Math.max(0, Math.min(aadhaarCropState.ch - aadhaarCropState.h, Math.round(py - aadhaarCropState.dragOffsetY)));
+        drawAadhaarCropper();
+      });
+      cropCanvas.addEventListener("pointerup", () => {
+        if (aadhaarCropState) aadhaarCropState.dragging = false;
+      });
+      cancelBtn?.addEventListener("click", () => {
+        cropModal.hidden = true;
+        aadhaarCropState = null;
+        document.querySelectorAll("[data-g-aadhaar-photo]").forEach((i) => { i.value = ""; });
+      });
+      uploadBtn?.addEventListener("click", () => {
+        if (!aadhaarCropState) return;
+        const { img: im, fileName: fn, onReady: cb, cw: w0, ch: h0, x, y, w, h } = aadhaarCropState;
+        const scaleX = im.width / w0;
+        const scaleY = im.height / h0;
+        const srcW = Math.max(1, Math.round(w * scaleX));
+        const srcH = Math.max(1, Math.round(h * scaleY));
+        const outW = AADHAAR_TARGET_W;
+        const outH = isAadhaarCropGreen() ? AADHAAR_TARGET_H : Math.max(200, Math.round(AADHAAR_TARGET_W / (w / h)));
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = outW;
+        outCanvas.height = outH;
+        const octx = outCanvas.getContext("2d");
+        octx.imageSmoothingEnabled = true;
+        octx.imageSmoothingQuality = "high";
+        octx.drawImage(im, x * scaleX, y * scaleY, srcW, srcH, 0, 0, outW, outH);
+        outCanvas.toBlob((blob) => {
+          cropModal.hidden = true;
+          aadhaarCropState = null;
+          if (blob) cb(blob, String(fn || "aadhaar.jpg").replace(/\.[^.]+$/, ".jpg"));
+        }, "image/jpeg", 0.88);
+      });
+    }
+
+    if (wSlider) wSlider.value = "80";
+    if (hSlider) hSlider.value = "80";
+    cropModal.hidden = false;
+    drawAadhaarCropper();
+  }
+
   function syncModalGuestsStateFromDom() {
     const listEl = document.getElementById("guestDetailsList");
     if (!listEl) return;
@@ -491,52 +677,66 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     listEl.querySelectorAll("[data-g-aadhaar-photo]").forEach((inp) => {
-      inp.addEventListener("change", async () => {
+      inp.addEventListener("change", () => {
         const file = inp.files?.[0];
         if (!file) return;
-        if (!file.type.startsWith("image/")) {
-          alert("Please upload an image file (JPG, PNG, WEBP).");
-          inp.value = "";
-          return;
-        }
-        if (file.size > 10 * 1024 * 1024) {
-          alert("Aadhaar photo must be under 10 MB.");
+        const lowerName = String(file.name || "").toLowerCase();
+        const isImg = (file.type && file.type.startsWith("image/")) || /\.(jpg|jpeg|png|webp)$/i.test(lowerName);
+        if (!isImg) {
+          showUserCenterAlert("Please select a valid image file (JPG, PNG, WEBP).", "Invalid File");
           inp.value = "";
           return;
         }
         const idx = Number(inp.getAttribute("data-g-aadhaar-photo"));
-        const pickBtn = listEl.querySelector(`[data-g-aadhaar-pick="${idx}"]`);
-        const submitBtn = document.getElementById("confirmFinalBtn");
-        if (pickBtn) {
-          pickBtn.disabled = true;
-          pickBtn.textContent = "Uploading Aadhaar photo...";
-        }
-        if (submitBtn) submitBtn.disabled = true;
-        try {
-          const fd = new FormData();
-          fd.append("file", file);
-          const res = await fetch(`${API_BASE_URL}/api/bookings/aadhaar-photo`, {
-            method: "POST",
-            body: fd,
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data.url) {
-            throw new Error(data.error || "Upload failed");
-          }
-          syncModalGuestsStateFromDom();
-          if (!modalGuestsState[idx]) modalGuestsState[idx] = {};
-          modalGuestsState[idx].aadhaarPhotoUrl = data.url;
-          modalGuestsState[idx].aadhaarPhotoName = file.name;
-          renderModalGuestCards();
-        } catch (err) {
-          alert(err?.message || "Failed to upload Aadhaar photo. Please try again.");
-          if (pickBtn) {
-            pickBtn.disabled = false;
-            pickBtn.textContent = "+ Upload Aadhaar Photo (JPG / PNG)";
-          }
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
-        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            openAadhaarCropper(img, file.name, async (blob, outFileName) => {
+              const pickBtn = listEl.querySelector(`[data-g-aadhaar-pick="${idx}"]`);
+              const submitBtn = document.getElementById("confirmFinalBtn");
+              if (pickBtn) {
+                pickBtn.disabled = true;
+                pickBtn.textContent = "Uploading Aadhaar photo...";
+              }
+              if (submitBtn) submitBtn.disabled = true;
+              try {
+                const fd = new FormData();
+                fd.append("file", blob, outFileName);
+                const res = await fetch(`${API_BASE_URL}/api/bookings/aadhaar-photo`, {
+                  method: "POST",
+                  body: fd,
+                });
+                const rawText = await res.text();
+                let data = {};
+                try { data = JSON.parse(rawText); } catch {}
+                if (!res.ok || !data.url) {
+                  throw new Error(data.error || `Server returned ${res.status}. Please wait a moment and try again.`);
+                }
+                syncModalGuestsStateFromDom();
+                if (!modalGuestsState[idx]) modalGuestsState[idx] = {};
+                modalGuestsState[idx].aadhaarPhotoUrl = data.url;
+                modalGuestsState[idx].aadhaarPhotoName = outFileName;
+                renderModalGuestCards();
+              } catch (err) {
+                showUserCenterAlert(err?.message || "Failed to upload Aadhaar photo. Please try again.", "Upload Failed");
+                if (pickBtn) {
+                  pickBtn.disabled = false;
+                  pickBtn.textContent = "+ Upload Aadhaar Photo (JPG / PNG)";
+                }
+              } finally {
+                inp.value = "";
+                if (submitBtn) submitBtn.disabled = false;
+              }
+            });
+          };
+          img.onerror = () => {
+            showUserCenterAlert("Unable to read the selected image file.", "Invalid Image");
+            inp.value = "";
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
       });
     });
 

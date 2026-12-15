@@ -356,12 +356,58 @@
     </div>
   </div>
 
+  <!-- Aadhaar Photo Cropper Modal -->
+  <div id="aadhaarCropModal" class="user-crop-backdrop" hidden>
+    <div class="user-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="aadhaarCropTitle">
+      <div class="user-crop-head">
+        <div>
+          <p class="eyebrow">AADHAAR PHOTO FIT</p>
+          <h2 id="aadhaarCropTitle">Crop Aadhaar Photo</h2>
+        </div>
+        <span id="aadhaarCropStatusBadge" class="user-crop-status red">Adjust crop to fit Aadhaar size</span>
+      </div>
+      <p class="user-crop-helper">Drag the box or adjust Width/Height below. Border turns <strong>Green</strong> when the crop fits Aadhaar card size (1000×630).</p>
+      <div class="user-crop-stage">
+        <canvas id="aadhaarCropCanvas"></canvas>
+      </div>
+      <div class="user-crop-controls">
+        <label class="form-field">
+          <span>Crop Width (%)</span>
+          <input type="range" id="aadhaarCropWidthSlider" min="25" max="100" value="80" />
+        </label>
+        <label class="form-field">
+          <span>Crop Height (%)</span>
+          <input type="range" id="aadhaarCropHeightSlider" min="25" max="100" value="80" />
+        </label>
+      </div>
+      <div class="user-crop-actions">
+        <button type="button" id="aadhaarCropSnapBtn" class="btn btn-outline btn-sm">Fit Aadhaar Size (Green)</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="aadhaarCropCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
+          <button type="button" id="aadhaarCropUploadBtn" class="btn btn-maroon btn-sm">Crop &amp; Upload ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Centered Alert Popup -->
+  <div id="userCenterAlertModal" class="user-crop-backdrop" hidden>
+    <div class="user-crop-dialog user-center-alert-dialog" role="alertdialog" aria-modal="true" aria-labelledby="userCenterAlertTitle">
+      <p class="eyebrow" style="margin-bottom:4px;">NOTICE</p>
+      <h2 id="userCenterAlertTitle" style="margin:0 0 8px; font-family:var(--font-serif); font-size:20px; color:var(--bg-maroon);">Upload Failed</h2>
+      <p id="userCenterAlertMessage" style="margin:0 0 16px; font-size:13.5px; color:var(--text-body); line-height:1.5;"></p>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" id="userCenterAlertOkBtn" class="btn btn-maroon btn-sm">OK</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Back to Top Button -->
   <button type="button" id="backToTopBtn" class="back-to-top" aria-label="Scroll back to top" title="Back to top">
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261215p76"></script>
-  <script src="script.js?v=20261215p76"></script>
+  <script src="store.js?v=20261215p77"></script>
+  <script src="script.js?v=20261215p77"></script>
 </body>
 </html>

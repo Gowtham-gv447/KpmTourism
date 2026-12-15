@@ -730,15 +730,18 @@ public class SiteApiController {
             return ResponseEntity.badRequest().body(Map.of("error", "Please select an image file."));
         }
         String ct = file.getContentType() != null ? file.getContentType().toLowerCase(Locale.ROOT) : "";
-        if (!ct.startsWith("image/")) {
+        String fn = file.getOriginalFilename() != null ? file.getOriginalFilename().toLowerCase(Locale.ROOT) : "";
+        boolean validExt = fn.endsWith(".jpg") || fn.endsWith(".jpeg") || fn.endsWith(".png") || fn.endsWith(".webp");
+        if (!ct.startsWith("image/") && !(validExt && (ct.isEmpty() || ct.equals("application/octet-stream")))) {
             return ResponseEntity.badRequest().body(Map.of("error", "Only image files (JPG, PNG, WEBP) are allowed."));
         }
+        String resolvedCt = ct.startsWith("image/") ? ct : (fn.endsWith(".png") ? "image/png" : "image/jpeg");
         if (file.getSize() > 10L * 1024 * 1024) {
             return ResponseEntity.badRequest().body(Map.of("error", "Aadhaar photo must be under 10 MB."));
         }
         MediaAsset asset = new MediaAsset();
         asset.setFileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "aadhaar.jpg");
-        asset.setContentType(ct);
+        asset.setContentType(resolvedCt);
         asset.setData(file.getBytes());
         MediaAsset saved = mediaRepo.save(asset);
         return ResponseEntity.ok(Map.of(

@@ -3291,22 +3291,151 @@ body.intro-running .logo-link .logo-img {
   color: #ffffff;
 }
 
-#bookingModal .modal {
-  max-width: 640px;
+/* Custom Website-Themed Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c99d66 #f5ebe0;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #f5ebe0;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c99d66 0%, #8b3a2b 100%);
+  border-radius: 999px;
+  border: 1px solid #f5ebe0;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--bg-maroon);
+}
+
+#bookingModal .modal.modal-booking-split {
+  max-width: 920px;
   width: 94vw;
-  max-height: 92vh;
+  max-height: 86vh;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-frozen-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5d5c1;
+  flex-shrink: 0;
+}
+
+.modal-frozen-header .modal-close {
+  position: static;
+  flex-shrink: 0;
+}
+
+.modal-split-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin-top: 14px;
+}
+
+.modal-split-body {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-left-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
   overflow-y: auto;
-  overflow-x: hidden;
+}
+
+.modal-right-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-guest-count-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #fffaf2;
+  border: 1px solid #e2d1ba;
+  border-radius: 8px;
+  padding: 8px 12px;
+  flex-shrink: 0;
+}
+
+.modal-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bg-maroon);
+}
+
+.modal-inline-field input {
+  width: 82px;
+  padding: 6px 10px;
+  border: 1px solid #d5bfa6;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #ffffff;
+}
+
+.modal-inline-field input[type="date"] {
+  width: auto;
 }
 
 .guest-details-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-height: 290px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 4px;
+  padding-right: 6px;
+}
+
+@media (max-width: 768px) {
+  #bookingModal .modal.modal-booking-split {
+    max-height: 92vh;
+    padding: 16px;
+  }
+  .modal-split-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .modal-right-pane {
+    overflow: visible;
+  }
+  .guest-details-list {
+    max-height: 280px;
+  }
 }
 
 .guest-card {

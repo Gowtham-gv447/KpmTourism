@@ -357,7 +357,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             </label>
             <label class="form-field">
               <span>Aadhaar Number <span style="color:#b91c1c;">*</span></span>
-              <input type="text" data-g-aadhaar maxlength="14" value="${escapeHtml(g.aadhaar || "")}" placeholder="12-digit Aadhaar" required />
+              <input type="text" data-g-aadhaar inputmode="numeric" maxlength="14" pattern="\\d{4}\\s\\d{4}\\s\\d{4}" title="Enter 12-digit Aadhaar number (XXXX XXXX XXXX)" value="${escapeHtml(g.aadhaar || "")}" placeholder="1234 5678 9012" required />
             </label>
           </div>
           ${isPrimary ? `
@@ -367,17 +367,29 @@ document.addEventListener("DOMContentLoaded", async () => {
               <input type="tel" data-g-phone value="${escapeHtml(g.phone || "")}" placeholder="+91 98765 43210" required />
             </label>
             <label class="form-field">
-              <span>Mail ID (Optional)</span>
+              <span>Email ID</span>
               <input type="email" data-g-email value="${escapeHtml(g.email || "")}" placeholder="name@example.com" />
             </label>
             <label class="form-field guest-address-field">
-              <span>Address (Optional)</span>
-              <input type="text" data-g-address value="${escapeHtml(g.address || "")}" placeholder="Full residential address" />
+              <span>Address</span>
+              <input type="text" data-g-address maxlength="100" value="${escapeHtml(g.address || "")}" placeholder="Full residential address (max 100 chars)" />
             </label>
           </div>` : ""}
         </div>
       `;
     }).join("");
+
+    listEl.querySelectorAll("[data-g-aadhaar]").forEach((inp) => {
+      const formatAadhaar = (raw) => {
+        const digits = String(raw || "").replace(/\D/g, "").slice(0, 12);
+        return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+      };
+      inp.value = formatAadhaar(inp.value);
+      inp.addEventListener("input", () => {
+        const formatted = formatAadhaar(inp.value);
+        if (inp.value !== formatted) inp.value = formatted;
+      });
+    });
 
     listEl.querySelectorAll('input[name="primaryGuestIdx"]').forEach((radio) => {
       radio.addEventListener("change", () => {

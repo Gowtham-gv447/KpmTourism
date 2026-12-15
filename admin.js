@@ -2810,7 +2810,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? escapeAttr(String(b.roomName).replace(/^room\s*/i, "").trim() || b.roomName)
                 : escapeAttr(b.bookingType || "TOUR");
               const parsedNotes = parseBookingGuestNotes(b.notes);
-              const daysCount = parsedNotes.days || 1;
+              const nightsCount = (() => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(checkInStr) && /^\d{4}-\d{2}-\d{2}$/.test(checkOutStr)) {
+                  const diff = Math.round((new Date(checkOutStr) - new Date(checkInStr)) / 86400000);
+                  if (diff >= 1) return diff;
+                }
+                return parsedNotes.days || 1;
+              })();
+              const daysDisplay = nightsCount + 1;
               const checkInStr = b.preferredDate || "—";
               const checkOutStr = parsedNotes.checkOut || (b.preferredDate ? addDaysIso(b.preferredDate, daysCount) : "—");
               const addonsItems = String(b.addons || "")
@@ -2856,7 +2863,10 @@ document.addEventListener("DOMContentLoaded", () => {
                       <span><strong>Out:</strong></span><span>${escapeAttr(checkOutStr)}</span>
                     </div>
                   </td>
-                  <td style="white-space:nowrap;">${daysCount} ${daysCount === 1 ? "Day" : "Days"}</td>
+                  <td style="white-space:nowrap; font-size:11.5px; line-height:1.35;">
+                    <div>${daysDisplay} ${daysDisplay === 1 ? "Day" : "Days"}</div>
+                    <div>${nightsCount} ${nightsCount === 1 ? "Night" : "Nights"}</div>
+                  </td>
                   <td>${escapeAttr(b.acMode || "—")}</td>
                   <td>${b.guestCount ?? 1}</td>
                   <td>${addonsHtml}</td>

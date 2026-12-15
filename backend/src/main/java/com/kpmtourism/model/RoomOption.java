@@ -15,6 +15,7 @@ public class RoomOption {
     private String acPrice;
     private String nonAcPrice;
     private Boolean guestsAvailable = true;
+    private Boolean guestLimitEnabled = true;
     private Boolean acAvailable = true;
     private Boolean nonAcAvailable = true;
     private String availability = "Available";
@@ -42,6 +43,8 @@ public class RoomOption {
     public void setNonAcPrice(String nonAcPrice) { this.nonAcPrice = nonAcPrice; }
     public Boolean getGuestsAvailable() { return guestsAvailable; }
     public void setGuestsAvailable(Boolean guestsAvailable) { this.guestsAvailable = guestsAvailable; }
+    public Boolean getGuestLimitEnabled() { return guestLimitEnabled; }
+    public void setGuestLimitEnabled(Boolean guestLimitEnabled) { this.guestLimitEnabled = guestLimitEnabled; }
     public Boolean getAcAvailable() { return acAvailable; }
     public void setAcAvailable(Boolean acAvailable) { this.acAvailable = acAvailable; }
     public Boolean getNonAcAvailable() { return nonAcAvailable; }

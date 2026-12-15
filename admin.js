@@ -315,11 +315,17 @@ document.addEventListener("DOMContentLoaded", () => {
               <div class="grid-2">
                 <label class="field"><span>Room Name ${isF("name") ? "🔒" : ""}</span><input type="text" data-r-field="name" value="${escapeAttr(roomLabel)}" ${ro("name")} /></label>
                 <div class="field">
-                  <label class="checkbox-inline" style="margin-bottom:4px;">
-                    <input type="checkbox" data-r-guests-avail ${r.guestsAvailable !== false ? "checked" : ""} ${dis("capacity")} />
-                    <span>Show Guests Option ${isF("capacity") ? "🔒" : ""}</span>
-                  </label>
-                  <input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity ?? "2 Guests")}" ${ro("capacity")} />
+                  <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:4px;">
+                    <label class="checkbox-inline">
+                      <input type="checkbox" data-r-guests-avail ${r.guestsAvailable !== false ? "checked" : ""} ${dis("capacity")} />
+                      <span>Show Guests Option ${isF("capacity") ? "🔒" : ""}</span>
+                    </label>
+                    <label class="checkbox-inline">
+                      <input type="checkbox" data-r-guest-limit-enabled ${r.guestLimitEnabled !== false ? "checked" : ""} ${dis("capacity")} />
+                      <span>Guest Limit</span>
+                    </label>
+                  </div>
+                  <input type="text" data-r-field="capacity" value="${escapeAttr(r.capacity ?? "2 Guests")}" ${ro("capacity")} ${r.guestLimitEnabled === false ? "readonly style=\"background:#f5f2ed; color:#6b5c54; cursor:default;\"" : ""} />
                 </div>
                 <label class="field" style="grid-column: 1 / -1;"><span>Offer Badge / Text (optional) ${isF("offer") ? "🔒" : ""}</span><input type="text" data-r-field="offer" value="${escapeAttr(r.offer ?? "")}" placeholder="e.g. 20% OFF or ₹ 500 Off" ${ro("offer")} /></label>
               </div>
@@ -2425,6 +2431,7 @@ document.addEventListener("DOMContentLoaded", () => {
         capacity: box.querySelector('[data-r-field="capacity"]')?.value.trim() || "2 Guests",
         availability: prev.availability || "Available",
         guestsAvailable: box.querySelector("[data-r-guests-avail]")?.checked ?? true,
+        guestLimitEnabled: box.querySelector("[data-r-guest-limit-enabled]")?.checked ?? true,
         acAvailable: box.querySelector("[data-r-ac-avail]")?.checked ?? true,
         nonAcAvailable: box.querySelector("[data-r-nonac-avail]")?.checked ?? true,
         acPrice: ensureInrPrefix(box.querySelector('[data-r-field="acPrice"]')?.value.trim() || ""),
@@ -3285,6 +3292,24 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-r-guest-limit-enabled]");
+    if (!cb) return;
+    const capInput = cb.closest(".field")?.querySelector('[data-r-field="capacity"]');
+    if (!capInput) return;
+    capInput.readOnly = !cb.checked;
+    if (cb.checked) {
+      capInput.style.background = "";
+      capInput.style.color = "";
+      capInput.style.cursor = "";
+    } else {
+      capInput.style.background = "#f5f2ed";
+      capInput.style.color = "#6b5c54";
+      capInput.style.cursor = "default";
+    }
+    setUnsavedChanges(true);
+  });
+
   // Booking Alerts & Excel Export
   function ensureBookingAlerts() {
     if (!siteData.bookingAlerts || typeof siteData.bookingAlerts !== "object") {

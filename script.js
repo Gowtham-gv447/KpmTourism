@@ -408,8 +408,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const guestsInput = document.getElementById("modalGuestsCountInput");
     const guestsLabel = document.getElementById("modalGuestsCountLabel");
-    const guestsOptOn = meta?.guestsOptionEnabled !== false;
-    const maxLimit = bookingType === "RESIDENCY" && guestsOptOn ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
+    const guestLimitOn = meta?.guestLimitEnabled !== false;
+    const maxLimit = bookingType === "RESIDENCY" && guestLimitOn ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
     if (guestsInput) {
       guestsInput.min = "1";
       guestsInput.max = String(maxLimit);
@@ -417,7 +417,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       guestsInput.value = String(initialGuests);
     }
     if (guestsLabel) {
-      guestsLabel.textContent = bookingType === "RESIDENCY" && guestsOptOn
+      guestsLabel.textContent = bookingType === "RESIDENCY" && guestLimitOn
         ? `Number of Guests (Max ${maxLimit})`
         : "Number of Guests";
     }
@@ -434,7 +434,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const summaryEl = document.getElementById("confirmSummaryCard");
     if (summaryEl) {
-      const allowedText = !guestsOptOn
+      const allowedText = !guestLimitOn
         ? null
         : meta?.allowedBeds > 0
           ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
@@ -728,7 +728,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function ensureValidAcMode(room) {
     const guestsOptionEnabled = room.guestsAvailable !== false;
-    const baseAllowedGuests = guestsOptionEnabled
+    const guestLimitEnabled = room.guestLimitEnabled !== false;
+    const baseAllowedGuests = guestLimitEnabled
       ? (() => {
           const nums = String(room.capacity || "2").match(/\d+/g);
           return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
@@ -738,7 +739,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = guestsOptionEnabled ? baseAllowedGuests + allowedBeds : 30;
+    const maxGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
     const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
@@ -844,7 +845,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
 
     const guestsOptionEnabled = room.guestsAvailable !== false;
-    const baseAllowedGuests = guestsOptionEnabled
+    const guestLimitEnabled = room.guestLimitEnabled !== false;
+    const baseAllowedGuests = guestLimitEnabled
       ? (() => {
           const nums = String(room.capacity || "2").match(/\d+/g);
           return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
@@ -854,7 +856,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = guestsOptionEnabled ? baseAllowedGuests + allowedBeds : 30;
+    const maxGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
     const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
@@ -1051,7 +1053,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>` : ""}
 
         ${room.guestsAvailable !== false ? `<div class="config-block">
-          <p class="temples-label">GUESTS (MAX ${maxGuests})</p>
+          <p class="temples-label">${guestLimitEnabled ? `GUESTS (MAX ${maxGuests})` : "GUESTS"}</p>
           <div class="guest-stepper">
             <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
             <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
@@ -1205,6 +1207,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           acMode: modeLabel,
           guests: guestsOptionEnabled ? selectedGuestCount : 1,
           guestsOptionEnabled,
+          guestLimitEnabled,
           baseAllowedGuests,
           allowedBeds,
           maxGuests: maxModalGuests,

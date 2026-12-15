@@ -114,6 +114,7 @@ public class SiteApiController {
             roomIdx++;
             m.put("capacity", r.getCapacity());
             m.put("guestsAvailable", !Boolean.FALSE.equals(r.getGuestsAvailable()));
+            m.put("guestLimitEnabled", !Boolean.FALSE.equals(r.getGuestLimitEnabled()));
             m.put("acAvailable", !Boolean.FALSE.equals(r.getAcAvailable()));
             m.put("nonAcAvailable", !Boolean.FALSE.equals(r.getNonAcAvailable()));
             m.put("availability", r.getAvailability() != null ? r.getAvailability() : "Available");
@@ -461,6 +462,7 @@ public class SiteApiController {
                                 r.setName(strRaw(rm.get("name")));
                                 r.setCapacity(strRaw(rm.get("capacity")));
                                 r.setGuestsAvailable(!Boolean.FALSE.equals(rm.get("guestsAvailable")));
+                                r.setGuestLimitEnabled(!Boolean.FALSE.equals(rm.get("guestLimitEnabled")));
                                 r.setAcAvailable(!Boolean.FALSE.equals(rm.get("acAvailable")));
                                 r.setNonAcAvailable(!Boolean.FALSE.equals(rm.get("nonAcAvailable")));
                                 r.setAvailability(rm.get("availability") != null ? String.valueOf(rm.get("availability")) : "Available");

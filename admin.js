@@ -4038,7 +4038,7 @@ document.addEventListener("DOMContentLoaded", () => {
       let cur = startIso;
       for (let g = 0; g < 60 && cur < endExclusiveIso; g++) {
         if (bookedDates.has(cur)) return true;
-        cur = addDaysToIso(cur, 1);
+        cur = addDaysIso(cur, 1);
       }
       return false;
     };
@@ -4108,7 +4108,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (mode === "in") {
           document.getElementById("ebCheckIn").value = picked;
           if (!document.getElementById("ebCheckOut").value || document.getElementById("ebCheckOut").value <= picked) {
-            document.getElementById("ebCheckOut").value = addDaysToIso(picked, 1);
+            document.getElementById("ebCheckOut").value = addDaysIso(picked, 1);
           }
         } else {
           document.getElementById("ebCheckOut").value = picked;

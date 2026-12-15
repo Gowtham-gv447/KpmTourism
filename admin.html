@@ -845,6 +845,32 @@
   </div>
 
   <!-- Cancel Booking Confirmation Modal -->
+  <!-- Edit Booking Modal -->
+  <div id="adminEditBookingModal" class="crop-backdrop" hidden>
+    <div class="crop-card" style="max-width:560px; width:94vw;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <h3 style="margin:0;">Update Booking Details</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="adminEditBookingCloseBtn">✕</button>
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px;">
+        <label class="field"><span>Primary Guest Name</span><input type="text" id="ebName" /></label>
+        <label class="field"><span>Phone</span><input type="tel" id="ebPhone" /></label>
+        <label class="field"><span>Room</span><input type="text" id="ebRoom" /></label>
+        <label class="field"><span>Preference</span><select id="ebAc"><option value="AC">AC</option><option value="Non-AC">Non-AC</option></select></label>
+        <label class="field"><span>Check-in Date</span><input type="date" id="ebCheckIn" /></label>
+        <label class="field"><span>Check-out Date</span><input type="date" id="ebCheckOut" /></label>
+        <label class="field"><span>Guests</span><input type="number" min="1" id="ebGuests" /></label>
+        <label class="field"><span>Estimated Amount</span><input type="text" id="ebTotal" /></label>
+        <label class="field" style="grid-column:1 / -1;"><span>Add-ons (comma separated)</span><input type="text" id="ebAddons" /></label>
+        <label class="field"><span>Status</span><select id="ebStatus"><option value="Confirmed">Confirmed</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></select></label>
+      </div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="adminEditBookingCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
+        <button type="button" id="adminEditBookingSaveBtn" class="btn btn-maroon btn-sm">Save Booking</button>
+      </div>
+    </div>
+  </div>
+
   <div id="adminCancelBookingModal" class="crop-backdrop" hidden>
     <div class="crop-dialog" style="max-width:380px;" role="dialog" aria-modal="true" aria-labelledby="adminCancelBookingTitle">
       <div class="crop-head">
@@ -883,7 +909,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261215p46"></script>
-  <script src="admin.js?v=20261215p46"></script>
+  <script src="store.js?v=20261215p47"></script>
+  <script src="admin.js?v=20261215p47"></script>
 </body>
 </html>

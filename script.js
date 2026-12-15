@@ -299,17 +299,114 @@ document.addEventListener("DOMContentLoaded", async () => {
   const modalSuccess = document.getElementById("modalSuccess");
   const planCustomTripBtn = document.getElementById("planCustomTripBtn");
 
+  let modalPrimaryGuestIdx = 0;
+  let modalGuestsState = [];
+
+  function syncModalGuestsStateFromDom() {
+    const listEl = document.getElementById("guestDetailsList");
+    if (!listEl) return;
+    listEl.querySelectorAll(".guest-card").forEach((card, idx) => {
+      const prev = modalGuestsState[idx] || {};
+      modalGuestsState[idx] = {
+        name: card.querySelector("[data-g-name]")?.value ?? prev.name ?? "",
+        age: card.querySelector("[data-g-age]")?.value ?? prev.age ?? "",
+        aadhaar: card.querySelector("[data-g-aadhaar]")?.value ?? prev.aadhaar ?? "",
+        phone: card.querySelector("[data-g-phone]")?.value ?? prev.phone ?? "",
+        email: card.querySelector("[data-g-email]")?.value ?? prev.email ?? "",
+        address: card.querySelector("[data-g-address]")?.value ?? prev.address ?? "",
+      };
+    });
+  }
+
+  function renderModalGuestCards() {
+    const listEl = document.getElementById("guestDetailsList");
+    const guestsInput = document.getElementById("modalGuestsCountInput");
+    if (!listEl || !guestsInput) return;
+    const maxAllowed = Math.max(1, Number(guestsInput.max || 30));
+    let count = Math.max(1, Number(guestsInput.value || 1));
+    if (count > maxAllowed) {
+      count = maxAllowed;
+      guestsInput.value = String(count);
+    }
+    if (modalPrimaryGuestIdx >= count) modalPrimaryGuestIdx = 0;
+
+    while (modalGuestsState.length < count) {
+      modalGuestsState.push({ name: "", age: "", aadhaar: "", phone: "", email: "", address: "" });
+    }
+
+    listEl.innerHTML = Array.from({ length: count }, (_, idx) => {
+      const g = modalGuestsState[idx] || {};
+      const isPrimary = idx === modalPrimaryGuestIdx;
+      return `
+        <div class="guest-card ${isPrimary ? "is-primary" : ""}" data-guest-idx="${idx}">
+          <div class="guest-card-head">
+            <span class="guest-card-title">Guest ${idx + 1}</span>
+            <label class="guest-primary-radio">
+              <input type="radio" name="primaryGuestIdx" value="${idx}" ${isPrimary ? "checked" : ""} />
+              <span>Primary / Contact Guest</span>
+            </label>
+          </div>
+          <div class="guest-card-grid">
+            <label class="form-field">
+              <span>Full Name</span>
+              <input type="text" data-g-name value="${escapeHtml(g.name || "")}" placeholder="Guest ${idx + 1} name" required />
+            </label>
+            <label class="form-field">
+              <span>Age</span>
+              <input type="number" data-g-age min="1" max="120" value="${escapeHtml(g.age || "")}" placeholder="Age" required />
+            </label>
+            <label class="form-field">
+              <span>Aadhaar Number</span>
+              <input type="text" data-g-aadhaar maxlength="14" value="${escapeHtml(g.aadhaar || "")}" placeholder="12-digit Aadhaar" required />
+            </label>
+          </div>
+          ${isPrimary ? `
+          <div class="guest-contact-grid">
+            <label class="form-field">
+              <span>Phone / WhatsApp</span>
+              <input type="tel" data-g-phone value="${escapeHtml(g.phone || "")}" placeholder="+91 98765 43210" required />
+            </label>
+            <label class="form-field">
+              <span>Mail ID</span>
+              <input type="email" data-g-email value="${escapeHtml(g.email || "")}" placeholder="name@example.com" required />
+            </label>
+            <label class="form-field guest-address-field">
+              <span>Address</span>
+              <input type="text" data-g-address value="${escapeHtml(g.address || "")}" placeholder="Full residential address" required />
+            </label>
+          </div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll('input[name="primaryGuestIdx"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        syncModalGuestsStateFromDom();
+        modalPrimaryGuestIdx = Number(radio.value || 0);
+        renderModalGuestCards();
+      });
+    });
+  }
+
   function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1, roomId = "", meta = {}) {
     pendingBookingType = bookingType;
     pendingRoomCount = roomCount;
     pendingRoomId = roomId;
     pendingBookingMeta = { ...(meta || {}), experience: experienceLabel };
 
-    const guestsInput = bookingForm?.querySelector('input[name="guests"]');
+    const guestsInput = document.getElementById("modalGuestsCountInput");
+    const guestsLabel = document.getElementById("modalGuestsCountLabel");
+    const maxLimit = bookingType === "RESIDENCY" ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
     if (guestsInput) {
-      if (meta?.maxGuests) guestsInput.max = String(meta.maxGuests);
-      else guestsInput.removeAttribute("max");
-      guestsInput.value = meta?.guests || 2;
+      guestsInput.min = "1";
+      guestsInput.max = String(maxLimit);
+      const initialGuests = Math.min(maxLimit, Math.max(1, Number(meta?.guests || 1)));
+      guestsInput.value = String(initialGuests);
+    }
+    if (guestsLabel) {
+      guestsLabel.textContent = bookingType === "RESIDENCY"
+        ? `Number of Guests (Max ${maxLimit})`
+        : "Number of Guests";
     }
     const dateInput = bookingForm?.querySelector('input[name="date"]');
     if (dateInput) {
@@ -319,17 +416,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       dateInput.value = val < todayIso ? todayIso : val;
     }
 
-    const extraRow = document.getElementById("modalExtraDateRow");
-    if (extraRow) extraRow.hidden = bookingType === "RESIDENCY";
+    const extraDateField = document.getElementById("modalExtraDateField");
+    if (extraDateField) extraDateField.hidden = bookingType === "RESIDENCY";
 
     const summaryEl = document.getElementById("confirmSummaryCard");
     if (summaryEl) {
+      const allowedText = meta?.allowedBeds > 0
+        ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
+        : `${meta?.baseAllowedGuests || maxLimit} Guests`;
       const rows = bookingType === "RESIDENCY"
         ? [
             meta?.roomName ? ["Room", meta.roomName] : null,
             meta?.acMode ? ["Preference", meta.acMode] : null,
             ["Check-in Date", formatDisplayDate(meta?.date || selectedCheckDate)],
-            ["Guests", `${meta?.guests || 2} ${(meta?.guests || 2) === 1 ? "Guest" : "Guests"}`],
+            ["Allowed Guests", allowedText],
             meta?.addons ? ["Add-ons", meta.addons] : null,
             meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
           ].filter(Boolean)
@@ -338,6 +438,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
         .join("");
     }
+
+    modalPrimaryGuestIdx = 0;
+    modalGuestsState = [];
+    renderModalGuestCards();
 
     bookingForm.hidden = false;
     const mTitle = document.getElementById("modalTitle");
@@ -576,10 +680,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function ensureValidAcMode(room) {
-    const maxGuests = (() => {
+    const baseAllowedGuests = (() => {
       const nums = String(room.capacity || "2").match(/\d+/g);
       return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
     })();
+    const applicableBedAddon = (Array.isArray(roomAddonsMaster) ? roomAddonsMaster : []).find(
+      (a) => Array.isArray(a.roomIds) && a.roomIds.includes(room.id) && (a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""))
+    );
+    const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
+    const selectedBeds = applicableBedAddon && selectedAddons.has(applicableBedAddon.id)
+      ? getAddonQty(applicableBedAddon)
+      : 0;
+    const maxGuests = baseAllowedGuests + selectedBeds;
+    const maxModalGuests = baseAllowedGuests + allowedBeds;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     const acOk = room.acAvailable !== false;
@@ -683,10 +796,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     ensureValidAcMode(room);
     if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
 
-    const maxGuests = (() => {
+    const baseAllowedGuests = (() => {
       const nums = String(room.capacity || "2").match(/\d+/g);
       return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
     })();
+    const applicableBedAddon = (Array.isArray(roomAddonsMaster) ? roomAddonsMaster : []).find(
+      (a) => Array.isArray(a.roomIds) && a.roomIds.includes(room.id) && (a.id === "addon-bed" || /\bbed\b/i.test(a.label || ""))
+    );
+    const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
+    const selectedBeds = applicableBedAddon && selectedAddons.has(applicableBedAddon.id)
+      ? getAddonQty(applicableBedAddon)
+      : 0;
+    const maxGuests = baseAllowedGuests + selectedBeds;
+    const maxModalGuests = baseAllowedGuests + allowedBeds;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
     const acOk = room.acAvailable !== false;
@@ -1035,7 +1157,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           roomName: roomTitle,
           acMode: modeLabel,
           guests: selectedGuestCount,
-          maxGuests,
+          baseAllowedGuests,
+          allowedBeds,
+          maxGuests: maxModalGuests,
           addons: addonLabels.join(", "),
           estimatedTotal: totalDisplay,
         }
@@ -1925,8 +2049,30 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
+  document.getElementById("modalGuestsCountInput")?.addEventListener("input", () => {
+    syncModalGuestsStateFromDom();
+    renderModalGuestCards();
+  });
+
   bookingForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    syncModalGuestsStateFromDom();
+    const guestsInput = document.getElementById("modalGuestsCountInput");
+    const maxLimit = Math.max(1, Number(guestsInput?.max || 30));
+    const count = Math.min(maxLimit, Math.max(1, Number(guestsInput?.value || 1)));
+    const guests = modalGuestsState.slice(0, count);
+    const primary = guests[modalPrimaryGuestIdx] || guests[0] || {};
+    const guestSummary = guests
+      .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
+      .join("; ");
+    const combinedNotes = [
+      primary.email ? `Email: ${primary.email}` : "",
+      primary.address ? `Address: ${primary.address}` : "",
+      guestSummary ? `Guests: ${guestSummary}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
     const btn = document.getElementById("confirmFinalBtn");
     if (btn) btn.disabled = true;
     const formData = new FormData(bookingForm);
@@ -1939,11 +2085,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       addons: pendingBookingMeta.addons || "",
       estimatedTotal: pendingBookingMeta.estimatedTotal || "",
       experience: pendingBookingMeta.experience || "Booking",
-      name: formData.get("name"),
-      phone: formData.get("phone"),
+      name: primary.name || "",
+      phone: primary.phone || "",
       date: pendingBookingType === "RESIDENCY" ? (pendingBookingMeta.date || selectedCheckDate) : (formData.get("date") || selectedCheckDate),
-      guests: pendingBookingType === "RESIDENCY" ? Number(pendingBookingMeta.guests || 2) : Number(formData.get("guests") || 2),
-      notes: "",
+      guests: count,
+      notes: combinedNotes,
     };
 
     await submitBookingToApi(payload);

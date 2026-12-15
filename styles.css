@@ -3291,6 +3291,81 @@ body.intro-running .logo-link .logo-img {
   color: #ffffff;
 }
 
+.guest-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.guest-card {
+  background-color: #fffdf9;
+  border: 1px solid #e2d1ba;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guest-card.is-primary {
+  border-color: var(--bg-maroon);
+  background-color: #ffffff;
+  box-shadow: 0 3px 12px rgba(101, 20, 20, 0.08);
+}
+
+.guest-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dashed #eadbc8;
+  padding-bottom: 6px;
+}
+
+.guest-card-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--bg-maroon);
+}
+
+.guest-primary-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brown);
+  cursor: pointer;
+}
+
+.guest-card-grid {
+  display: grid;
+  grid-template-columns: 2fr 0.8fr 1.4fr;
+  gap: 8px;
+}
+
+.guest-contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #eadbc8;
+}
+
+.guest-address-field {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .guest-card-grid,
+  .guest-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Keep Tour Package header frozen while inner temple/transport list scrolls */
 #tourAccordionList .room-acc-item.expanded .room-acc-header {
   position: sticky;

@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261215p9" />
+  <link rel="stylesheet" href="styles.css?v=20261215p15" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -320,29 +320,20 @@
       <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close booking dialog">×</button>
       <p class="eyebrow">SRINEEVASA RESIDENCY &amp; TOURS</p>
       <h2 class="modal-title" id="modalTitle">Confirm Your Booking</h2>
-      <p class="modal-subtitle" id="modalSubtitle">Review your booking details and enter your name &amp; phone to confirm.</p>
+      <p class="modal-subtitle" id="modalSubtitle">Review your booking details and enter guest details to confirm.</p>
       <form id="bookingForm" class="modal-form">
         <div class="confirm-summary-card" id="confirmSummaryCard"></div>
-        <div class="form-row">
-          <label class="form-field">
-            <span>Full Name</span>
-            <input type="text" name="name" placeholder="Your name" required />
-          </label>
-          <label class="form-field">
-            <span>Phone / WhatsApp</span>
-            <input type="tel" name="phone" placeholder="+91 98765 43210" required />
-          </label>
-        </div>
-        <div class="form-row" id="modalExtraDateRow" hidden>
-          <label class="form-field">
+        <div class="form-row" id="modalGuestCountRow">
+          <label class="form-field" id="modalExtraDateField" hidden>
             <span>Preferred Date</span>
             <input type="date" name="date" />
           </label>
           <label class="form-field">
-            <span>Guests</span>
-            <input type="number" name="guests" min="1" max="30" value="2" />
+            <span id="modalGuestsCountLabel">Number of Guests</span>
+            <input type="number" id="modalGuestsCountInput" name="guests" min="1" max="30" value="1" required />
           </label>
         </div>
+        <div id="guestDetailsList" class="guest-details-list"></div>
         <button type="submit" class="btn btn-maroon modal-submit" id="confirmFinalBtn">
           <span>Confirm &amp; Submit Booking  ✓</span>
         </button>
@@ -359,7 +350,7 @@
     <span aria-hidden="true">↑</span>
   </button>
 
-  <script src="store.js?v=20261215p6"></script>
-  <script src="script.js?v=20261215p6"></script>
+  <script src="store.js?v=20261215p15"></script>
+  <script src="script.js?v=20261215p15"></script>
 </body>
 </html>

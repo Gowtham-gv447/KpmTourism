@@ -3199,7 +3199,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const listEl = document.getElementById(listElId);
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = `<p class="helper-text" style="margin:4px 0;">${escapeHtml(emptyText)}</p>`;
+      listEl.innerHTML = `<p class="helper-text" style="margin:4px 0;">${escapeAttr(emptyText)}</p>`;
       return;
     }
     listEl.innerHTML = items
@@ -3208,7 +3208,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="alert-recipient-item" data-alert-idx="${idx}">
         <label class="alert-recipient-left" style="cursor:pointer;">
           <input type="checkbox" data-alert-toggle="${idx}" ${item.enabled !== false ? "checked" : ""} />
-          <span class="alert-recipient-text">${escapeHtml(item[keyField] || "")}</span>
+          <span class="alert-recipient-text">${escapeAttr(item[keyField] || "")}</span>
         </label>
         <div class="alert-item-actions">
           <button type="button" class="btn btn-outline btn-sm" data-alert-edit="${idx}">Update</button>

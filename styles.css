@@ -2087,9 +2087,9 @@ body.intro-running .logo-link .logo-img {
   background-color: var(--bg-cream);
   border: 1px solid var(--border-cream);
   border-radius: 8px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  height: 580px;
+  overflow: hidden;
+  min-height: 640px;
+  height: auto;
   display: flex;
   flex-direction: column;
 }
@@ -2161,7 +2161,12 @@ body.intro-running .logo-link .logo-img {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+}
+
+.room-price-panel .room-booking-footer {
+  margin-top: auto;
+  padding-top: 10px;
 }
 
 .price-panel-head {
@@ -2176,9 +2181,8 @@ body.intro-running .logo-link .logo-img {
   gap: 7px;
   border-top: 1px solid var(--border-cream);
   padding-top: 10px;
-  flex: 1 1 0;
-  min-height: 112px;
-  overflow-y: auto;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 .price-line {

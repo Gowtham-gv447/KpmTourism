@@ -3716,6 +3716,46 @@ document.addEventListener("DOMContentLoaded", () => {
     setUnsavedChanges(true);
   });
 
+  document.getElementById("alertEmailTestBtn")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const ba = ensureBookingAlerts();
+    const enabledEmails = (ba.emailIds || [])
+      .filter((item) => item && item.enabled !== false && String(item.email || "").includes("@"))
+      .map((item) => String(item.email).trim());
+    const typed = (document.getElementById("alertEmailNewInput")?.value || "").trim();
+    if (!enabledEmails.length && typed.includes("@")) {
+      enabledEmails.push(typed);
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/booking-alerts/test-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify({ emails: enabledEmails }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error || "Failed to send test email.", "warning");
+      } else {
+        const toList = Array.isArray(data.sentTo) ? data.sentTo.join(", ") : "configured email";
+        showToast(`Test email sent to ${toList}`, "success");
+      }
+    } catch (err) {
+      showToast("Network error sending test email.", "warning");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Send Test Mail";
+      }
+    }
+  });
+
   document.getElementById("alertExcelCopyFeedBtn")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     const val = document.getElementById("alertExcelFeedUrl")?.value || "";

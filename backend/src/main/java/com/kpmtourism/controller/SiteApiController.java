@@ -34,6 +34,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -347,7 +348,7 @@ public class SiteApiController {
                 req.setStatus("Confirmed");
                 BookingRequest saved = bookingRepo.save(req);
                 invalidateSiteDataCache();
-                dispatchBookingAlerts(saved);
+                CompletableFuture.runAsync(() -> dispatchBookingAlerts(saved));
                 return ResponseEntity.status(HttpStatus.CREATED).body(saved);
             });
         }
@@ -1219,18 +1220,83 @@ public class SiteApiController {
                                             + "Phone: " + saved.getPhone() + "\n"
                                             + "Check-in / Preferred Date: " + saved.getPreferredDate() + "\n"
                                             + "Room / Package: " + saved.getExperience() + "\n"
+                                            + (saved.getAcMode() != null && !saved.getAcMode().isBlank() ? "Preference: " + saved.getAcMode() + "\n" : "")
                                             + "Guests: " + saved.getGuestCount() + "\n"
                                             + "Add-ons: " + (saved.getAddons() != null ? saved.getAddons() : "") + "\n"
                                             + "Estimated Total: " + (saved.getEstimatedTotal() != null ? saved.getEstimatedTotal() : "") + "\n"
                                             + "Notes: " + (saved.getNotes() != null ? saved.getNotes() : ""));
                                     mailSender.send(mail);
-                                } catch (Exception ignored) {}
+                                    System.out.println("[BOOKING ALERT][EMAIL] Sent to " + email + " for Booking#" + saved.getId());
+                                } catch (Exception ex) {
+                                    System.err.println("[BOOKING ALERT][EMAIL][ERROR] To=" + email + " | " + ex.getMessage());
+                                }
+                            } else {
+                                System.err.println("[BOOKING ALERT][EMAIL][SKIPPED] mailSender or mailFrom not configured.");
                             }
                         }
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            System.err.println("[BOOKING ALERT][DISPATCH ERROR] " + ex.getMessage());
+        }
+    }
+
+    @PostMapping("/admin/booking-alerts/test-email")
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<Map<String, Object>> sendTestAlertEmail(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody(required = false) Map<String, Object> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Mail sender is not configured on the server."));
+        }
+        List<String> targets = new ArrayList<>();
+        if (body != null && body.get("emails") instanceof List<?> reqEmails) {
+            for (Object item : reqEmails) {
+                String e = strVal(item);
+                if (!e.isEmpty() && e.contains("@") && !targets.contains(e)) targets.add(e);
+            }
+        }
+        if (targets.isEmpty()) {
+            try {
+                SiteSettings s = settingsRepo.findById(1L).orElse(null);
+                if (s != null && s.getResidencyExtrasJson() != null) {
+                    Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
+                    if (extras.get("bookingAlerts") instanceof Map<?, ?> alerts
+                            && alerts.get("emailIds") instanceof List<?> savedEmails) {
+                        for (Object item : savedEmails) {
+                            if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                                String e = strVal(m.get("email"));
+                                if (!e.isEmpty() && e.contains("@") && !targets.contains(e)) targets.add(e);
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        if (targets.isEmpty()) {
+            targets.add(mailFrom);
+        }
+        try {
+            for (String to : targets) {
+                SimpleMailMessage mail = new SimpleMailMessage();
+                mail.setFrom(mailFrom);
+                mail.setTo(to);
+                mail.setSubject("KpmTourism Test Booking Alert");
+                mail.setText("This is a test email from Srineevasa Residency & Kanchi Tours Admin.\n\n"
+                        + "Automatic booking email alerts are connected and working!");
+                mailSender.send(mail);
+                System.out.println("[BOOKING ALERT][TEST EMAIL] Sent to " + to);
+            }
+            return ResponseEntity.ok(Map.of("ok", true, "sentTo", targets));
+        } catch (Exception ex) {
+            System.err.println("[BOOKING ALERT][TEST EMAIL][ERROR] " + ex.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to send test email: " + ex.getMessage()));
         }
     }
 

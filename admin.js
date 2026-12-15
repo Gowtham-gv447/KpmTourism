@@ -2780,13 +2780,13 @@ document.addEventListener("DOMContentLoaded", () => {
           <tr>
             <th>S.No</th>
             <th>Booked On</th>
-            <th>Room</th>
+            <th style="text-align:center;">Room</th>
             <th>Primary Guest</th>
             <th>Source</th>
             <th>Check-in / Out</th>
             <th>Days</th>
             <th>Preference</th>
-            <th>Guests</th>
+            <th style="text-align:center;">Guests</th>
             <th>Add-ons</th>
             <th>Est. Amount</th>
             <th>Status</th>
@@ -2854,7 +2854,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>
                     ${timePart ? `<div class="helper-text" style="font-size:11px; white-space:nowrap;">${escapeAttr(timePart)}</div>` : ""}
                   </td>
-                  <td><strong>${roomLabel}</strong></td>
+                  <td style="text-align:center;"><strong>${roomLabel}</strong></td>
                   <td><strong>${escapeAttr(b.customerName || "—")}</strong><br/><span class="helper-text">${escapeAttr(b.phone || "")}</span></td>
                   <td>${sourceBadge}</td>
                   <td style="white-space:nowrap;">
@@ -2868,7 +2868,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div>${nightsCount} ${nightsCount === 1 ? "Night" : "Nights"}</div>
                   </td>
                   <td>${escapeAttr(b.acMode || "—")}</td>
-                  <td>${b.guestCount ?? 1}</td>
+                  <td style="text-align:center;">${b.guestCount ?? 1}</td>
                   <td>${addonsHtml}</td>
                   <td style="white-space:nowrap; font-weight:600;">${escapeAttr((String(b.estimatedTotal || "").match(/₹\s*[\d,]+/) || [b.estimatedTotal || "—"])[0])}</td>
                   <td>

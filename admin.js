@@ -3523,35 +3523,51 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("alertPdfDownloadBtn")?.addEventListener("click", () => {
     const rows = Array.isArray(allBookings) ? allBookings : [];
-    const htmlRows = rows
-      .map(
-        (b, i) => `
-      <tr>
-        <td>${rows.length - i}</td>
-        <td>#${b.id ?? ""}</td>
-        <td>${escapeAttr(b.customerName || "—")}</td>
-        <td>${escapeAttr(b.phone || "—")}</td>
-        <td>${escapeAttr(b.preferredDate || "—")}</td>
-        <td>${escapeAttr(b.roomName || b.experience || b.bookingType || "—")}</td>
-        <td>${b.guestCount ?? 1}</td>
-        <td>${escapeAttr(b.estimatedTotal || "—")}</td>
-        <td>${escapeAttr(b.status || "Confirmed")}</td>
-      </tr>
-    `
-      )
-      .join("");
-    const win = window.open("", "_blank");
-    if (!win) {
-      showToast("Please allow popups to download PDF.", "warning");
+    const bodyRows = [];
+    rows.forEach((b, i) => {
+      const sNo = rows.length - i;
+      const parsed = parseBookingGuestNotes(b.notes);
+      const guestRows = parsed.guests.length
+        ? parsed.guests
+        : [{ name: b.customerName || "—", age: "—", aadhaar: "—", isPrimary: true }];
+      guestRows.forEach((g, gIdx) => {
+        const first = gIdx === 0;
+        bodyRows.push([
+          first ? String(sNo) : "",
+          `#${b.id ?? ""}`,
+          first ? (b.customerName || "—") : "",
+          g.isPrimary ? (b.phone || "—") : "",
+          g.isPrimary ? (parsed.email || "—") : "",
+          g.isPrimary ? (parsed.address || "—") : "",
+          first ? (b.preferredDate || "—") : "",
+          first ? (b.roomName || b.experience || b.bookingType || "—") : "",
+          `Guest ${gIdx + 1}`,
+          g.name || "—",
+          g.age || "—",
+          g.aadhaar || "—",
+          g.isPrimary ? "Primary" : "Guest",
+          first ? (b.estimatedTotal || "—") : "",
+          first ? (b.status || "Confirmed") : "",
+        ]);
+      });
+    });
+
+    if (window.jspdf && window.jspdf.jsPDF) {
+      const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      doc.setFontSize(14);
+      doc.setTextColor(92, 26, 26);
+      doc.text("Srineevasa Residency & Kanchi Tours — Customer Bookings", 28, 30);
+      doc.autoTable({
+        startY: 42,
+        margin: { left: 20, right: 20 },
+        styles: { fontSize: 7, cellPadding: 3 },
+        headStyles: { fillColor: [92, 26, 26], textColor: 255 },
+        head: [["S.No", "ID", "Primary Guest", "Phone", "Email", "Address", "Date", "Room / Exp", "Guest #", "Guest Name", "Age", "Aadhaar", "Role", "Total", "Status"]],
+        body: bodyRows,
+      });
+      doc.save(`kpmtourism-bookings-${new Date().toISOString().slice(0, 10)}.pdf`);
       return;
     }
-    win.document.write(`<!DOCTYPE html><html><head><title>Srineevasa Residency - Bookings</title>
-      <style>body{font-family:Arial,sans-serif;padding:20px;}h2{color:#5c1a1a;margin-bottom:12px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #d8c6b0;padding:6px 8px;text-align:left;}th{background:#f8f1e6;color:#5c1a1a;}</style>
-      </head><body><h2>Customer Bookings Report</h2>
-      <table><thead><tr><th>S.No</th><th>ID</th><th>Name</th><th>Phone</th><th>Date</th><th>Room / Experience</th><th>Guests</th><th>Total</th><th>Status</th></tr></thead>
-      <tbody>${htmlRows}</tbody></table></body></html>`);
-    win.document.close();
-    win.focus();
-    win.print();
+    showToast("PDF library loading — please try again in a moment.", "warning");
   });
 });

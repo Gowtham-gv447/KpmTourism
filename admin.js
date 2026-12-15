@@ -3277,16 +3277,34 @@ document.addEventListener("DOMContentLoaded", () => {
     const container = document.getElementById("bookingsEditor");
     if (!container) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/bookings`, {
-        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
-      });
-      if (res.status === 401) {
-        sessionStorage.removeItem(AUTH_SESSION_KEY);
-        sessionStorage.removeItem(AUTH_HEADER_KEY);
-        showLogin("Session expired. Please sign in again.");
-        return;
+      let res = null;
+      for (let attempt = 0; attempt <= 3; attempt++) {
+        try {
+          res = await fetch(`${API_BASE_URL}/api/admin/bookings?_=${Date.now()}`, {
+            cache: "no-store",
+            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+          });
+          if (res.status === 401) {
+            sessionStorage.removeItem(AUTH_SESSION_KEY);
+            sessionStorage.removeItem(AUTH_HEADER_KEY);
+            showLogin("Session expired. Please sign in again.");
+            return;
+          }
+          if (res.ok) break;
+          if (attempt < 3 && (res.status === 502 || res.status === 503 || res.status === 504)) {
+            await new Promise((r) => setTimeout(r, 600));
+            continue;
+          }
+          throw new Error(`HTTP ${res.status}`);
+        } catch (netErr) {
+          if (attempt < 3) {
+            await new Promise((r) => setTimeout(r, 600));
+            continue;
+          }
+          throw netErr;
+        }
       }
-      if (!res.ok) throw new Error("Unavailable");
+      if (!res || !res.ok) throw new Error("Unavailable");
       cachedBookings = await res.json();
       const invGrid = document.getElementById("inventoryRoomsGrid");
       const userEditingInventory = invGrid && invGrid.contains(document.activeElement);
@@ -3296,8 +3314,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       renderBookingsTable();
       updateNotificationBell(cachedBookings);
-    } catch {
-      container.innerHTML = `<p class="helper-text">Unable to load customer bookings right now.</p>`;
+    } catch (err) {
+      console.error("loadBookings error:", err);
+      container.innerHTML = `<p class="helper-text">Unable to load customer bookings right now. Retrying...</p>`;
+      setTimeout(() => {
+        if (!dashboardView.hidden) loadBookings();
+      }, 2000);
     }
   }
 

@@ -2629,6 +2629,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let cachedBookings = [];
 
   const expandedBookingIds = new Set();
+  let editingGuestKey = null;
 
   function rebuildBookingGuestNotes(parsed, guestRows) {
     const parts = [];
@@ -2701,8 +2702,8 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="booking-detail-contact">
           <div><strong>Primary Contact:</strong> ${escapeAttr(b.customerName || "—")}</div>
           <div><strong>Phone:</strong> ${escapeAttr(b.phone || "—")}</div>
-          <div><strong>Email:</strong> ${escapeAttr(parsed.email || "—")}</div>
-          <div><strong>Address:</strong> ${escapeAttr(parsed.address || "—")}</div>
+          <div><strong>Email:</strong> ${editingGuestKey && editingGuestKey.startsWith(`${b.id}:`) && guestRows[Number(editingGuestKey.split(":")[1])]?.isPrimary ? `<input type="email" data-ge-email="${b.id}" value="${escapeAttr(parsed.email || "")}" style="padding:3px 6px; font-size:12px; width:170px;" />` : escapeAttr(parsed.email || "—")}</div>
+          <div><strong>Address:</strong> ${editingGuestKey && editingGuestKey.startsWith(`${b.id}:`) && guestRows[Number(editingGuestKey.split(":")[1])]?.isPrimary ? `<input type="text" data-ge-address="${b.id}" maxlength="100" value="${escapeAttr(parsed.address || "")}" style="padding:3px 6px; font-size:12px; width:220px;" />` : escapeAttr(parsed.address || "—")}</div>
           ${parsed.rawNote ? `<div><strong>Note:</strong> ${escapeAttr(parsed.rawNote)}</div>` : ""}
         </div>
         <table class="booking-guest-subtable">
@@ -2718,26 +2719,48 @@ document.addEventListener("DOMContentLoaded", () => {
           </thead>
           <tbody>
             ${guestRows
-              .map(
-                (g, idx) => `
-              <tr class="booking-guest-row">
-                <td>Guest ${idx + 1}</td>
-                <td><strong>${escapeAttr(g.name)}</strong></td>
-                <td>${escapeAttr(g.age)}</td>
-                <td>${escapeAttr(g.aadhaar)}</td>
-                <td>${g.isPrimary ? escapeAttr(b.phone || "—") : "—"}</td>
-                <td>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <span>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</span>
-                    <span class="guest-row-hover-actions">
-                      <button type="button" class="btn btn-outline btn-sm booking-icon-action" data-g-edit="${b.id}:${idx}" title="Update Guest" aria-label="Update Guest">✎</button>
-                      ${guestRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm booking-icon-action" data-g-del="${b.id}:${idx}" title="Delete Guest" aria-label="Delete Guest">✕</button>` : ""}
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            `
-              )
+              .map((g, idx) => {
+                const rowKey = `${b.id}:${idx}`;
+                const isEditing = editingGuestKey === rowKey;
+                if (isEditing) {
+                  return `
+                    <tr class="booking-guest-row is-editing-guest" data-ge-row="${rowKey}">
+                      <td>Guest ${idx + 1}</td>
+                      <td><input type="text" data-ge-name value="${escapeAttr(g.name || "")}" style="width:100%; padding:4px 6px; font-size:12px;" /></td>
+                      <td><input type="number" min="1" max="120" data-ge-age value="${escapeAttr(g.age || "")}" style="width:62px; padding:4px 6px; font-size:12px;" /></td>
+                      <td><input type="text" data-ge-aadhaar maxlength="14" value="${escapeAttr(g.aadhaar || "")}" style="width:120px; padding:4px 6px; font-size:12px;" /></td>
+                      <td>${g.isPrimary ? `<input type="tel" data-ge-phone value="${escapeAttr(b.phone || "")}" style="width:115px; padding:4px 6px; font-size:12px;" />` : "—"}</td>
+                      <td>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                          <span>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</span>
+                          <span style="display:inline-flex; gap:4px;">
+                            <button type="button" class="btn btn-maroon btn-sm booking-icon-action" data-g-save="${rowKey}" title="Save Guest">✓</button>
+                            <button type="button" class="btn btn-outline btn-sm booking-icon-action" data-g-cancel-edit title="Cancel">✕</button>
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }
+                return `
+                  <tr class="booking-guest-row">
+                    <td>Guest ${idx + 1}</td>
+                    <td><strong>${escapeAttr(g.name)}</strong></td>
+                    <td>${escapeAttr(g.age)}</td>
+                    <td>${escapeAttr(g.aadhaar)}</td>
+                    <td>${g.isPrimary ? escapeAttr(b.phone || "—") : "—"}</td>
+                    <td>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <span>${g.isPrimary ? `<span class="status-pill confirmed">Primary</span>` : `<span class="helper-text">Guest</span>`}</span>
+                        <span class="guest-row-hover-actions">
+                          <button type="button" class="btn btn-outline btn-sm booking-icon-action" data-g-edit="${rowKey}" title="Update Guest" aria-label="Update Guest">✎</button>
+                          ${guestRows.length > 1 ? `<button type="button" class="btn btn-danger btn-sm booking-icon-action" data-g-del="${rowKey}" title="Delete Guest" aria-label="Delete Guest">✕</button>` : ""}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              })
               .join("")}
           </tbody>
         </table>
@@ -2959,13 +2982,40 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     container.querySelectorAll("[data-g-edit]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        editingGuestKey = btn.dataset.gEdit;
+        renderBookingsTable();
+      });
+    });
+
+    container.querySelectorAll("[data-g-cancel-edit]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        editingGuestKey = null;
+        renderBookingsTable();
+      });
+    });
+
+    container.querySelectorAll("[data-ge-aadhaar]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const formatted = formatAadhaar444(inp.value);
+        if (inp.value !== formatted) inp.value = formatted;
+      });
+    });
+
+    container.querySelectorAll("[data-g-save]").forEach((btn) => {
       btn.addEventListener("click", async (e) => {
         e.stopPropagation();
-        const [idStr, idxStr] = String(btn.dataset.gEdit || "").split(":");
+        const rowKey = btn.dataset.gSave;
+        const [idStr, idxStr] = String(rowKey || "").split(":");
         const id = Number(idStr);
         const gIdx = Number(idxStr);
         const b = cachedBookings.find((x) => Number(x.id) === id);
         if (!b) return;
+        const rowEl = container.querySelector(`[data-ge-row="${rowKey}"]`);
+        if (!rowEl) return;
+
         const parsed = parseBookingGuestNotes(b.notes);
         const guestRows = parsed.guests.length
           ? parsed.guests
@@ -2973,29 +3023,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const g = guestRows[gIdx];
         if (!g) return;
 
-        const newName = window.prompt(`Guest ${gIdx + 1} Name:`, g.name || "");
-        if (newName === null) return;
-        const newAge = window.prompt(`Guest ${gIdx + 1} Age:`, g.age || "");
-        if (newAge === null) return;
-        const newAadhaar = window.prompt(`Guest ${gIdx + 1} Aadhaar (12 digits):`, g.aadhaar || "");
-        if (newAadhaar === null) return;
-
-        g.name = newName.trim() || g.name;
-        g.age = newAge.trim();
-        g.aadhaar = formatAadhaar444(newAadhaar) || g.aadhaar;
+        g.name = rowEl.querySelector("[data-ge-name]")?.value.trim() || g.name;
+        g.age = rowEl.querySelector("[data-ge-age]")?.value.trim() || g.age;
+        g.aadhaar = formatAadhaar444(rowEl.querySelector("[data-ge-aadhaar]")?.value || "") || g.aadhaar;
 
         const patchBody = {};
         if (g.isPrimary) {
-          const newPhone = window.prompt("Primary Guest Phone:", b.phone || "");
-          if (newPhone === null) return;
-          const newEmail = window.prompt("Primary Guest Email:", parsed.email || "");
-          if (newEmail === null) return;
-          const newAddr = window.prompt("Primary Guest Address (max 100 chars):", parsed.address || "");
-          if (newAddr === null) return;
           patchBody.customerName = g.name;
-          patchBody.phone = newPhone.trim();
-          parsed.email = newEmail.trim();
-          parsed.address = newAddr.trim().slice(0, 100);
+          patchBody.phone = rowEl.querySelector("[data-ge-phone]")?.value.trim() || b.phone;
+          const emInp = container.querySelector(`[data-ge-email="${id}"]`);
+          const addrInp = container.querySelector(`[data-ge-address="${id}"]`);
+          if (emInp) parsed.email = emInp.value.trim();
+          if (addrInp) parsed.address = addrInp.value.trim().slice(0, 100);
         }
         patchBody.notes = rebuildBookingGuestNotes(parsed, guestRows);
 
@@ -3012,6 +3051,7 @@ document.addEventListener("DOMContentLoaded", () => {
             showToast("Failed to update guest details.", "error");
             return;
           }
+          editingGuestKey = null;
           showToast("Guest details updated!");
           await loadBookings();
         } catch {

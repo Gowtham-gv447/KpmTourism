@@ -2088,7 +2088,7 @@ body.intro-running .logo-link .logo-img {
   border: 1px solid var(--border-cream);
   border-radius: 8px;
   overflow: hidden;
-  min-height: 720px;
+  min-height: 0;
   height: auto;
   display: flex;
   flex-direction: column;
@@ -2161,12 +2161,13 @@ body.intro-running .logo-link .logo-img {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 }
 
 .room-price-panel .room-booking-footer {
-  margin-top: auto;
-  padding-top: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-cream);
 }
 
 .price-panel-head {

@@ -82,13 +82,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok) {
         if (loadErrorBanner) loadErrorBanner.hidden = false;
         if (loadErrorText) {
-          loadErrorText.textContent = `Server is restarting or updating (${res.error}) — loading automatically in a few seconds…`;
+          loadErrorText.textContent = `Connecting to server (${res.error})… Retrying automatically in the background.`;
         }
         setUnsavedChanges(false);
         if (!dashboardView.hidden) {
           autoRetryTimer = setTimeout(() => {
             loadDashboardDataFromServer({ isAutoRetry: true });
-          }, 1500);
+          }, 2500);
         }
         return false;
       }
@@ -2700,7 +2700,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
               return `
                 <tr>
-                  <td>${i + 1}</td>
+                  <td>${filtered.length - i}</td>
                   <td>
                     <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>
                     ${timePart ? `<div class="helper-text" style="font-size:11px; white-space:nowrap;">${escapeAttr(timePart)}</div>` : ""}

@@ -2554,7 +2554,7 @@ document.addEventListener("DOMContentLoaded", () => {
     showToast(msg, "warning", 3000);
   }
 
-  async function persistAllToServer(successMsg = "Changes successfully completed! Permanently saved.") {
+  async function persistAllToServer(successMsg = "Saved successfully") {
     if (!serverDataLoaded) {
       showToast("Cannot save: server data has not loaded yet. Click Retry Loading Data.", "error", 5000);
       return false;

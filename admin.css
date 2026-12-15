@@ -1536,8 +1536,20 @@ button {
   margin: 0;
 }
 
+.eb-date-field {
+  cursor: pointer;
+}
+
 .eb-date-wrap {
   position: relative;
+}
+
+.eb-date-btn > span {
+  pointer-events: none;
+}
+
+.eb-cal-popover[hidden] {
+  display: none !important;
 }
 
 .eb-date-btn {

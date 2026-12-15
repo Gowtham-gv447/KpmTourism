@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261215p51" />
+  <link rel="stylesheet" href="admin.css?v=20261215p55" />
 </head>
 <body>
   <!-- Login View -->
@@ -858,7 +858,7 @@
         <label class="field"><span>Phone</span><input type="tel" id="ebPhone" /></label>
         <label class="field"><span>Room</span><select id="ebRoom"></select></label>
         <label class="field"><span>Preference</span><select id="ebAc"></select></label>
-        <div class="field">
+        <div class="field eb-date-field" id="ebCheckInField">
           <span>Check-in Date</span>
           <input type="hidden" id="ebCheckIn" />
           <div class="eb-date-wrap">
@@ -866,7 +866,7 @@
             <div id="ebCheckInCal" class="eb-cal-popover" hidden></div>
           </div>
         </div>
-        <div class="field">
+        <div class="field eb-date-field" id="ebCheckOutField">
           <span>Check-out Date</span>
           <input type="hidden" id="ebCheckOut" />
           <div class="eb-date-wrap">
@@ -927,7 +927,7 @@
     </div>
   </div>
 
-  <script src="store.js?v=20261215p51"></script>
-  <script src="admin.js?v=20261215p51"></script>
+  <script src="store.js?v=20261215p55"></script>
+  <script src="admin.js?v=20261215p55"></script>
 </body>
 </html>

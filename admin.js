@@ -4119,7 +4119,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  document.getElementById("ebCheckInBtn")?.addEventListener("click", (e) => {
+  document.getElementById("ebCheckInField")?.addEventListener("click", (e) => {
+    if (e.target.closest("#ebCheckInCal")) return;
     e.stopPropagation();
     const pop = document.getElementById("ebCheckInCal");
     const other = document.getElementById("ebCheckOutCal");
@@ -4133,7 +4134,8 @@ document.addEventListener("DOMContentLoaded", () => {
     pop.hidden = !willOpen;
   });
 
-  document.getElementById("ebCheckOutBtn")?.addEventListener("click", (e) => {
+  document.getElementById("ebCheckOutField")?.addEventListener("click", (e) => {
+    if (e.target.closest("#ebCheckOutCal")) return;
     e.stopPropagation();
     const pop = document.getElementById("ebCheckOutCal");
     const other = document.getElementById("ebCheckInCal");
@@ -4150,8 +4152,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", (e) => {
     const inPop = document.getElementById("ebCheckInCal");
     const outPop = document.getElementById("ebCheckOutCal");
-    if (inPop && !inPop.hidden && !e.target.closest(".eb-date-wrap")) inPop.hidden = true;
-    if (outPop && !outPop.hidden && !e.target.closest(".eb-date-wrap")) outPop.hidden = true;
+    if (inPop && !inPop.hidden && !e.target.closest("#ebCheckInField")) inPop.hidden = true;
+    if (outPop && !outPop.hidden && !e.target.closest("#ebCheckOutField")) outPop.hidden = true;
   });
 
   ["ebRoom", "ebAc"].forEach((eid) => {

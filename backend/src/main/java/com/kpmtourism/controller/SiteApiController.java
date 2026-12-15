@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -346,6 +347,7 @@ public class SiteApiController {
                 req.setPreferredDate(String.valueOf(body.getOrDefault("date", "")));
                 req.setGuestCount(intVal(body.get("guests"), 1));
                 req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
+                req.setAadhaarPhotoUrl(strVal(body.get("aadhaarPhotoUrl")));
                 req.setStatus("Confirmed");
                 BookingRequest saved = bookingRepo.save(req);
                 invalidateSiteDataCache();
@@ -722,6 +724,30 @@ public class SiteApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/bookings/aadhaar-photo")
+    public ResponseEntity<?> uploadBookingAadhaarPhoto(@RequestParam("file") MultipartFile file) throws Exception {
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please select an image file."));
+        }
+        String ct = file.getContentType() != null ? file.getContentType().toLowerCase(Locale.ROOT) : "";
+        if (!ct.startsWith("image/")) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Only image files (JPG, PNG, WEBP) are allowed."));
+        }
+        if (file.getSize() > 10L * 1024 * 1024) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Aadhaar photo must be under 10 MB."));
+        }
+        MediaAsset asset = new MediaAsset();
+        asset.setFileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "aadhaar.jpg");
+        asset.setContentType(ct);
+        asset.setData(file.getBytes());
+        MediaAsset saved = mediaRepo.save(asset);
+        return ResponseEntity.ok(Map.of(
+                "id", saved.getId(),
+                "url", "/api/media/" + saved.getId(),
+                "contentType", saved.getContentType()
+        ));
+    }
+
     @PostMapping("/admin/media")
     public ResponseEntity<?> uploadMedia(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
@@ -964,11 +990,12 @@ public class SiteApiController {
 
     @GetMapping(value = "/bookings/live-feed.csv", produces = "text/csv; charset=UTF-8")
     public ResponseEntity<byte[]> liveBookingsFeedCsv(
-            @RequestParam(value = "key", required = false) String key) {
+            @RequestParam(value = "key", required = false) String key,
+            HttpServletRequest request) {
         if (excelFeedKey == null || !excelFeedKey.equals(key)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return buildBookingsCsvResponse();
+        return buildBookingsCsvResponse(request);
     }
 
     @GetMapping(value = "/admin/bookings/export.pdf", produces = "application/pdf")
@@ -1075,14 +1102,25 @@ public class SiteApiController {
 
     @GetMapping(value = "/admin/bookings/export.csv", produces = "text/csv; charset=UTF-8")
     public ResponseEntity<byte[]> exportBookingsCsv(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            HttpServletRequest request) {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return buildBookingsCsvResponse();
+        return buildBookingsCsvResponse(request);
     }
 
-    private ResponseEntity<byte[]> buildBookingsCsvResponse() {
+    private ResponseEntity<byte[]> buildBookingsCsvResponse(HttpServletRequest request) {
+        String baseOrigin = "";
+        if (request != null) {
+            String proto = request.getHeader("X-Forwarded-Proto");
+            String scheme = (proto != null && !proto.isBlank()) ? proto.split(",")[0].trim() : request.getScheme();
+            String host = request.getHeader("X-Forwarded-Host");
+            if (host == null || host.isBlank()) host = request.getHeader("Host");
+            if (host != null && !host.isBlank()) {
+                baseOrigin = scheme + "://" + host.split(",")[0].trim();
+            }
+        }
         List<BookingRequest> list = new ArrayList<>(bookingRepo.findAll());
         list.sort((a, b) -> {
             if (a.getCreatedAt() == null && b.getCreatedAt() == null) return 0;
@@ -1091,7 +1129,7 @@ public class SiteApiController {
             return b.getCreatedAt().compareTo(a.getCreatedAt());
         });
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("S.No,Booking ID,Created At,Type,Primary Guest,Phone,Email,Address,Preferred Date,Experience / Room,Room Count,Total Guests,Guest #,Guest Name,Age,Aadhaar Number,Guest Role,AC Preference,Add-ons,Estimated Total,Status\n");
+        sb.append("S.No,Booking ID,Created At,Type,Primary Guest,Phone,Email,Address,Preferred Date,Experience / Room,Room Count,Total Guests,Guest #,Guest Name,Age,Aadhaar Number,Aadhaar Photo,Guest Role,AC Preference,Add-ons,Estimated Total,Status\n");
         int sNo = list.size();
         Pattern emailPat = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
@@ -1123,6 +1161,9 @@ public class SiteApiController {
             for (int idx = 0; idx < guestRows.size(); idx++) {
                 String[] g = guestRows.get(idx);
                 boolean first = (idx == 0);
+                String rawPhoto = b.getAadhaarPhotoUrl() != null ? b.getAadhaarPhotoUrl().trim() : "";
+                String fullPhotoUrl = rawPhoto.isEmpty() ? ""
+                        : (rawPhoto.startsWith("http") || baseOrigin.isEmpty() ? rawPhoto : baseOrigin + rawPhoto);
                 sb.append(csvCell(first ? currentSno : "")).append(',')
                   .append(csvCell(b.getId())).append(',')
                   .append(csvCell(first ? b.getCreatedAt() : "")).append(',')
@@ -1139,6 +1180,7 @@ public class SiteApiController {
                   .append(csvCell(g[0])).append(',')
                   .append(csvCell(g[1])).append(',')
                   .append(csvCell(g[2])).append(',')
+                  .append(csvCell("Primary".equals(g[3]) ? fullPhotoUrl : "")).append(',')
                   .append(csvCell(g[3])).append(',')
                   .append(csvCell(first ? b.getAcMode() : "")).append(',')
                   .append(csvCell(first ? b.getAddons() : "")).append(',')

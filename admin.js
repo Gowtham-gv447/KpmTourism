@@ -2709,7 +2709,11 @@ document.addEventListener("DOMContentLoaded", () => {
           <div><strong>Primary Contact:</strong> ${escapeAttr(b.customerName || "—")}</div>
           <div><strong>Phone:</strong> ${escapeAttr(b.phone || "—")}</div>
           <div><strong>Email:</strong> ${editingGuestKey && editingGuestKey.startsWith(`${b.id}:`) && guestRows[Number(editingGuestKey.split(":")[1])]?.isPrimary ? `<input type="email" data-ge-email="${b.id}" value="${escapeAttr(parsed.email || "")}" style="padding:3px 6px; font-size:12px; width:170px;" />` : escapeAttr(parsed.email || "—")}</div>
-          <div><strong>Address:</strong> ${editingGuestKey && editingGuestKey.startsWith(`${b.id}:`) && guestRows[Number(editingGuestKey.split(":")[1])]?.isPrimary ? `<input type="text" data-ge-address="${b.id}" maxlength="100" value="${escapeAttr(parsed.address || "")}" style="padding:3px 6px; font-size:12px; width:220px;" />` : escapeAttr(parsed.address || "—")}</div>
+          <div><strong>Address:</strong> ${editingGuestKey && editingGuestKey.startsWith(`${b.id}:`) && guestRows[Number(editingGuestKey.split(":")[1])]?.isPrimary ? `<input type="text" data-ge-address="${b.id}" maxlength="40" value="${escapeAttr(parsed.address || "")}" style="padding:3px 6px; font-size:12px; width:220px;" />` : escapeAttr(parsed.address || "—")}</div>
+          ${b.aadhaarPhotoUrl ? (() => {
+            const pUrl = String(b.aadhaarPhotoUrl).startsWith("http") ? b.aadhaarPhotoUrl : `${API_BASE_URL}${b.aadhaarPhotoUrl}`;
+            return `<div><strong>Aadhaar Photo:</strong> <button type="button" class="btn btn-outline btn-sm" data-view-aadhaar="${escapeAttr(pUrl)}" style="display:inline-flex; align-items:center; gap:6px; padding:3px 8px; font-size:11.5px;"><img src="${escapeAttr(pUrl)}" alt="Aadhaar" style="width:24px; height:18px; object-fit:cover; border-radius:3px;" /><span>View Aadhaar Photo</span></button></div>`;
+          })() : ""}
           ${parsed.rawNote ? `<div><strong>Note:</strong> ${escapeAttr(parsed.rawNote)}</div>` : ""}
         </div>
         <table class="booking-guest-subtable">
@@ -2932,6 +2936,42 @@ document.addEventListener("DOMContentLoaded", () => {
         </tbody>
       </table>
     `;
+
+    container.querySelectorAll("[data-view-aadhaar]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const url = btn.getAttribute("data-view-aadhaar");
+        if (!url) return;
+        const existing = document.getElementById("adminAadhaarLightbox");
+        if (existing) existing.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "adminAadhaarLightbox";
+        overlay.className = "crop-backdrop";
+        overlay.innerHTML = `
+          <div class="crop-dialog" style="max-width:620px; width:92vw;" role="dialog" aria-modal="true">
+            <div class="crop-head">
+              <div>
+                <p class="eyebrow">PRIMARY GUEST VERIFICATION</p>
+                <h2>Aadhaar Photo</h2>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" data-close-aadhaar>✕</button>
+            </div>
+            <div style="margin:12px 0; text-align:center; background:#faf5ec; border:1px solid #e2d1ba; border-radius:8px; padding:10px;">
+              <img src="${escapeAttr(url)}" alt="Primary Guest Aadhaar Photo" style="max-width:100%; max-height:65vh; border-radius:6px; object-fit:contain;" />
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+              <a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open Full Size ↗</a>
+              <button type="button" class="btn btn-maroon btn-sm" data-close-aadhaar>Close</button>
+            </div>
+          </div>
+        `;
+        overlay.querySelectorAll("[data-close-aadhaar]").forEach((c) => c.addEventListener("click", () => overlay.remove()));
+        overlay.addEventListener("click", (ev) => {
+          if (ev.target === overlay) overlay.remove();
+        });
+        document.body.appendChild(overlay);
+      });
+    });
 
     container.querySelectorAll("[data-b-edit]").forEach((btn) => {
       btn.addEventListener("click", (e) => {

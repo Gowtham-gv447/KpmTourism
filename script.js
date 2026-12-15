@@ -319,6 +319,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         phone: card.querySelector("[data-g-phone]")?.value ?? prev.phone ?? "",
         email: card.querySelector("[data-g-email]")?.value ?? prev.email ?? "",
         address: card.querySelector("[data-g-address]")?.value ?? prev.address ?? "",
+        aadhaarPhotoUrl: prev.aadhaarPhotoUrl || "",
+        aadhaarPhotoName: prev.aadhaarPhotoName || "",
       };
     });
   }
@@ -336,7 +338,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (modalPrimaryGuestIdx >= count) modalPrimaryGuestIdx = 0;
 
     while (modalGuestsState.length < count) {
-      modalGuestsState.push({ name: "", age: "", aadhaar: "", phone: "", email: "", address: "" });
+      modalGuestsState.push({ name: "", age: "", aadhaar: "", phone: "", email: "", address: "", aadhaarPhotoUrl: "", aadhaarPhotoName: "" });
     }
 
     listEl.innerHTML = Array.from({ length: count }, (_, idx) => {
@@ -379,6 +381,23 @@ document.addEventListener("DOMContentLoaded", async () => {
               <span>Address</span>
               <input type="text" data-g-address maxlength="40" value="${escapeHtml(g.address || "")}" placeholder="Full residential address (max 40 chars)" />
             </label>
+            <div class="form-field guest-aadhaar-upload-field">
+              <span>Aadhaar Photo (Primary Guest)</span>
+              <div class="guest-aadhaar-upload-box">
+                <input type="file" data-g-aadhaar-photo="${idx}" accept="image/*" hidden />
+                ${g.aadhaarPhotoUrl ? `
+                  <div class="guest-aadhaar-preview">
+                    <img src="${escapeHtml(g.aadhaarPhotoUrl.startsWith("http") ? g.aadhaarPhotoUrl : `${API_BASE_URL}${g.aadhaarPhotoUrl}`)}" alt="Aadhaar preview" />
+                    <span class="guest-aadhaar-filename">${escapeHtml(g.aadhaarPhotoName || "Aadhaar uploaded")}</span>
+                    <button type="button" class="guest-aadhaar-clear" data-g-aadhaar-clear="${idx}" title="Remove photo">✕</button>
+                  </div>
+                ` : `
+                  <button type="button" class="guest-aadhaar-pick-btn" data-g-aadhaar-pick="${idx}">
+                    + Upload Aadhaar Photo (JPG / PNG)
+                  </button>
+                `}
+              </div>
+            </div>
           </div>` : ""}
         </div>
       `;
@@ -444,6 +463,75 @@ document.addEventListener("DOMContentLoaded", async () => {
       inp.addEventListener("input", () => {
         const cleaned = cleanAddress(inp.value);
         if (inp.value !== cleaned) inp.value = cleaned;
+      });
+    });
+
+    listEl.querySelectorAll("[data-g-aadhaar-pick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = btn.getAttribute("data-g-aadhaar-pick");
+        listEl.querySelector(`[data-g-aadhaar-photo="${idx}"]`)?.click();
+      });
+    });
+
+    listEl.querySelectorAll("[data-g-aadhaar-clear]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-g-aadhaar-clear"));
+        syncModalGuestsStateFromDom();
+        if (modalGuestsState[idx]) {
+          modalGuestsState[idx].aadhaarPhotoUrl = "";
+          modalGuestsState[idx].aadhaarPhotoName = "";
+        }
+        renderModalGuestCards();
+      });
+    });
+
+    listEl.querySelectorAll("[data-g-aadhaar-photo]").forEach((inp) => {
+      inp.addEventListener("change", async () => {
+        const file = inp.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          alert("Please upload an image file (JPG, PNG, WEBP).");
+          inp.value = "";
+          return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          alert("Aadhaar photo must be under 10 MB.");
+          inp.value = "";
+          return;
+        }
+        const idx = Number(inp.getAttribute("data-g-aadhaar-photo"));
+        const pickBtn = listEl.querySelector(`[data-g-aadhaar-pick="${idx}"]`);
+        const submitBtn = document.getElementById("confirmFinalBtn");
+        if (pickBtn) {
+          pickBtn.disabled = true;
+          pickBtn.textContent = "Uploading Aadhaar photo...";
+        }
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          const res = await fetch(`${API_BASE_URL}/api/bookings/aadhaar-photo`, {
+            method: "POST",
+            body: fd,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.url) {
+            throw new Error(data.error || "Upload failed");
+          }
+          syncModalGuestsStateFromDom();
+          if (!modalGuestsState[idx]) modalGuestsState[idx] = {};
+          modalGuestsState[idx].aadhaarPhotoUrl = data.url;
+          modalGuestsState[idx].aadhaarPhotoName = file.name;
+          renderModalGuestCards();
+        } catch (err) {
+          alert(err?.message || "Failed to upload Aadhaar photo. Please try again.");
+          if (pickBtn) {
+            pickBtn.disabled = false;
+            pickBtn.textContent = "+ Upload Aadhaar Photo (JPG / PNG)";
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     });
 
@@ -2354,6 +2442,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       date: pendingBookingType === "RESIDENCY" ? (pendingBookingMeta.date || selectedCheckDate) : (formData.get("date") || selectedCheckDate),
       guests: count,
       notes: combinedNotes,
+      aadhaarPhotoUrl: primary.aadhaarPhotoUrl || "",
     };
 
     await submitBookingToApi(payload);

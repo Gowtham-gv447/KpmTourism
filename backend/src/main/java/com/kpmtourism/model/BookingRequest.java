@@ -28,6 +28,9 @@ public class BookingRequest {
     @Lob
     private String notes;
 
+    @Column(length = 500)
+    private String aadhaarPhotoUrl;
+
     private String status = "New";
     private Instant createdAt = Instant.now();
 
@@ -59,6 +62,8 @@ public class BookingRequest {
     public void setBookingType(String bookingType) { this.bookingType = bookingType; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getAadhaarPhotoUrl() { return aadhaarPhotoUrl; }
+    public void setAadhaarPhotoUrl(String aadhaarPhotoUrl) { this.aadhaarPhotoUrl = aadhaarPhotoUrl; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }

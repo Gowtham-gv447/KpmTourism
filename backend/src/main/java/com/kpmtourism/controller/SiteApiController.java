@@ -903,11 +903,19 @@ public class SiteApiController {
     }
 
     private ResponseEntity<byte[]> buildBookingsCsvResponse() {
-        List<BookingRequest> list = bookingRepo.findAll();
+        List<BookingRequest> list = new ArrayList<>(bookingRepo.findAll());
+        list.sort((a, b) -> {
+            if (a.getCreatedAt() == null && b.getCreatedAt() == null) return 0;
+            if (a.getCreatedAt() == null) return 1;
+            if (b.getCreatedAt() == null) return -1;
+            return b.getCreatedAt().compareTo(a.getCreatedAt());
+        });
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("Booking ID,Created At,Type,Customer Name,Phone,Preferred Date,Experience / Room,Room Count,Guests,AC Preference,Add-ons,Estimated Total,Status,Notes\n");
+        sb.append("S.No,Booking ID,Created At,Type,Customer Name,Phone,Preferred Date,Experience / Room,Room Count,Guests,AC Preference,Add-ons,Estimated Total,Status,Notes\n");
+        int sNo = 1;
         for (BookingRequest b : list) {
-            sb.append(csvCell(b.getId())).append(',')
+            sb.append(csvCell(sNo++)).append(',')
+              .append(csvCell(b.getId())).append(',')
               .append(csvCell(b.getCreatedAt())).append(',')
               .append(csvCell(b.getBookingType())).append(',')
               .append(csvCell(b.getCustomerName())).append(',')

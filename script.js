@@ -1090,7 +1090,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>` : ""}
 
         ${room.guestsAvailable !== false ? `<div class="config-block">
-          <p class="temples-label">${guestLimitEnabled ? `GUESTS (MAX ${maxGuests})` : "GUESTS"}</p>
+          <p class="temples-label">GUESTS</p>
           <div class="guest-stepper">
             <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
             <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>

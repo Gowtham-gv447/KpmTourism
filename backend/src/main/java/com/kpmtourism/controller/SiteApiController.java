@@ -173,6 +173,7 @@ public class SiteApiController {
         Object transportOptions = null;
         Object masterTemples = null;
         Object silkSareeOption = null;
+        Object bookingAlerts = null;
         Map<String, Object> safeSecurity = null;
         Map<String, List<String>> bookedDatesByRoom = new LinkedHashMap<>();
         if (s.getResidencyExtrasJson() != null) {
@@ -188,6 +189,7 @@ public class SiteApiController {
             if (extras.containsKey("transportOptions")) transportOptions = extras.get("transportOptions");
             if (extras.containsKey("masterTemples")) masterTemples = extras.get("masterTemples");
             if (extras.containsKey("silkSareeOption")) silkSareeOption = extras.get("silkSareeOption");
+            if (extras.containsKey("bookingAlerts")) bookingAlerts = extras.get("bookingAlerts");
             if (extras.get("security") instanceof Map<?, ?> secMap) {
                 safeSecurity = new LinkedHashMap<>();
                 final Map<String, Object> secOut = safeSecurity;
@@ -233,6 +235,7 @@ public class SiteApiController {
         if (transportOptions != null) result.put("transportOptions", transportOptions);
         if (masterTemples != null) result.put("masterTemples", masterTemples);
         if (silkSareeOption != null) result.put("silkSareeOption", silkSareeOption);
+        if (bookingAlerts != null) result.put("bookingAlerts", bookingAlerts);
         if (safeSecurity != null && !safeSecurity.isEmpty()) result.put("security", safeSecurity);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().mustRevalidate())
@@ -297,7 +300,9 @@ public class SiteApiController {
                 req.setGuestCount(intVal(body.get("guests"), 1));
                 req.setNotes(String.valueOf(body.getOrDefault("notes", "")));
                 req.setStatus("Confirmed");
-                return ResponseEntity.status(HttpStatus.CREATED).body(bookingRepo.save(req));
+                BookingRequest saved = bookingRepo.save(req);
+                dispatchBookingAlerts(saved);
+                return ResponseEntity.status(HttpStatus.CREATED).body(saved);
             });
         }
     }
@@ -410,6 +415,7 @@ public class SiteApiController {
                     if (payload.containsKey("transportOptions")) extras.put("transportOptions", payload.get("transportOptions"));
                     if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
                     if (payload.containsKey("silkSareeOption")) extras.put("silkSareeOption", payload.get("silkSareeOption"));
+                    if (payload.containsKey("bookingAlerts")) extras.put("bookingAlerts", payload.get("bookingAlerts"));
                     if (payload.get("security") instanceof Map<?, ?> incomingSec) {
                         Map<String, Object> mergedSec = new LinkedHashMap<>();
                         if (extras.get("security") instanceof Map<?, ?> existingSec) {
@@ -861,6 +867,88 @@ public class SiteApiController {
 
     private String strVal(Object v) {
         return v == null ? "" : String.valueOf(v).trim();
+    }
+
+    @GetMapping(value = "/admin/bookings/export.csv", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<byte[]> exportBookingsCsv(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        List<BookingRequest> list = bookingRepo.findAll();
+        StringBuilder sb = new StringBuilder("\uFEFF");
+        sb.append("Booking ID,Created At,Type,Customer Name,Phone,Preferred Date,Experience / Room,Room Count,Guests,AC Preference,Add-ons,Estimated Total,Status,Notes\n");
+        for (BookingRequest b : list) {
+            sb.append(csvCell(b.getId())).append(',')
+              .append(csvCell(b.getCreatedAt())).append(',')
+              .append(csvCell(b.getBookingType())).append(',')
+              .append(csvCell(b.getCustomerName())).append(',')
+              .append(csvCell(b.getPhone())).append(',')
+              .append(csvCell(b.getPreferredDate())).append(',')
+              .append(csvCell(b.getExperience())).append(',')
+              .append(csvCell(b.getRoomCount())).append(',')
+              .append(csvCell(b.getGuestCount())).append(',')
+              .append(csvCell(b.getAcMode())).append(',')
+              .append(csvCell(b.getAddons())).append(',')
+              .append(csvCell(b.getEstimatedTotal())).append(',')
+              .append(csvCell(b.getStatus())).append(',')
+              .append(csvCell(b.getNotes())).append('\n');
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"kpmtourism-bookings.csv\"")
+                .body(sb.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String csvCell(Object val) {
+        String s = val == null ? "" : String.valueOf(val);
+        return "\"" + s.replace("\"", "\"\"") + "\"";
+    }
+
+    @SuppressWarnings("unchecked")
+    private void dispatchBookingAlerts(BookingRequest saved) {
+        try {
+            SiteSettings s = settingsRepo.findById(1L).orElse(null);
+            if (s == null || s.getResidencyExtrasJson() == null) return;
+            Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
+            Object rawAlerts = extras.get("bookingAlerts");
+            if (!(rawAlerts instanceof Map<?, ?> alerts)) return;
+
+            boolean waEnabled = Boolean.TRUE.equals(alerts.get("whatsappEnabled"));
+            boolean emailEnabled = Boolean.TRUE.equals(alerts.get("emailEnabled"));
+
+            if (waEnabled && alerts.get("whatsappNumbers") instanceof List<?> numbers) {
+                for (Object item : numbers) {
+                    if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                        String num = strVal(m.get("number"));
+                        if (!num.isEmpty()) {
+                            System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num
+                                    + " | Booking#" + saved.getId()
+                                    + " | Name=" + saved.getCustomerName()
+                                    + " | Phone=" + saved.getPhone()
+                                    + " | Date=" + saved.getPreferredDate()
+                                    + " | Details=" + saved.getExperience());
+                        }
+                    }
+                }
+            }
+
+            if (emailEnabled && alerts.get("emailIds") instanceof List<?> emails) {
+                for (Object item : emails) {
+                    if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                        String email = strVal(m.get("email"));
+                        if (!email.isEmpty()) {
+                            System.out.println("[BOOKING ALERT][EMAIL] To=" + email
+                                    + " | Booking#" + saved.getId()
+                                    + " | Name=" + saved.getCustomerName()
+                                    + " | Phone=" + saved.getPhone()
+                                    + " | Date=" + saved.getPreferredDate()
+                                    + " | Details=" + saved.getExperience());
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private boolean isAuthorized(String authHeader) {

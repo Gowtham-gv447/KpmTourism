@@ -1139,6 +1139,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
+    renderBookingAlertsEditor();
     // Migrate legacy package temples into masterTemples only if masterTemples was never configured yet
     if (!Array.isArray(siteData.masterTemples) && Array.isArray(siteData.packages)) {
       const migratedMap = new Map();
@@ -2303,6 +2304,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
+    renderBookingAlertsEditor();
     setUnsavedChanges(true);
   });
 
@@ -2558,6 +2560,7 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.addressLine2 = "";
     siteData.contact.mapLocation = document.getElementById("contactMapLocation").value.trim();
     siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
+    collectBookingAlerts();
   }
 
   function markPendingSave(msg = "Updated — click Save Changes to save permanently.") {
@@ -3178,4 +3181,170 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
+  // Booking Alerts & Excel Export
+  function ensureBookingAlerts() {
+    if (!siteData.bookingAlerts || typeof siteData.bookingAlerts !== "object") {
+      siteData.bookingAlerts = {};
+    }
+    const ba = siteData.bookingAlerts;
+    ba.whatsappEnabled = Boolean(ba.whatsappEnabled);
+    ba.emailEnabled = Boolean(ba.emailEnabled);
+    ba.excelLink = String(ba.excelLink || "");
+    if (!Array.isArray(ba.whatsappNumbers)) ba.whatsappNumbers = [];
+    if (!Array.isArray(ba.emailIds)) ba.emailIds = [];
+    return ba;
+  }
+
+  function renderAlertRecipientList(listElId, items, keyField, emptyText) {
+    const listEl = document.getElementById(listElId);
+    if (!listEl) return;
+    if (!items.length) {
+      listEl.innerHTML = `<p class="helper-text" style="margin:4px 0;">${escapeHtml(emptyText)}</p>`;
+      return;
+    }
+    listEl.innerHTML = items
+      .map(
+        (item, idx) => `
+      <div class="alert-recipient-item" data-alert-idx="${idx}">
+        <label class="alert-recipient-left" style="cursor:pointer;">
+          <input type="checkbox" data-alert-toggle="${idx}" ${item.enabled !== false ? "checked" : ""} />
+          <span class="alert-recipient-text">${escapeHtml(item[keyField] || "")}</span>
+        </label>
+        <div class="alert-item-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-alert-edit="${idx}">Update</button>
+          <button type="button" class="btn btn-danger btn-sm" data-alert-del="${idx}">Delete</button>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+    listEl.querySelectorAll("[data-alert-toggle]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const i = Number(cb.dataset.alertToggle);
+        if (items[i]) {
+          items[i].enabled = cb.checked;
+          setUnsavedChanges(true);
+        }
+      });
+    });
+
+    listEl.querySelectorAll("[data-alert-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.alertEdit);
+        const current = items[i]?.[keyField] || "";
+        const next = window.prompt(keyField === "number" ? "Update WhatsApp Number:" : "Update Mail ID:", current);
+        if (next === null) return;
+        const trimmed = next.trim();
+        if (!trimmed) return;
+        items[i][keyField] = trimmed;
+        renderBookingAlertsEditor();
+        setUnsavedChanges(true);
+      });
+    });
+
+    listEl.querySelectorAll("[data-alert-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.alertDel);
+        items.splice(i, 1);
+        renderBookingAlertsEditor();
+        setUnsavedChanges(true);
+      });
+    });
+  }
+
+  function renderBookingAlertsEditor() {
+    const ba = ensureBookingAlerts();
+    const waEl = document.getElementById("alertWaEnabled");
+    const emEl = document.getElementById("alertEmailEnabled");
+    const exEl = document.getElementById("alertExcelLinkInput");
+    if (waEl) waEl.checked = ba.whatsappEnabled;
+    if (emEl) emEl.checked = ba.emailEnabled;
+    if (exEl) exEl.value = ba.excelLink || "";
+    renderAlertRecipientList("alertWaList", ba.whatsappNumbers, "number", "No WhatsApp numbers added yet.");
+    renderAlertRecipientList("alertEmailList", ba.emailIds, "email", "No Mail IDs added yet.");
+  }
+
+  function collectBookingAlerts() {
+    const ba = ensureBookingAlerts();
+    const waEl = document.getElementById("alertWaEnabled");
+    const emEl = document.getElementById("alertEmailEnabled");
+    const exEl = document.getElementById("alertExcelLinkInput");
+    if (waEl) ba.whatsappEnabled = waEl.checked;
+    if (emEl) ba.emailEnabled = emEl.checked;
+    if (exEl) ba.excelLink = exEl.value.trim();
+  }
+
+  document.getElementById("alertWaEnabled")?.addEventListener("change", () => {
+    collectBookingAlerts();
+    setUnsavedChanges(true);
+  });
+  document.getElementById("alertEmailEnabled")?.addEventListener("change", () => {
+    collectBookingAlerts();
+    setUnsavedChanges(true);
+  });
+  document.getElementById("alertExcelLinkInput")?.addEventListener("input", () => {
+    collectBookingAlerts();
+    setUnsavedChanges(true);
+  });
+
+  document.getElementById("alertWaAddBtn")?.addEventListener("click", () => {
+    const inp = document.getElementById("alertWaNewInput");
+    const val = (inp?.value || "").trim();
+    if (!val) {
+      showToast("Enter a WhatsApp number first.", "warning");
+      return;
+    }
+    const ba = ensureBookingAlerts();
+    ba.whatsappNumbers.push({ id: `wa-${Date.now()}`, number: val, enabled: true });
+    if (inp) inp.value = "";
+    renderBookingAlertsEditor();
+    setUnsavedChanges(true);
+  });
+
+  document.getElementById("alertEmailAddBtn")?.addEventListener("click", () => {
+    const inp = document.getElementById("alertEmailNewInput");
+    const val = (inp?.value || "").trim();
+    if (!val || !val.includes("@")) {
+      showToast("Enter a valid Mail ID first.", "warning");
+      return;
+    }
+    const ba = ensureBookingAlerts();
+    ba.emailIds.push({ id: `em-${Date.now()}`, email: val, enabled: true });
+    if (inp) inp.value = "";
+    renderBookingAlertsEditor();
+    setUnsavedChanges(true);
+  });
+
+  document.getElementById("alertExcelOpenBtn")?.addEventListener("click", () => {
+    const url = (document.getElementById("alertExcelLinkInput")?.value || "").trim();
+    if (!url) {
+      showToast("Paste your Excel / Google Sheet link first.", "warning");
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+
+  document.getElementById("alertExcelDownloadBtn")?.addEventListener("click", async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/bookings/export.csv`, {
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+      });
+      if (!res.ok) {
+        showToast("Unable to download bookings CSV.", "error");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kpmtourism-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      showToast("Network error while downloading Excel CSV.", "error");
+    }
+  });
 });

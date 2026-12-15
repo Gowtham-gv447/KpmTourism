@@ -2801,7 +2801,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <table class="bookings-table">
         <thead>
           <tr>
-            <th>S.No</th>
+            <th style="text-align:center;">S.No</th>
             <th>Booked On</th>
             <th style="text-align:center;">Room</th>
             <th>Primary Guest</th>
@@ -2869,9 +2869,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
               return `
                 <tr class="booking-summary-row ${expandedBookingIds.has(String(b.id)) ? "is-expanded" : ""}" data-booking-row="${b.id}" title="Click to view guest details">
-                  <td>
+                  <td class="booking-sno-cell">
+                    <span>${filtered.length - i}</span>
                     <span class="booking-expand-caret" aria-hidden="true">${expandedBookingIds.has(String(b.id)) ? "▾" : "▸"}</span>
-                    ${filtered.length - i}
                   </td>
                   <td>
                     <div style="font-weight:600; white-space:nowrap;">${escapeAttr(datePart)}</div>

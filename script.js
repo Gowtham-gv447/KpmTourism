@@ -396,7 +396,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const guestsInput = document.getElementById("modalGuestsCountInput");
     const guestsLabel = document.getElementById("modalGuestsCountLabel");
-    const maxLimit = bookingType === "RESIDENCY" ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
+    const guestsOptOn = meta?.guestsOptionEnabled !== false;
+    const maxLimit = bookingType === "RESIDENCY" && guestsOptOn ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
     if (guestsInput) {
       guestsInput.min = "1";
       guestsInput.max = String(maxLimit);
@@ -404,7 +405,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       guestsInput.value = String(initialGuests);
     }
     if (guestsLabel) {
-      guestsLabel.textContent = bookingType === "RESIDENCY"
+      guestsLabel.textContent = bookingType === "RESIDENCY" && guestsOptOn
         ? `Number of Guests (Max ${maxLimit})`
         : "Number of Guests";
     }
@@ -421,15 +422,17 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const summaryEl = document.getElementById("confirmSummaryCard");
     if (summaryEl) {
-      const allowedText = meta?.allowedBeds > 0
-        ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
-        : `${meta?.baseAllowedGuests || maxLimit} Guests`;
+      const allowedText = !guestsOptOn
+        ? null
+        : meta?.allowedBeds > 0
+          ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
+          : `${meta?.baseAllowedGuests || maxLimit} Guests`;
       const rows = bookingType === "RESIDENCY"
         ? [
             meta?.roomName ? ["Room", meta.roomName] : null,
             meta?.acMode ? ["Preference", meta.acMode] : null,
             ["Check-in Date", formatDisplayDate(meta?.date || selectedCheckDate)],
-            ["Allowed Guests", allowedText],
+            allowedText ? ["Allowed Guests", allowedText] : null,
             meta?.addons ? ["Add-ons", meta.addons] : null,
             meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
           ].filter(Boolean)
@@ -712,15 +715,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function ensureValidAcMode(room) {
-    const baseAllowedGuests = (() => {
-      const nums = String(room.capacity || "2").match(/\d+/g);
-      return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
-    })();
+    const guestsOptionEnabled = room.guestsAvailable !== false;
+    const baseAllowedGuests = guestsOptionEnabled
+      ? (() => {
+          const nums = String(room.capacity || "2").match(/\d+/g);
+          return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
+        })()
+      : 0;
     const applicableBedAddon = getRoomAddonsFor(room).find(
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = baseAllowedGuests + allowedBeds;
+    const maxGuests = guestsOptionEnabled ? baseAllowedGuests + allowedBeds : 30;
     const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
@@ -825,15 +831,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     ensureValidAcMode(room);
     if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
 
-    const baseAllowedGuests = (() => {
-      const nums = String(room.capacity || "2").match(/\d+/g);
-      return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
-    })();
+    const guestsOptionEnabled = room.guestsAvailable !== false;
+    const baseAllowedGuests = guestsOptionEnabled
+      ? (() => {
+          const nums = String(room.capacity || "2").match(/\d+/g);
+          return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
+        })()
+      : 0;
     const applicableBedAddon = getRoomAddonsFor(room).find(
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = baseAllowedGuests + allowedBeds;
+    const maxGuests = guestsOptionEnabled ? baseAllowedGuests + allowedBeds : 30;
     const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
@@ -1182,7 +1191,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         {
           roomName: roomTitle,
           acMode: modeLabel,
-          guests: selectedGuestCount,
+          guests: guestsOptionEnabled ? selectedGuestCount : 1,
+          guestsOptionEnabled,
           baseAllowedGuests,
           allowedBeds,
           maxGuests: maxModalGuests,

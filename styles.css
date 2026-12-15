@@ -3217,7 +3217,7 @@ body.intro-running .logo-link .logo-img {
 .silk-saree-spotlight {
   position: relative;
   overflow: hidden;
-  margin-top: 14px;
+  margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 10px;
   background: linear-gradient(135deg, #f8f9fb 0%, #dfe4ea 22%, #f4e3c1 48%, #d8dee6 74%, #f2ddb6 100%);

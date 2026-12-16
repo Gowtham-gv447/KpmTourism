@@ -899,6 +899,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.body.style.overflow = "";
   }
 
+  let heroSlideTimer = null;
   function switchCategory(category, scrollTargetId) {
     activeCategory = category;
 
@@ -939,13 +940,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   applySiteTexts();
 
-  // Hero Background Auto-Swipe (Right -> Left, supports Images & Videos)
-  let heroSlideTimer = null;
+  // Hero Background Auto-Swipe (Right -> Left, supports Images & Videos, per active tab)
   function initHeroSlideshow() {
     const slidesWrap = document.getElementById("heroBgSlides");
     if (!slidesWrap) return;
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
-    const rawItems = Array.isArray(st.heroImages) && st.heroImages.length ? st.heroImages : ["assets/acea1.png"];
+    const tabRaw = category === "tours" ? st.heroToursImages : st.heroImages;
+    const rawItems = Array.isArray(tabRaw) && tabRaw.length
+      ? tabRaw
+      : (Array.isArray(st.heroImages) && st.heroImages.length ? st.heroImages : ["assets/acea1.png"]);
     const items = rawItems
       .map((item) => {
         const url = typeof item === "string" ? item : (item?.url || "");

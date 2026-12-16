@@ -135,6 +135,7 @@ const DEFAULT_SITE_DATA = {
     heroSlideSeconds: 3,
     roomSlideSeconds: 5,
     heroImages: ["assets/acea1.png"],
+    heroToursImages: ["assets/acea1.png"],
     resSecEyebrow: "SRINEEVASA RESIDENCY",
     resSecTitle: "Book your peaceful stay.",
     resSecSubtitle: "All 3 rooms offer identical comfort, complimentary care, and transparent pricing.",

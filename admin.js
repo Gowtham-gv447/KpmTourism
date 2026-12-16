@@ -1123,6 +1123,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!Array.isArray(st.heroImages)) {
       st.heroImages = ["assets/acea1.png"];
     }
+    if (!Array.isArray(st.heroToursImages)) {
+      st.heroToursImages = structuredClone(st.heroImages);
+    }
     document.getElementById("txtResSecEyebrow").value = st.resSecEyebrow ?? "";
     document.getElementById("txtResSecTitle").value = st.resSecTitle ?? "";
     document.getElementById("txtResSecSubtitle").value = st.resSecSubtitle ?? "";
@@ -1147,6 +1150,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderRoomMediaEditor();
     renderHeroImagesEditor();
+    renderHeroToursImagesEditor();
     renderBenefitsMasterEditor();
     renderCompEditor();
     renderAddonsMasterEditor();
@@ -1247,9 +1251,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function collectSiteTexts() {
     collectHeroImages();
+    collectHeroToursImages();
     const currentHeroImages = Array.isArray(siteData.siteTexts?.heroImages)
       ? siteData.siteTexts.heroImages
       : ["assets/acea1.png"];
+    const currentHeroToursImages = Array.isArray(siteData.siteTexts?.heroToursImages)
+      ? siteData.siteTexts.heroToursImages
+      : currentHeroImages;
     siteData.siteTexts = {
       ...(DEFAULT_SITE_DATA.siteTexts || {}),
       tab1Eyebrow: document.getElementById("txtTab1Eyebrow").value.trim(),
@@ -1262,6 +1270,7 @@ document.addEventListener("DOMContentLoaded", () => {
       heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
       roomSlideSeconds: Math.max(1, Number(document.getElementById("roomSlideSeconds").value || 5)),
       heroImages: currentHeroImages,
+      heroToursImages: currentHeroToursImages,
       resSecEyebrow: document.getElementById("txtResSecEyebrow").value.trim(),
       resSecTitle: document.getElementById("txtResSecTitle").value.trim(),
       resSecSubtitle: document.getElementById("txtResSecSubtitle").value.trim(),
@@ -1271,12 +1280,13 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  function renderHeroImagesEditor() {
-    const container = document.getElementById("heroImagesEditor");
+  function renderHeroMediaListEditor(containerId, siteTextsKey) {
+    const container = document.getElementById(containerId);
     if (!container) return;
-    const rawList = Array.isArray(siteData.siteTexts?.heroImages) ? siteData.siteTexts.heroImages : ["assets/acea1.png"];
+    if (!siteData.siteTexts) siteData.siteTexts = {};
+    const rawList = Array.isArray(siteData.siteTexts[siteTextsKey]) ? siteData.siteTexts[siteTextsKey] : ["assets/acea1.png"];
     const list = rawList.map(normalizeHeroItem);
-    siteData.siteTexts.heroImages = list;
+    siteData.siteTexts[siteTextsKey] = list;
     container.innerHTML = list
       .map(
         (m, i) => `
@@ -1310,9 +1320,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.querySelectorAll("[data-del-hero]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        collectHeroImages({ keepEmpty: true });
-        siteData.siteTexts.heroImages.splice(Number(btn.dataset.delHero), 1);
-        renderHeroImagesEditor();
+        collectHeroMediaList(containerId, siteTextsKey, { keepEmpty: true });
+        siteData.siteTexts[siteTextsKey].splice(Number(btn.dataset.delHero), 1);
+        renderHeroMediaListEditor(containerId, siteTextsKey);
         setUnsavedChanges(true);
       });
     });
@@ -1323,7 +1333,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!file) return;
         const box = input.closest(".item-box");
         const idx = Number(box.dataset.heroIdx);
-        collectHeroImages({ keepEmpty: true });
+        collectHeroMediaList(containerId, siteTextsKey, { keepEmpty: true });
         const formData = new FormData();
         formData.append("file", file, file.name);
         try {
@@ -1335,11 +1345,11 @@ document.addEventListener("DOMContentLoaded", () => {
           if (!res.ok) throw new Error("Upload failed");
           const data = await res.json();
           const isVid = data.contentType && data.contentType.startsWith("video/");
-          siteData.siteTexts.heroImages[idx] = {
+          siteData.siteTexts[siteTextsKey][idx] = {
             url: `${API_BASE_URL}${data.url}`,
             type: isVid ? "video" : "image",
           };
-          renderHeroImagesEditor();
+          renderHeroMediaListEditor(containerId, siteTextsKey);
           markPendingSave("Uploaded — click Save Changes to save permanently.");
         } catch {
           showToast("Upload failed. Please check server connection.", "error");
@@ -1348,14 +1358,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function collectHeroImages({ keepEmpty = false } = {}) {
-    const boxes = document.querySelectorAll("#heroImagesEditor .item-box");
-    if (!document.getElementById("heroImagesEditor")) return;
+  function collectHeroMediaList(containerId, siteTextsKey, { keepEmpty = false } = {}) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const boxes = container.querySelectorAll(".item-box");
     const mapped = Array.from(boxes).map((box) => ({
       url: box.querySelector("[data-h-url]")?.value.trim() || "",
       type: box.querySelector("[data-h-type]")?.value || "image",
     }));
-    siteData.siteTexts.heroImages = keepEmpty ? mapped : mapped.filter((m) => m.url);
+    if (!siteData.siteTexts) siteData.siteTexts = {};
+    siteData.siteTexts[siteTextsKey] = keepEmpty ? mapped : mapped.filter((m) => m.url);
+  }
+
+  function renderHeroImagesEditor() {
+    renderHeroMediaListEditor("heroImagesEditor", "heroImages");
+  }
+
+  function collectHeroImages(opts) {
+    collectHeroMediaList("heroImagesEditor", "heroImages", opts);
+  }
+
+  function renderHeroToursImagesEditor() {
+    renderHeroMediaListEditor("heroToursImagesEditor", "heroToursImages");
+  }
+
+  function collectHeroToursImages(opts) {
+    collectHeroMediaList("heroToursImagesEditor", "heroToursImages", opts);
   }
 
   document.getElementById("addHeroImgBtn")?.addEventListener("click", () => {
@@ -1363,6 +1391,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!Array.isArray(siteData.siteTexts.heroImages)) siteData.siteTexts.heroImages = [];
     siteData.siteTexts.heroImages.push({ url: "", type: "image" });
     renderHeroImagesEditor();
+    setUnsavedChanges(true);
+  });
+
+  document.getElementById("addHeroToursImgBtn")?.addEventListener("click", () => {
+    collectHeroToursImages({ keepEmpty: true });
+    if (!Array.isArray(siteData.siteTexts.heroToursImages)) siteData.siteTexts.heroToursImages = [];
+    siteData.siteTexts.heroToursImages.push({ url: "", type: "image" });
+    renderHeroToursImagesEditor();
     setUnsavedChanges(true);
   });
 

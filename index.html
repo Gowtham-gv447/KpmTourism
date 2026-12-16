@@ -60,7 +60,7 @@
         <a href="#home" class="logo-link" aria-label="Srineevasa Residency Home">
           <img src="assets/logo-transparent.png" alt="Srineevasa Residency Logo" class="logo-img" />
         </a>
-        <button type="button" class="btn btn-maroon btn-header-mobile" data-book="General Booking">
+        <button type="button" class="btn btn-maroon btn-header-mobile" data-book="General Booking" data-book-header="true">
           <span>Book Now</span>
           <span class="arrow">↗</span>
         </button>
@@ -71,42 +71,12 @@
         <a href="#packages" class="nav-link" data-nav-tab="tours">Packages</a>
         <a href="#packages" class="nav-link" data-nav-tab="tours">Custom Tour</a>
         <a href="#contact" class="nav-link">Contact</a>
-        <button type="button" class="btn btn-maroon btn-header-desktop" data-book="General Booking">
+        <button type="button" class="btn btn-maroon btn-header-desktop" data-book="General Booking" data-book-header="true">
           <span>Book Now</span>
           <span class="arrow">↗</span>
         </button>
       </nav>
     </header>
-
-    <!-- Category Switcher Bar below Header -->
-    <div class="category-bar" role="tablist" aria-label="Service Categories">
-      <div class="category-tabs">
-        <button
-          type="button"
-          class="category-tab active"
-          id="tab-residency"
-          role="tab"
-          aria-selected="true"
-          aria-controls="panel-residency"
-          data-category="residency"
-        >
-          <span class="category-tab-eyebrow" id="tab1Eyebrow">01 / STAY &amp; HOSPITALITY</span>
-          <span class="category-tab-title" id="tab1Title">Srineevasa Residency</span>
-        </button>
-        <button
-          type="button"
-          class="category-tab"
-          id="tab-tours"
-          role="tab"
-          aria-selected="false"
-          aria-controls="panel-tours"
-          data-category="tours"
-        >
-          <span class="category-tab-eyebrow" id="tab2Eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
-          <span class="category-tab-title" id="tab2Title">Kanchi Tours &amp; Travels</span>
-        </button>
-      </div>
-    </div>
 
     <main>
       <!-- Hero (updates dynamically based on active tab) -->
@@ -119,6 +89,36 @@
         </div>
         <button type="button" class="hero-nav-btn hero-nav-prev" id="heroPrevBtn" aria-label="Previous banner slide">‹</button>
         <button type="button" class="hero-nav-btn hero-nav-next" id="heroNextBtn" aria-label="Next banner slide">›</button>
+
+        <!-- Category Switcher Bar overlaid on Hero -->
+        <div class="category-bar" role="tablist" aria-label="Service Categories">
+          <div class="category-tabs">
+            <button
+              type="button"
+              class="category-tab active"
+              id="tab-residency"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-residency"
+              data-category="residency"
+            >
+              <span class="category-tab-eyebrow" id="tab1Eyebrow">01 / STAY &amp; HOSPITALITY</span>
+              <span class="category-tab-title" id="tab1Title">Srineevasa Residency</span>
+            </button>
+            <button
+              type="button"
+              class="category-tab"
+              id="tab-tours"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-tours"
+              data-category="tours"
+            >
+              <span class="category-tab-eyebrow" id="tab2Eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
+              <span class="category-tab-title" id="tab2Title">Kanchi Tours &amp; Travels</span>
+            </button>
+          </div>
+        </div>
         <div class="hero-intro">
           <p class="hero-eyebrow" id="heroEyebrow">SRINEEVASA RESIDENCY  /  COMFORTABLE STAY</p>
           <h1 class="hero-title" id="heroTitle">
@@ -337,8 +337,12 @@
           <div class="modal-right-pane">
             <div class="modal-guest-count-bar" id="modalGuestCountRow">
               <label class="modal-inline-field" id="modalExtraDateField" hidden>
-                <span>Preferred Date</span>
-                <input type="date" name="date" />
+                <span id="modalExtraDateLabel">Preferred Date</span>
+                <input type="date" id="modalExtraDateInput" name="date" />
+              </label>
+              <label class="modal-inline-field" id="modalExtraCheckOutField" hidden>
+                <span>Check-out (To)</span>
+                <input type="date" id="modalExtraCheckOutInput" name="checkOutDate" />
               </label>
               <label class="modal-inline-field modal-inline-guests">
                 <span id="modalGuestsCountLabel">Number of Guests</span>

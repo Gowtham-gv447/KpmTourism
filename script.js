@@ -754,11 +754,60 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  function renderModalSummaryCard() {
+    const summaryEl = document.getElementById("confirmSummaryCard");
+    if (!summaryEl) return;
+    const meta = pendingBookingMeta || {};
+    const guestLimitOn = meta?.guestLimitEnabled !== false;
+    const maxLimit = pendingBookingType === "RESIDENCY" && guestLimitOn ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
+    const allowedText = !guestLimitOn
+      ? null
+      : meta?.allowedBeds > 0
+        ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
+        : `${meta?.baseAllowedGuests || maxLimit} Guests`;
+
+    const dateInput = document.getElementById("modalExtraDateInput") || bookingForm?.querySelector('input[name="date"]');
+    const checkOutInput = document.getElementById("modalExtraCheckOutInput");
+    const inD = pendingBookingType === "RESIDENCY"
+      ? (meta?.date || selectedCheckDate)
+      : (dateInput?.value || meta?.date || selectedCheckDate);
+    const outD = pendingBookingType === "RESIDENCY"
+      ? (meta?.checkOut || selectedCheckOutDate || inD)
+      : (meta?.isHeaderBookNow ? (checkOutInput?.value || inD) : inD);
+    const rawNights = diffNights(inD, outD);
+    const nights = Math.max(1, rawNights);
+    const days = rawNights + 1;
+
+    const rows = pendingBookingType === "RESIDENCY"
+      ? [
+          meta?.roomName ? ["Room", meta.roomName] : null,
+          meta?.acMode ? ["Preference", meta.acMode] : null,
+          ["Check-in / Out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
+          ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
+          allowedText ? ["Allowed Guests", allowedText] : null,
+          meta?.addons ? ["Add-ons", meta.addons] : null,
+          meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
+        ].filter(Boolean)
+      : meta?.isHeaderBookNow
+        ? [
+            ["Selected Experience", meta.experience || "General Booking"],
+            ["Check-in (From)", formatDisplayDate(inD)],
+            ["Check-out (To)", formatDisplayDate(outD)],
+            ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
+          ]
+        : [["Selected Experience", meta.experience || "General Booking"]];
+
+    summaryEl.innerHTML = rows
+      .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
+      .join("");
+  }
+
   function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1, roomId = "", meta = {}) {
     pendingBookingType = bookingType;
     pendingRoomCount = roomCount;
     pendingRoomId = roomId;
     pendingBookingMeta = { ...(meta || {}), experience: experienceLabel };
+    const isHeaderBookNow = Boolean(meta?.isHeaderBookNow);
 
     const guestsInput = document.getElementById("modalGuestsCountInput");
     const guestsLabel = document.getElementById("modalGuestsCountLabel");
@@ -773,44 +822,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (guestsLabel) {
       guestsLabel.textContent = "Number of Guests";
     }
-    const dateInput = bookingForm?.querySelector('input[name="date"]');
+    const todayIso = getTodayIso();
+    const dateInput = document.getElementById("modalExtraDateInput") || bookingForm?.querySelector('input[name="date"]');
     if (dateInput) {
-      const todayIso = getTodayIso();
       dateInput.min = todayIso;
       const val = meta?.date || selectedCheckDate;
       dateInput.value = val < todayIso ? todayIso : val;
     }
 
-    const extraDateField = document.getElementById("modalExtraDateField");
-    if (extraDateField) extraDateField.hidden = bookingType === "RESIDENCY";
-
-    const summaryEl = document.getElementById("confirmSummaryCard");
-    if (summaryEl) {
-      const allowedText = !guestLimitOn
-        ? null
-        : meta?.allowedBeds > 0
-          ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
-          : `${meta?.baseAllowedGuests || maxLimit} Guests`;
-      const inD = meta?.date || selectedCheckDate;
-      const outD = meta?.checkOut || selectedCheckOutDate || inD;
-      const rawNights = diffNights(inD, outD);
-      const nights = Math.max(1, rawNights);
-      const days = rawNights + 1;
-      const rows = bookingType === "RESIDENCY"
-        ? [
-            meta?.roomName ? ["Room", meta.roomName] : null,
-            meta?.acMode ? ["Preference", meta.acMode] : null,
-            ["Check-in / Out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
-            ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
-            allowedText ? ["Allowed Guests", allowedText] : null,
-            meta?.addons ? ["Add-ons", meta.addons] : null,
-            meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
-          ].filter(Boolean)
-        : [["Selected Experience", experienceLabel]];
-      summaryEl.innerHTML = rows
-        .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
-        .join("");
+    const checkOutInput = document.getElementById("modalExtraCheckOutInput");
+    if (checkOutInput && dateInput) {
+      checkOutInput.min = dateInput.value || todayIso;
+      const outDefault = meta?.checkOut || selectedCheckOutDate || addDaysToIso(dateInput.value, 1);
+      checkOutInput.value = outDefault < dateInput.value ? dateInput.value : outDefault;
     }
+
+    const extraDateField = document.getElementById("modalExtraDateField");
+    const extraDateLabel = document.getElementById("modalExtraDateLabel");
+    const extraCheckOutField = document.getElementById("modalExtraCheckOutField");
+    if (extraDateLabel) {
+      extraDateLabel.textContent = isHeaderBookNow ? "Check-in (From)" : "Preferred Date";
+    }
+    if (extraDateField) extraDateField.hidden = bookingType === "RESIDENCY";
+    if (extraCheckOutField) extraCheckOutField.hidden = !isHeaderBookNow;
+
+    renderModalSummaryCard();
 
     modalPrimaryGuestIdx = 0;
     modalGuestsState = [];
@@ -2679,7 +2715,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   function bindDynamicBookButtons() {
     document.querySelectorAll("[data-book]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        openModal(btn.getAttribute("data-book") || "General Booking");
+        const isHeader = btn.getAttribute("data-book-header") === "true";
+        openModal(
+          btn.getAttribute("data-book") || "General Booking",
+          "TOUR",
+          1,
+          "",
+          isHeader ? { isHeaderBookNow: true } : {}
+        );
       });
     });
   }
@@ -2717,6 +2760,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderModalGuestCards();
   });
 
+  const modalExtraDateInputEl = document.getElementById("modalExtraDateInput");
+  const modalExtraCheckOutInputEl = document.getElementById("modalExtraCheckOutInput");
+  modalExtraDateInputEl?.addEventListener("change", () => {
+    const inVal = modalExtraDateInputEl.value || getTodayIso();
+    if (modalExtraCheckOutInputEl) {
+      modalExtraCheckOutInputEl.min = inVal;
+      if (!modalExtraCheckOutInputEl.value || modalExtraCheckOutInputEl.value < inVal) {
+        modalExtraCheckOutInputEl.value = inVal;
+      }
+      pendingBookingMeta.checkOut = modalExtraCheckOutInputEl.value;
+    }
+    pendingBookingMeta.date = inVal;
+    renderModalSummaryCard();
+  });
+  modalExtraCheckOutInputEl?.addEventListener("change", () => {
+    const inVal = modalExtraDateInputEl?.value || getTodayIso();
+    let outVal = modalExtraCheckOutInputEl.value || inVal;
+    if (outVal < inVal) {
+      outVal = inVal;
+      modalExtraCheckOutInputEl.value = outVal;
+    }
+    pendingBookingMeta.checkOut = outVal;
+    renderModalSummaryCard();
+  });
+
   bookingForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     syncModalGuestsStateFromDom();
@@ -2728,11 +2796,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     const guestSummary = guests
       .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
       .join("; ");
+    const formData = new FormData(bookingForm);
+    const headerInDate = String(formData.get("date") || selectedCheckDate);
+    const headerOutDate = String(formData.get("checkOutDate") || headerInDate);
+    const headerNights = Math.max(1, diffNights(headerInDate, headerOutDate));
+
     const combinedNotes = [
       primary.email ? `Email: ${primary.email}` : "",
       primary.address ? `Address: ${primary.address}` : "",
       pendingBookingType === "RESIDENCY" && pendingBookingMeta.checkOut ? `Check-out: ${pendingBookingMeta.checkOut}` : "",
       pendingBookingType === "RESIDENCY" && pendingBookingMeta.nights ? `Days: ${pendingBookingMeta.nights}` : "",
+      pendingBookingMeta.isHeaderBookNow ? `Check-in: ${headerInDate}` : "",
+      pendingBookingMeta.isHeaderBookNow ? `Check-out: ${headerOutDate}` : "",
+      pendingBookingMeta.isHeaderBookNow ? `Days: ${headerNights}` : "",
       guestSummary ? `Guests: ${guestSummary}` : "",
     ]
       .filter(Boolean)
@@ -2740,7 +2816,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const btn = document.getElementById("confirmFinalBtn");
     if (btn) btn.disabled = true;
-    const formData = new FormData(bookingForm);
     const payload = {
       bookingType: pendingBookingType,
       roomCount: pendingRoomCount,

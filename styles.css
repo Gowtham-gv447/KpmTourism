@@ -197,12 +197,13 @@ button {
 .hero {
   position: relative;
   background-color: var(--bg-maroon-dark);
-  min-height: 440px;
+  height: 510px;
+  min-height: 510px;
   padding: 20px 100px 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 28px;
+  gap: 24px;
   overflow: hidden;
 }
 
@@ -1165,7 +1166,8 @@ button {
   }
 
   .hero {
-    min-height: 360px;
+    height: auto;
+    min-height: 430px;
     padding: 16px 24px 24px;
     gap: 20px;
   }

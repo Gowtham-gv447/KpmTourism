@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261215p64" />
+  <link rel="stylesheet" href="styles.css?v=20261218p65" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -54,30 +54,6 @@
       </div>
     </div>
 
-    <!-- Header -->
-    <header class="site-header">
-      <div class="header-top">
-        <a href="#home" class="logo-link" aria-label="Srinivasa Residency Home">
-          <img src="assets/logo-transparent.png" alt="Srinivasa Residency Logo" class="logo-img" />
-        </a>
-        <button type="button" class="btn btn-maroon btn-header-mobile" data-book="General Booking" data-book-header="true">
-          <span>Book Now</span>
-          <span class="arrow">↗</span>
-        </button>
-      </div>
-      <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="#home" class="nav-link active" data-nav-tab="residency">Home</a>
-        <a href="#residency-rooms" class="nav-link" data-nav-tab="residency">Residency</a>
-        <a href="#packages" class="nav-link" data-nav-tab="tours">Packages</a>
-        <a href="#packages" class="nav-link" data-nav-tab="tours">Custom Tour</a>
-        <a href="#contact" class="nav-link">Contact</a>
-        <button type="button" class="btn btn-maroon btn-header-desktop" data-book="General Booking" data-book-header="true">
-          <span>Book Now</span>
-          <span class="arrow">↗</span>
-        </button>
-      </nav>
-    </header>
-
     <main>
       <!-- Hero (updates dynamically based on active tab) -->
       <section id="home" class="hero">
@@ -90,33 +66,53 @@
         <button type="button" class="hero-nav-btn hero-nav-prev" id="heroPrevBtn" aria-label="Previous banner slide">‹</button>
         <button type="button" class="hero-nav-btn hero-nav-next" id="heroNextBtn" aria-label="Next banner slide">›</button>
 
-        <!-- Category Switcher Bar overlaid on Hero -->
-        <div class="category-bar" role="tablist" aria-label="Service Categories">
-          <div class="category-tabs">
-            <button
-              type="button"
-              class="category-tab active"
-              id="tab-residency"
-              role="tab"
-              aria-selected="true"
-              aria-controls="panel-residency"
-              data-category="residency"
-            >
-              <span class="category-tab-eyebrow" id="tab1Eyebrow">01 / STAY &amp; HOSPITALITY</span>
-              <span class="category-tab-title" id="tab1Title">Srinivasa Residency</span>
-            </button>
-            <button
-              type="button"
-              class="category-tab"
-              id="tab-tours"
-              role="tab"
-              aria-selected="false"
-              aria-controls="panel-tours"
-              data-category="tours"
-            >
-              <span class="category-tab-eyebrow" id="tab2Eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
-              <span class="category-tab-title" id="tab2Title">Kanchi Tours &amp; Travels</span>
-            </button>
+        <!-- Header overlaid on full-bleed Hero: Book Now top-left, section links top-right -->
+        <header class="site-header">
+          <button type="button" class="btn btn-maroon btn-header-book" data-book="General Booking" data-book-header="true">
+            <span>Book Now</span>
+            <span class="arrow">↗</span>
+          </button>
+          <nav class="main-nav" aria-label="Primary Navigation">
+            <a href="#home" class="nav-link active" data-nav-tab="residency">Home</a>
+            <a href="#residency-rooms" class="nav-link" data-nav-tab="residency">Residency</a>
+            <a href="#packages" class="nav-link" data-nav-tab="tours">Packages</a>
+            <a href="#packages" class="nav-link" data-nav-tab="tours">Custom Tour</a>
+            <a href="#contact" class="nav-link">Contact</a>
+          </nav>
+        </header>
+
+        <!-- Brand Row: Logo Left, Category Tabs Right -->
+        <div class="hero-brand-row">
+          <a href="#home" class="logo-link" aria-label="Srinivasa Residency Home">
+            <img src="assets/logo-transparent.png" alt="Srinivasa Residency Logo" class="logo-img" />
+          </a>
+          <div class="category-bar" role="tablist" aria-label="Service Categories">
+            <div class="category-tabs">
+              <button
+                type="button"
+                class="category-tab active"
+                id="tab-residency"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-residency"
+                data-category="residency"
+              >
+                <span class="category-tab-eyebrow" id="tab1Eyebrow">01 / STAY &amp; HOSPITALITY</span>
+                <span class="category-tab-title" id="tab1Title">Srinivasa Residency</span>
+              </button>
+              <button
+                type="button"
+                class="category-tab"
+                id="tab-tours"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-tours"
+                data-category="tours"
+              >
+                <span class="category-tab-eyebrow" id="tab2Eyebrow">02 / TEMPLE PACKAGES &amp; CUSTOM TRIPS</span>
+                <span class="category-tab-title" id="tab2Title">Kanchi Tours &amp; Travels</span>
+              </button>
+            </div>
           </div>
         </div>
         <div class="hero-intro">

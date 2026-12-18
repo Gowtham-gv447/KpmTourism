@@ -1,4 +1,4 @@
-const STORAGE_KEY = "srineevasa_site_data_v2";
+const STORAGE_KEY = "srinivasa_site_data_v2";
 
 // When hosted on the OCI VM (Nginx/Spring Boot), relative /api calls work directly.
 // You can also set a full HTTPS API URL here later (e.g. "https://api.yourdomain.com").
@@ -6,7 +6,7 @@ const API_BASE_URL = "";
 
 const DEFAULT_SITE_DATA = {
   residency: {
-    eyebrow: "SRINEEVASA RESIDENCY  /  COMFORTABLE STAY",
+    eyebrow: "SRINIVASA RESIDENCY  /  COMFORTABLE STAY",
     title: "Your Peaceful Stay in Kanchipuram",
     subtitle:
       "Thoughtfully appointed villa and private rooms steps away from Kanchipuram’s sacred temples.",
@@ -22,7 +22,7 @@ const DEFAULT_SITE_DATA = {
     onlineBookedRooms: 0,
     availableRooms: 3,
     roomMedia: [
-      { url: "assets/room-bedroom.jpg", type: "image", caption: "Srineevasa Residency — AC Guest Bedroom" },
+      { url: "assets/room-bedroom.jpg", type: "image", caption: "Srinivasa Residency — AC Guest Bedroom" },
       { url: "assets/room-lounge.jpg", type: "image", caption: "Bright Sitting Lounge & Dining Nook" },
       { url: "assets/34efc.png", type: "image", caption: "Steps from Kamakshi Amman Temple" },
     ],
@@ -126,27 +126,28 @@ const DEFAULT_SITE_DATA = {
   ],
   siteTexts: {
     tab1Eyebrow: "01 / VILLA & PRIVATE ROOMS",
-    tab1Title: "Srineevasa Residency",
+    tab1Title: "Srinivasa Residency",
     tab2Eyebrow: "02 / TEMPLE PACKAGES & CUSTOM TRIPS",
     tab2Title: "Kanchi Tours & Travels",
     heroTitle: "Your Peaceful Stay in the Heart of Kanchipuram",
+    heroLocation: "KANCHIPURAM, TAMIL NADU",
     heroCtaText: "Explore Rooms & Villa",
     showHeroCta: true,
     heroSlideSeconds: 3,
     roomSlideSeconds: 5,
     heroImages: ["assets/acea1.png"],
     heroToursImages: ["assets/acea1.png"],
-    resSecEyebrow: "SRINEEVASA RESIDENCY",
+    resSecEyebrow: "SRINIVASA RESIDENCY",
     resSecTitle: "Book your peaceful stay.",
     resSecSubtitle: "All 3 rooms offer identical comfort, complimentary care, and transparent pricing.",
     facilitiesTitle: "Every detail, taken care of.",
     footerTagline: "A welcoming stay. A meaningful journey.",
-    footerDesc: "Discover the spiritual heart of Kanchipuram with Srineevasa Residency & Kanchi Tours. Comfortable stays and thoughtful local care.",
+    footerDesc: "Discover the spiritual heart of Kanchipuram with Srinivasa Residency & Kanchi Tours. Comfortable stays and thoughtful local care.",
   },
   contact: {
     phone: "+91 98400 12345",
     whatsapp: "+91 98400 12345",
-    email: "bookings@srineevasaresidency.com",
+    email: "bookings@srinivasaresidency.com",
     addressLine1: "No. 24, Gandhi Road, Near Kamakshi Amman Temple",
     addressLine2: "Kanchipuram, Tamil Nadu 631502",
     mapLocation: "Kamakshi Amman Temple, Kanchipuram, Tamil Nadu 631502",

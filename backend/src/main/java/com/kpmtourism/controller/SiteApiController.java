@@ -1032,7 +1032,7 @@ public class SiteApiController {
             doc.open();
 
             Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, new Color(92, 26, 26));
-            Paragraph title = new Paragraph("Srineevasa Residency & Kanchi Tours - Customer Bookings", titleFont);
+            Paragraph title = new Paragraph("Srinivasa Residency & Kanchi Tours - Customer Bookings", titleFont);
             title.setSpacingAfter(10f);
             doc.add(title);
 
@@ -1303,7 +1303,7 @@ public class SiteApiController {
                 byte[] invoicePdf = buildBookingInvoicePdf(saved, s);
                 String htmlBody = buildBookingEmailHtml(saved, s);
                 String pdfName = "Booking-Invoice-#" + saved.getId() + ".pdf";
-                String subject = "Booking Confirmed #" + saved.getId() + " - " + saved.getCustomerName() + " | Srineevasa Residency";
+                String subject = "Booking Confirmed #" + saved.getId() + " - " + saved.getCustomerName() + " | Srinivasa Residency";
 
                 for (String email : recipientEmails) {
                     System.out.println("[BOOKING ALERT][EMAIL] To=" + email
@@ -1373,7 +1373,7 @@ public class SiteApiController {
     @SuppressWarnings("unchecked")
     private Map<String, String> getCompanyContactInfo(SiteSettings settings) {
         Map<String, String> info = new LinkedHashMap<>();
-        info.put("name", "Srineevasa Residency & Kanchi Tours");
+        info.put("name", "Srinivasa Residency & Kanchi Tours");
         info.put("phone", "+91 82482 55624");
         info.put("email", mailFrom != null && !mailFrom.isBlank() ? mailFrom : "");
         info.put("address", "Kanchipuram, Tamil Nadu");
@@ -1699,7 +1699,7 @@ public class SiteApiController {
         }
         List<String> sentTo = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-        String testMsg = "Test WhatsApp Alert from Srineevasa Residency & Kanchi Tours Admin.\nBooking WhatsApp alerts are connected!";
+        String testMsg = "Test WhatsApp Alert from Srinivasa Residency & Kanchi Tours Admin.\nBooking WhatsApp alerts are connected!";
         for (Map<String, String> t : targets) {
             String err = sendCallMeBotWhatsApp(t.get("number"), t.get("apiKey"), testMsg);
             if (err == null) sentTo.add(t.get("number"));
@@ -1757,7 +1757,7 @@ public class SiteApiController {
                 mail.setFrom(mailFrom);
                 mail.setTo(to);
                 mail.setSubject("KpmTourism Test Booking Alert");
-                mail.setText("This is a test email from Srineevasa Residency & Kanchi Tours Admin.\n\n"
+                mail.setText("This is a test email from Srinivasa Residency & Kanchi Tours Admin.\n\n"
                         + "Automatic booking email alerts are connected and working!");
                 mailSender.send(mail);
                 System.out.println("[BOOKING ALERT][TEST EMAIL] Sent to " + to);

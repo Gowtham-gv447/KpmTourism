@@ -923,6 +923,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTxt("tab1Title", st.tab1Title);
     setTxt("tab2Eyebrow", st.tab2Eyebrow);
     setTxt("tab2Title", st.tab2Title);
+    setTxt("heroLocation", st.heroLocation);
     setTxt("resSecEyebrow", st.resSecEyebrow);
     setTxt("resSecTitle", st.resSecTitle);
     setTxt("resSecSubtitle", st.resSecSubtitle);
@@ -1621,7 +1622,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
       const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
       openModal(
-        `Srineevasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,
+        `Srinivasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,
         "RESIDENCY",
         1,
         room.id,
@@ -1932,10 +1933,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         roomPhotoImgEl.classList.add("swipe-lr");
       }
       roomPhotoImgEl.src = item.url;
-      roomPhotoImgEl.alt = item.caption || "Srineevasa Residency";
+      roomPhotoImgEl.alt = item.caption || "Srinivasa Residency";
     }
 
-    roomPhotoTitleEl.textContent = item.caption || "Srineevasa Residency";
+    roomPhotoTitleEl.textContent = item.caption || "Srinivasa Residency";
     roomPhotoCounterEl.textContent = `${currentMediaIndex + 1} / ${mediaList.length}`;
     resetRoomAutoTimer();
   }
@@ -2706,7 +2707,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <iframe
           class="footer-map-frame"
           src="${escapeHtml(embedSrc)}"
-          title="Srineevasa Residency Location Map"
+          title="Srinivasa Residency Location Map"
           loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
           allowfullscreen

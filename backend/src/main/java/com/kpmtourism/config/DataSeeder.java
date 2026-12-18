@@ -47,7 +47,7 @@ public class DataSeeder implements CommandLineRunner {
 
         SiteSettings s = new SiteSettings();
         s.setId(1L);
-        s.setResidencyEyebrow("SRINEEVASA RESIDENCY  /  COMFORTABLE STAY");
+        s.setResidencyEyebrow("SRINIVASA RESIDENCY  /  COMFORTABLE STAY");
         s.setResidencySubtitle("Thoughtfully appointed villa and private rooms steps away from Kanchipuram’s sacred temples.");
         s.setVillaTitle("Entire Villa Stay");
         s.setVillaSpecsJson(mapper.writeValueAsString(List.of(

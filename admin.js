@@ -1,6 +1,6 @@
 const ADMIN_USER = "admin";
-const AUTH_SESSION_KEY = "srineevasa_admin_auth";
-const AUTH_HEADER_KEY = "srineevasa_admin_basic";
+const AUTH_SESSION_KEY = "srinivasa_admin_auth";
+const AUTH_HEADER_KEY = "srinivasa_admin_basic";
 
 document.addEventListener("DOMContentLoaded", () => {
   const loginView = document.getElementById("loginView");
@@ -1116,6 +1116,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("txtTab2Eyebrow").value = st.tab2Eyebrow ?? "";
     document.getElementById("txtTab2Title").value = st.tab2Title ?? "";
     document.getElementById("txtHeroTitle").value = st.heroTitle ?? "";
+    document.getElementById("txtHeroLocation").value = st.heroLocation ?? "";
     document.getElementById("txtHeroCta").value = st.heroCtaText ?? "";
     document.getElementById("txtShowHeroCta").checked = st.showHeroCta !== false;
     document.getElementById("heroSlideSeconds").value = Math.max(1, Number(st.heroSlideSeconds || 3));
@@ -1265,6 +1266,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tab2Eyebrow: document.getElementById("txtTab2Eyebrow").value.trim(),
       tab2Title: document.getElementById("txtTab2Title").value.trim(),
       heroTitle: document.getElementById("txtHeroTitle").value.trim(),
+      heroLocation: document.getElementById("txtHeroLocation").value.trim(),
       heroCtaText: document.getElementById("txtHeroCta").value.trim(),
       showHeroCta: document.getElementById("txtShowHeroCta").checked,
       heroSlideSeconds: Math.max(1, Number(document.getElementById("heroSlideSeconds").value || 3)),
@@ -3569,7 +3571,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "srineevasa-site-data.json";
+    a.download = "srinivasa-site-data.json";
     a.click();
     URL.revokeObjectURL(url);
   });

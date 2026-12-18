@@ -1122,7 +1122,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("heroSlideSeconds").value = Math.max(1, Number(st.heroSlideSeconds || 3));
     document.getElementById("roomSlideSeconds").value = Math.max(1, Number(st.roomSlideSeconds || 5));
     if (!Array.isArray(st.heroImages)) {
-      st.heroImages = ["assets/acea1.png"];
+      st.heroImages = [{ url: "assets/residency-banner.mp4", type: "video" }];
     }
     if (!Array.isArray(st.heroToursImages)) {
       st.heroToursImages = structuredClone(st.heroImages);
@@ -1255,7 +1255,7 @@ document.addEventListener("DOMContentLoaded", () => {
     collectHeroToursImages();
     const currentHeroImages = Array.isArray(siteData.siteTexts?.heroImages)
       ? siteData.siteTexts.heroImages
-      : ["assets/acea1.png"];
+      : [{ url: "assets/residency-banner.mp4", type: "video" }];
     const currentHeroToursImages = Array.isArray(siteData.siteTexts?.heroToursImages)
       ? siteData.siteTexts.heroToursImages
       : currentHeroImages;

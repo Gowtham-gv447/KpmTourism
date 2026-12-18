@@ -135,7 +135,7 @@ const DEFAULT_SITE_DATA = {
     showHeroCta: true,
     heroSlideSeconds: 3,
     roomSlideSeconds: 5,
-    heroImages: ["assets/acea1.png"],
+    heroImages: [{ url: "assets/residency-banner.mp4", type: "video" }],
     heroToursImages: ["assets/acea1.png"],
     resSecEyebrow: "SRINIVASA RESIDENCY",
     resSecTitle: "Book your peaceful stay.",

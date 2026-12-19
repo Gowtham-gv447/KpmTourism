@@ -3466,6 +3466,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let cachedAnalytics = { totalViews: 0, uniqueVisitors: 0, views: [] };
   let analyticsMode = "24h";
+  let analyticsHighlight = null;
 
   function renderAnalyticsChart() {
     const wrap = document.getElementById("analyticsChartWrap");
@@ -3528,26 +3529,44 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("statSelectedViews").textContent = String(selectedCount);
     const maxVal = Math.max(1, ...buckets.map((b) => b.count));
+    const nonZeroCounts = buckets.filter((b) => b.count > 0).map((b) => b.count);
+    let targetCount = null;
+    if (analyticsHighlight === "most" && nonZeroCounts.length > 0) {
+      targetCount = Math.max(...nonZeroCounts);
+    } else if (analyticsHighlight === "least" && nonZeroCounts.length > 0) {
+      targetCount = Math.min(...nonZeroCounts);
+    }
+    const hlBuckets = targetCount !== null ? buckets.filter((b) => b.count === targetCount) : [];
+    const hlSummary = hlBuckets.length
+      ? `<span class="ana-hl-badge">${analyticsHighlight === "most" ? "Most View" : "Least View"}: ${escapeAttr(hlBuckets.map((b) => b.fullLabel).slice(0, 4).join(", "))}${hlBuckets.length > 4 ? ` +${hlBuckets.length - 4} more` : ""} (${targetCount} ${targetCount === 1 ? "view" : "views"})</span>`
+      : (analyticsHighlight ? `<span class="ana-hl-badge">No views recorded for this period</span>` : "");
 
     wrap.innerHTML = `
-      <div style="font-size:12px; font-weight:600; color:var(--gold-muted); margin-bottom:10px;">
-        ${analyticsMode === "24h" ? `Hourly Visitors on ${escapeAttr(selDate)} (24 Hours)` : `Daily Visitors in ${escapeAttr(selMonth)}`}
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="font-size:12px; font-weight:600; color:var(--gold-muted);">
+          ${analyticsMode === "24h" ? `Hourly Visitors on ${escapeAttr(selDate)} (24 Hours)` : `Daily Visitors in ${escapeAttr(selMonth)}`}
+        </div>
+        ${hlSummary}
       </div>
       <div style="display:flex; align-items:flex-end; gap:4px; height:180px; padding-top:16px; border-bottom:1px solid var(--border-cream);">
         ${buckets
           .map((b) => {
             const pct = Math.round((b.count / maxVal) * 100);
+            const isHl = targetCount !== null && b.count === targetCount;
             return `
               <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;" title="${escapeAttr(b.fullLabel)}: ${b.count} views">
-                <span style="font-size:10px; font-weight:700; color:var(--bg-maroon); margin-bottom:2px;">${b.count > 0 ? b.count : ""}</span>
-                <div style="width:100%; max-width:22px; height:${b.count > 0 ? Math.max(6, pct) : 2}%; background:${b.count > 0 ? "var(--bg-maroon)" : "#efe6dc"}; border-radius:3px 3px 0 0; transition:height 0.25s ease;"></div>
+                <span class="ana-bar-count${isHl ? " is-highlight" : ""}" style="font-size:10px; font-weight:700; color:var(--bg-maroon); margin-bottom:2px;">${b.count > 0 ? b.count : ""}</span>
+                <div class="ana-bar-fill${isHl ? " is-highlight" : ""}" style="width:100%; max-width:22px; height:${b.count > 0 ? Math.max(6, pct) : 2}%; background:${b.count > 0 ? "var(--bg-maroon)" : "#efe6dc"}; border-radius:3px 3px 0 0; transition:height 0.25s ease, background 0.2s ease;"></div>
               </div>
             `;
           })
           .join("")}
       </div>
       <div style="display:flex; gap:4px; margin-top:4px;">
-        ${buckets.map((b) => `<div style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`).join("")}
+        ${buckets.map((b) => {
+          const isHl = targetCount !== null && b.count === targetCount;
+          return `<div class="ana-bar-label${isHl ? " is-highlight" : ""}" style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`;
+        }).join("")}
       </div>
     `;
 
@@ -3693,6 +3712,14 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       analyticsMode = btn.dataset.anaMode;
       document.querySelectorAll("[data-ana-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderAnalyticsChart();
+    });
+  });
+  document.querySelectorAll("[data-ana-hl]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.anaHl;
+      analyticsHighlight = analyticsHighlight === mode ? null : mode;
+      document.querySelectorAll("[data-ana-hl]").forEach((b) => b.classList.toggle("active", b.dataset.anaHl === analyticsHighlight));
       renderAnalyticsChart();
     });
   });

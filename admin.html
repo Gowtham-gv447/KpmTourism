@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261220p72" />
+  <link rel="stylesheet" href="admin.css?v=20261220p73" />
 </head>
 <body>
   <!-- Login View -->
@@ -834,6 +834,10 @@
                 <button type="button" class="admin-room-tab active" data-ana-mode="24h">24-Hour Graph</button>
                 <button type="button" class="admin-room-tab" data-ana-mode="month">Monthly Graph</button>
               </div>
+              <div class="ana-highlight-tabs">
+                <button type="button" class="ana-hl-btn" id="anaMostViewBtn" data-ana-hl="most">★ Most View</button>
+                <button type="button" class="ana-hl-btn" id="anaLeastViewBtn" data-ana-hl="least">☆ Least View</button>
+              </div>
               <div class="ana-date-picker-wrap">
                 <span style="font-size:12px; font-weight:600; color:var(--bg-maroon);">Select Date:</span>
                 <input type="hidden" id="analyticsDateInput" />
@@ -1175,6 +1179,6 @@
   </div>
 
   <script src="store.js?v=20261215p84"></script>
-  <script src="admin.js?v=20261215p84"></script>
+  <script src="admin.js?v=20261220p85"></script>
 </body>
 </html>

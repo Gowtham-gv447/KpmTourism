@@ -4554,12 +4554,12 @@ body.intro-running .logo-link .logo-img {
     line-height: 1.45;
   }
 
-  /* Top bar: left-aligned [Email + text] [Location icon] [Phone + text] matching tab title font */
+  /* Top bar: left-aligned [Location icon] [Email + text] [Phone + text] in clean normal sans font */
   .top-utility-bar {
     min-height: 28px;
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: 11px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 9.5px;
   }
 
   .top-utility-inner {
@@ -4597,9 +4597,9 @@ body.intro-running .logo-link .logo-img {
 
   .top-utility-email .top-utility-text {
     display: inline;
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: 11px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 9.5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4629,9 +4629,9 @@ body.intro-running .logo-link .logo-img {
 
   .top-utility-phone .top-utility-text {
     display: inline;
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: 11px;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 9.5px;
     white-space: nowrap;
   }
 
@@ -5336,7 +5336,10 @@ body.intro-running .logo-link .logo-img {
   }
 
   .top-utility-email .top-utility-text,
-  .top-utility-phone .top-utility-text,
+  .top-utility-phone .top-utility-text {
+    font-size: 8.5px;
+  }
+
   .nav-link,
   .btn-header-book {
     font-size: 10px;

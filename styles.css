@@ -1849,7 +1849,7 @@ body.intro-running .logo-link .logo-img {
 
 @media (max-width: 768px) {
   .intro-splash-logo {
-    top: 45%;
+    top: 50%;
     width: 58vw;
     max-width: 240px;
   }
@@ -1922,7 +1922,7 @@ body.intro-running .logo-link .logo-img {
 
 @media (max-width: 768px) {
   .intro-splash-tagline {
-    top: calc(45% + 105px);
+    top: calc(50% + 105px);
     gap: 6px;
     max-width: 94vw;
   }
@@ -4693,7 +4693,7 @@ body.intro-running .logo-link .logo-img {
   /* Intro splash */
   .tagline-part,
   .tagline-divider {
-    font-size: 18px;
+    font-size: 13px;
   }
 
   /* Hero & category tabs */

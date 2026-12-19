@@ -906,6 +906,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     if (pendingBookingType === "RESIDENCY") {
+      summaryEl.classList.remove("is-tour-summary");
       const rows = [
         meta?.roomName ? ["Room", meta.roomName] : null,
         meta?.acMode ? ["Preference", meta.acMode] : null,
@@ -918,6 +919,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       summaryEl.innerHTML = rows.map(renderRow).join("");
       return;
     }
+
+    summaryEl.classList.add("is-tour-summary");
 
     const batch1 = [
       ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
@@ -939,7 +942,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ].filter(Boolean);
 
     const batches = [
-      batch1.length ? `<div class="confirm-batch">${batch1.map(renderRow).join("")}</div>` : "",
+      batch1.length ? `<div class="confirm-batch confirm-batch-top">${batch1.map(renderRow).join("")}</div>` : "",
       batch2.length ? `<div class="confirm-batch">${batch2.map(renderRow).join("")}</div>` : "",
       batch3.length ? `<div class="confirm-batch confirm-batch-total">${batch3.map(renderRow).join("")}</div>` : "",
     ].filter(Boolean);

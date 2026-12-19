@@ -5342,6 +5342,26 @@ body.intro-running .logo-link .logo-img {
     gap: 6px;
   }
 
+  .guest-card-grid,
+  .tour-guest-card-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr) !important;
+    gap: 6px 8px !important;
+  }
+
+  .guest-card-grid > .form-field:first-child,
+  .tour-guest-card-grid > .form-field:first-child,
+  .guest-card-grid > .form-field:nth-child(4),
+  .tour-guest-card-grid > .form-field:nth-child(4) {
+    grid-column: 1 / -1 !important;
+  }
+
+  .guest-contact-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 6px 8px !important;
+  }
+
   .guest-card-title {
     font-size: 11px;
   }

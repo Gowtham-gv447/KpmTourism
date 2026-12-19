@@ -2203,18 +2203,18 @@ button {
 
 .admin-watermark-left {
   clip-path: inset(0 50% 0 0);
-  animation: watermarkMergeLeft 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  animation: watermarkMergeLeft 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
 }
 
 .admin-watermark-right {
   clip-path: inset(0 0 0 50%);
-  animation: watermarkMergeRight 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  animation: watermarkMergeRight 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
 }
 
 @keyframes watermarkMergeLeft {
   0% {
-    transform: translateX(-260px);
-    opacity: 0;
+    transform: translateX(-55vw);
+    opacity: 0.12;
   }
   100% {
     transform: translateX(0);
@@ -2224,8 +2224,8 @@ button {
 
 @keyframes watermarkMergeRight {
   0% {
-    transform: translateX(260px);
-    opacity: 0;
+    transform: translateX(55vw);
+    opacity: 0.12;
   }
   100% {
     transform: translateX(0);

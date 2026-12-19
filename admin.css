@@ -1707,3 +1707,126 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Payment Advance 60/40 Slider Control */
+.pay-advance-split {
+  display: grid;
+  grid-template-columns: 60% 1fr;
+  gap: 16px;
+  align-items: center;
+  background: #fffaf2;
+  border: 1px solid #e2d1ba;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.pay-advance-slider-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pay-advance-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--bg-maroon, #5c0e14) 100%, #e4d4be 100%);
+  outline: none;
+  cursor: pointer;
+}
+
+.pay-advance-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e2b94b;
+  border: 2.5px solid #5c0e14;
+  box-shadow: 0 2px 6px rgba(92, 14, 20, 0.28);
+  cursor: grab;
+  transition: transform 0.12s ease;
+}
+
+.pay-advance-slider.is-detent::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.pay-advance-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e2b94b;
+  border: 2.5px solid #5c0e14;
+  box-shadow: 0 2px 6px rgba(92, 14, 20, 0.28);
+  cursor: grab;
+}
+
+.pay-advance-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 600;
+  color: #7c5819;
+  padding: 0 2px;
+  user-select: none;
+}
+
+.pay-advance-input-col {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.pay-advance-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1.5px solid #d5bfa6;
+  border-radius: 6px;
+  padding: 0 10px 0 4px;
+}
+
+.pay-advance-num-wrap input {
+  width: 62px;
+  border: none !important;
+  outline: none;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 700;
+  color: #5c0e14;
+  padding: 6px 4px;
+  background: transparent;
+}
+
+.pay-advance-pct-sym {
+  font-weight: 700;
+  font-size: 14px;
+  color: #5c0e14;
+}
+
+.pay-advance-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #5c0e14;
+  background: #f5e6cf;
+  border: 1px solid #d8bc94;
+  border-radius: 999px;
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .pay-advance-split {
+    grid-template-columns: 1fr;
+  }
+  .pay-advance-input-col {
+    justify-content: flex-start;
+  }
+}

@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261215p60" />
+  <link rel="stylesheet" href="admin.css?v=20261220p61" />
 </head>
 <body>
   <!-- Login View -->
@@ -466,22 +466,31 @@
                 </label>
               </div>
 
-              <div class="grid-2">
-                <label class="field">
-                  <span>Advance Payment Required (%)</span>
-                  <select id="payAdvancePercent">
-                    <option value="100">100% (Full Amount)</option>
-                    <option value="50">50% Advance</option>
-                    <option value="25">25% Advance</option>
-                  </select>
-                </label>
-                <div class="field">
-                  <span>QR Code Image (Optional — auto-generated from UPI ID if blank)</span>
-                  <div style="display:flex; gap:8px; align-items:center;">
-                    <input type="text" id="payQrUrl" placeholder="Paste QR image URL or upload" style="flex:1;" />
-                    <input type="file" id="payQrFileInput" accept="image/*" hidden />
-                    <button type="button" id="payQrUploadBtn" class="btn btn-outline btn-sm">Upload QR</button>
+              <div class="field">
+                <span>Advance Payment Required (%)</span>
+                <div class="pay-advance-split">
+                  <div class="pay-advance-slider-col">
+                    <input type="range" id="payAdvanceSlider" class="pay-advance-slider" min="1" max="100" step="1" value="100" aria-label="Advance payment percentage slider" />
+                    <div class="pay-advance-ticks" aria-hidden="true">
+                      <span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span><span>100%</span>
+                    </div>
                   </div>
+                  <div class="pay-advance-input-col">
+                    <div class="pay-advance-num-wrap">
+                      <input type="number" id="payAdvancePercent" min="1" max="100" value="100" aria-label="Advance payment percentage" />
+                      <span class="pay-advance-pct-sym">%</span>
+                    </div>
+                    <span id="payAdvanceBadge" class="pay-advance-badge">Full Payment</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <span>QR Code Image (Optional — auto-generated from UPI ID if blank)</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="text" id="payQrUrl" placeholder="Paste QR image URL or upload" style="flex:1;" />
+                  <input type="file" id="payQrFileInput" accept="image/*" hidden />
+                  <button type="button" id="payQrUploadBtn" class="btn btn-outline btn-sm">Upload QR</button>
                 </div>
               </div>
 

@@ -3835,6 +3835,23 @@ document.addEventListener("DOMContentLoaded", () => {
     return siteData.paymentSettings;
   }
 
+  function syncAdvancePaymentUi(pct) {
+    const val = Math.min(100, Math.max(1, Math.round(Number(pct || 100))));
+    const slider = document.getElementById("payAdvanceSlider");
+    const numInp = document.getElementById("payAdvancePercent");
+    const badge = document.getElementById("payAdvanceBadge");
+    if (slider) {
+      slider.value = String(val);
+      slider.style.background = `linear-gradient(90deg, #5c0e14 ${val}%, #e4d4be ${val}%)`;
+    }
+    if (numInp && document.activeElement !== numInp) {
+      numInp.value = String(val);
+    }
+    if (badge) {
+      badge.textContent = val >= 100 ? "Full Payment" : `${val}% Advance`;
+    }
+  }
+
   function renderPaymentSettingsEditor() {
     const ps = ensurePaymentSettings();
     const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
@@ -3846,7 +3863,9 @@ document.addEventListener("DOMContentLoaded", () => {
     setChk("payAtPropertyEnabled", ps.payAtPropertyEnabled);
     setVal("payUpiId", ps.upiId || "");
     setVal("payPayeeName", ps.payeeName || "");
-    setVal("payAdvancePercent", String(ps.advancePercent || 100));
+    const pct = Math.min(100, Math.max(1, Number(ps.advancePercent || 100)));
+    setVal("payAdvancePercent", String(pct));
+    syncAdvancePaymentUi(pct);
     setVal("payQrUrl", ps.qrImageUrl || "");
     setVal("payNote", ps.paymentNote || "");
   }
@@ -3867,11 +3886,42 @@ document.addEventListener("DOMContentLoaded", () => {
     ps.paymentNote = getVal("payNote");
   }
 
-  ["payEnabled", "payUpiEnabled", "payCardEnabled", "payNetbankingEnabled", "payAtPropertyEnabled", "payAdvancePercent"].forEach((id) => {
+  ["payEnabled", "payUpiEnabled", "payCardEnabled", "payNetbankingEnabled", "payAtPropertyEnabled"].forEach((id) => {
     document.getElementById(id)?.addEventListener("change", () => {
       collectPaymentSettings();
       setUnsavedChanges(true);
     });
+  });
+
+  let lastSliderDetent10 = -1;
+  document.getElementById("payAdvanceSlider")?.addEventListener("input", (e) => {
+    const slider = e.currentTarget;
+    let v = Math.min(100, Math.max(1, Number(slider.value || 100)));
+    const nearest10 = Math.round(v / 10) * 10;
+    if (nearest10 >= 10 && nearest10 <= 100 && Math.abs(v - nearest10) <= 2) {
+      v = nearest10;
+      if (lastSliderDetent10 !== nearest10) {
+        lastSliderDetent10 = nearest10;
+        try { navigator.vibrate?.(12); } catch {}
+        slider.classList.add("is-detent");
+        setTimeout(() => slider.classList.remove("is-detent"), 130);
+      }
+    }
+    const numInp = document.getElementById("payAdvancePercent");
+    if (numInp) numInp.value = String(v);
+    syncAdvancePaymentUi(v);
+    collectPaymentSettings();
+    setUnsavedChanges(true);
+  });
+
+  document.getElementById("payAdvancePercent")?.addEventListener("input", (e) => {
+    const raw = Number(e.currentTarget.value);
+    if (!Number.isFinite(raw)) return;
+    const clamped = Math.min(100, Math.max(1, Math.round(raw)));
+    if (raw > 100) e.currentTarget.value = "100";
+    syncAdvancePaymentUi(clamped);
+    collectPaymentSettings();
+    setUnsavedChanges(true);
   });
 
   ["payUpiId", "payPayeeName", "payQrUrl", "payNote"].forEach((id) => {

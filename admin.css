@@ -2171,3 +2171,64 @@ button {
   border: 1px solid #e2d1ba;
   border-radius: 10px;
 }
+
+
+/* Admin Watermark Split-Merge Intro Animation */
+.admin-empty-watermark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 65vh;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.admin-watermark-split {
+  position: relative;
+  width: min(240px, 48%);
+  aspect-ratio: 1024 / 683;
+}
+
+.admin-watermark-half {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.12;
+  filter: grayscale(20%);
+  will-change: transform, opacity;
+}
+
+.admin-watermark-left {
+  clip-path: inset(0 50% 0 0);
+  animation: watermarkMergeLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.admin-watermark-right {
+  clip-path: inset(0 0 0 50%);
+  animation: watermarkMergeRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes watermarkMergeLeft {
+  0% {
+    transform: translateX(-180px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 0.12;
+  }
+}
+
+@keyframes watermarkMergeRight {
+  0% {
+    transform: translateX(180px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 0.12;
+  }
+}

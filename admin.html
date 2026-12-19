@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261220p68" />
+  <link rel="stylesheet" href="admin.css?v=20261220p69" />
 </head>
 <body>
   <!-- Login View -->
@@ -146,8 +146,11 @@
           </div>
           <button type="button" id="adminRetryLoadBtn" class="btn btn-maroon btn-sm">↻ Retry Loading Data</button>
         </div>
-        <div id="adminEmptyWatermark" style="display:flex; align-items:center; justify-content:center; min-height:65vh; pointer-events:none; user-select:none;">
-          <img src="assets/a34bb.png" alt="Srinivasa Residency" style="max-width:220px; width:45%; opacity:0.10; filter:grayscale(20%);" />
+        <div id="adminEmptyWatermark" class="admin-empty-watermark">
+          <div class="admin-watermark-split">
+            <img src="assets/a34bb.png" alt="Srinivasa Residency" class="admin-watermark-half admin-watermark-left" />
+            <img src="assets/a34bb.png" alt="" aria-hidden="true" class="admin-watermark-half admin-watermark-right" />
+          </div>
         </div>
         <!-- 1. Room Availability & Status -->
         <section id="sec-inventory" class="admin-section-pane" hidden>

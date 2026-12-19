@@ -2147,6 +2147,15 @@ button {
   transform: translateY(0);
 }
 
+/* When hovering Reset via Email OTP, un-highlight Update button so only one is highlighted at a time */
+.sec-btn-row:has(.btn-outline:hover) .sec-action-btn.btn-primary {
+  background: #fffaf2;
+  color: #5c0e14;
+  border-color: #5c0e14;
+  box-shadow: none;
+  transform: none;
+}
+
 .sec-otp-box {
   margin-top: 18px;
   padding: 16px;

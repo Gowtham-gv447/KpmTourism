@@ -4544,3 +4544,361 @@ body.intro-running .logo-link .logo-img {
 .tour-saree-added-note[hidden] {
   display: none !important;
 }
+
+/* ==========================================================================
+   Global Mobile Typography & Proportional Sizing (User Pages)
+   ========================================================================== */
+@media (max-width: 768px) {
+  body {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  /* Top bar, header & navigation */
+  .top-utility-bar,
+  .top-utility-left,
+  .top-utility-link {
+    font-size: 11px;
+  }
+
+  .main-nav {
+    gap: 8px 12px;
+  }
+
+  .nav-link {
+    font-size: 11.5px;
+  }
+
+  .btn {
+    font-size: 12px;
+    gap: 10px;
+  }
+
+  .btn .arrow {
+    font-size: 15px;
+  }
+
+  .btn-maroon,
+  .btn-gold,
+  .btn-darshan,
+  .btn-package,
+  .btn-custom {
+    padding: 10px 16px;
+    font-size: 12px;
+  }
+
+  .btn-header-book {
+    padding: 7px 12px;
+    font-size: 11.5px;
+  }
+
+  /* Intro splash */
+  .tagline-part,
+  .tagline-divider {
+    font-size: 18px;
+  }
+
+  /* Hero & category tabs */
+  .hero {
+    padding: 14px 18px 20px;
+    gap: 16px;
+  }
+
+  .hero-nav-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+
+  .hero-eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.2px;
+  }
+
+  .hero-title {
+    font-size: 26px;
+    line-height: 1.15;
+  }
+
+  .hero-subtitle {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .hero-footnote,
+  .hero-location,
+  .hero-scroll {
+    font-size: 10px;
+  }
+
+  .category-tab {
+    padding: 12px 14px;
+  }
+
+  .category-tab-eyebrow {
+    font-size: 9px;
+  }
+
+  .category-tab-title {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  /* Welcome strip */
+  .welcome-strip {
+    padding: 22px 18px;
+    gap: 14px;
+  }
+
+  .welcome-title {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+
+  .welcome-desc {
+    font-size: 11.5px;
+  }
+
+  /* Shared section headings & subtitles */
+  .eyebrow,
+  .darshan-eyebrow,
+  .custom-eyebrow,
+  .facilities-eyebrow,
+  .price-label {
+    font-size: 9.5px;
+    letter-spacing: 1.2px;
+  }
+
+  .section-heading,
+  .residency-title,
+  .tours-title,
+  .packages-title,
+  .darshan-heading,
+  .custom-title,
+  .facilities-title {
+    font-size: 24px;
+    line-height: 1.18;
+  }
+
+  .packages-subtitle,
+  .darshan-desc,
+  .custom-desc {
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  .residency-section,
+  .darshan-section,
+  .packages-section,
+  .custom-section,
+  .facilities-section {
+    padding: 36px 18px;
+    gap: 20px;
+  }
+
+  /* Darshan, packages & custom cards */
+  .darshan-temple {
+    font-size: 16px;
+  }
+
+  .darshan-inclusions {
+    font-size: 11.5px;
+  }
+
+  .price-value {
+    font-size: 20px;
+  }
+
+  .package-body,
+  .custom-card,
+  .villa-body,
+  .room-config-card {
+    padding: 18px;
+  }
+
+  .package-name,
+  .custom-card-title {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .package-price-value {
+    font-size: 22px;
+  }
+
+  .package-desc,
+  .package-meta,
+  .custom-card-desc {
+    font-size: 12px;
+  }
+
+  /* Residency & tour forms / accordions */
+  .residency-form-title {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .residency-form-subtitle {
+    font-size: 12px;
+  }
+
+  .room-acc-name {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+
+  .room-acc-meta,
+  .room-acc-desc,
+  .room-acc-badge,
+  .room-tab-btn,
+  .toggle-pill,
+  .addon-chip {
+    font-size: 11.5px;
+  }
+
+  .price-strike {
+    font-size: 13px;
+  }
+
+  .room-booked-stamp {
+    font-size: 22px;
+  }
+
+  .room-booked-stamp.is-footer-stamp {
+    font-size: 13px;
+  }
+
+  .silk-saree-title {
+    font-size: 16px;
+  }
+
+  .photo-nav-strip {
+    width: 34px;
+    font-size: 20px;
+  }
+
+  .room-media-empty-icon {
+    font-size: 26px;
+  }
+
+  .guest-card-title {
+    font-size: 12px;
+  }
+
+  .guest-primary-radio,
+  .payment-field,
+  .payment-method-tab,
+  .payment-upi-id-row {
+    font-size: 11.5px;
+  }
+
+  .payment-field input,
+  .payment-field select {
+    font-size: 12.5px;
+  }
+
+  /* Facilities */
+  .facility-title {
+    font-size: 15px;
+  }
+
+  .facility-desc {
+    font-size: 11.5px;
+  }
+
+  /* Modals, confirmation & popups */
+  .modal-title {
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .modal-subtitle {
+    font-size: 12px;
+  }
+
+  .modal-close {
+    font-size: 20px;
+  }
+
+  .modal-success-title {
+    font-size: 20px;
+  }
+
+  .confirm-heading,
+  .user-crop-head h2 {
+    font-size: 16px;
+  }
+
+  .booking-confirmed-popup {
+    padding: 12px 16px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .booking-confirmed-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+
+  .booking-confirmed-text {
+    font-size: 14px;
+  }
+
+  /* Footer & back-to-top */
+  .site-footer .footer-tagline {
+    font-size: 15px;
+    line-height: 1.25;
+  }
+
+  .site-footer .footer-col-title {
+    font-size: 14px;
+  }
+
+  .site-footer .footer-desc,
+  .site-footer .footer-link,
+  .site-footer .footer-contact-value,
+  .footer-bottom,
+  .footer-copy {
+    font-size: 11.5px;
+  }
+
+  .back-to-top {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-title {
+    font-size: 22px;
+  }
+
+  .section-heading,
+  .residency-title,
+  .tours-title,
+  .packages-title,
+  .darshan-heading,
+  .custom-title,
+  .facilities-title {
+    font-size: 21px;
+  }
+
+  .category-tab-title {
+    font-size: 15.5px;
+  }
+
+  .package-name,
+  .custom-card-title {
+    font-size: 19px;
+  }
+
+  .package-price-value,
+  .price-value {
+    font-size: 18px;
+  }
+
+  .residency-form-title {
+    font-size: 18px;
+  }
+}

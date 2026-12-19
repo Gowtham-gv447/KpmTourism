@@ -595,7 +595,7 @@
               <div class="form-grid" style="max-width:480px; margin-top:12px;">
                 <label class="field">
                   <span>Current Password</span>
-                  <input type="password" id="secCurrentPass" autocomplete="current-password" placeholder="Enter current password" />
+                  <input type="password" id="secCurrentPass" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Enter current password" />
                 </label>
                 <label class="field">
                   <span>New Password</span>
@@ -641,7 +641,7 @@
               <div class="form-grid" style="max-width:480px; margin-top:12px;">
                 <label class="field">
                   <span>Current PIN</span>
-                  <input type="password" id="secCurrentPin" inputmode="numeric" placeholder="Enter current PIN" />
+                  <input type="password" id="secCurrentPin" inputmode="numeric" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Enter current PIN" />
                 </label>
                 <label class="field">
                   <span>New PIN</span>

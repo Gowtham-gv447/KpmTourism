@@ -5129,6 +5129,54 @@ body.intro-running .logo-link .logo-img {
     font-size: 11px;
   }
 
+  /* Stack Tours & Travels: Photo Preview on TOP, Package Details on BOTTOM on mobile */
+  .tours-split-box {
+    padding: 8px;
+  }
+
+  .tours-split-box > .residency-split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .tours-split-box .room-preview-card {
+    order: 1;
+    height: auto;
+  }
+
+  .tours-split-box .room-photo-stage {
+    height: auto !important;
+    flex: none !important;
+    aspect-ratio: 16 / 10;
+    min-height: 175px;
+  }
+
+  .tours-split-box .room-price-panel {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .tours-split-box .package-price-value {
+    font-size: 20px;
+    line-height: 1.15;
+  }
+
+  .tours-split-box .room-accordion-col {
+    order: 2;
+    min-height: 0;
+    padding-right: 0;
+  }
+
+  .tours-split-box .room-acc-name {
+    font-size: 15px;
+  }
+
+  .tours-split-box .temple-choice {
+    font-size: 10.5px;
+    padding: 6px 8px;
+  }
+
   /* Darshan, packages & custom cards */
   .darshan-temple {
     font-size: 16px;

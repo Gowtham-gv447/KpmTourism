@@ -2071,6 +2071,54 @@ document.addEventListener("DOMContentLoaded", async () => {
     const grid = pop.querySelector(".user-cal-grid");
     if (mode === "out" && grid) {
       grid.addEventListener("mouseleave", () => applyRangeHighlight(checkOut));
+
+      // Mobile touch-hover / drag range highlight support
+      grid.style.touchAction = "none";
+      let touchMoved = false;
+      let lastTouchDay = "";
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      const handleTouchHover = (touch) => {
+        if (!touch) return;
+        const el = document.elementFromPoint(touch.clientX, touch.clientY);
+        const dayBtn = el && el.closest ? el.closest("[data-ucal-day]:not(:disabled)") : null;
+        if (dayBtn && grid.contains(dayBtn)) {
+          lastTouchDay = dayBtn.dataset.ucalDay || "";
+          applyRangeHighlight(lastTouchDay);
+        }
+      };
+
+      grid.addEventListener("touchstart", (e) => {
+        const t = e.touches && e.touches[0];
+        if (!t) return;
+        touchMoved = false;
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        handleTouchHover(t);
+      }, { passive: true });
+
+      grid.addEventListener("touchmove", (e) => {
+        const t = e.touches && e.touches[0];
+        if (!t) return;
+        if (Math.abs(t.clientX - touchStartX) > 4 || Math.abs(t.clientY - touchStartY) > 4) {
+          touchMoved = true;
+        }
+        e.preventDefault();
+        handleTouchHover(t);
+      }, { passive: false });
+
+      grid.addEventListener("touchend", () => {
+        if (touchMoved && lastTouchDay) {
+          if (lastTouchDay >= minSelectableIso && !hasConflictInRange(checkIn, lastTouchDay)) {
+            onSelect(lastTouchDay);
+          } else {
+            applyRangeHighlight(checkOut);
+          }
+        }
+        touchMoved = false;
+        lastTouchDay = "";
+      });
     }
 
     pop.querySelectorAll("[data-ucal-day]:not(:disabled)").forEach((btn) => {

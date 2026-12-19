@@ -5241,7 +5241,7 @@ body.intro-running .logo-link .logo-img {
 
   /* Modals, confirmation & popups: centered with clear top/bottom & left/right gap */
   .modal-backdrop {
-    padding: 20px 12px;
+    padding: 24px 12px 40px;
     align-items: center;
     justify-content: center;
   }
@@ -5252,7 +5252,8 @@ body.intro-running .logo-link .logo-img {
     width: 100%;
     max-width: 94vw;
     height: auto;
-    max-height: 84vh;
+    max-height: 72vh;
+    max-height: 72dvh;
     padding: 12px;
     margin: auto;
   }

@@ -4447,6 +4447,13 @@ document.addEventListener("DOMContentLoaded", () => {
     syncAdvancePaymentUi(pct);
     setVal("payQrUrl", ps.qrImageUrl || "");
     setVal("payRazorpayKeyId", ps.razorpayKeyId || "");
+    const secretEl = document.getElementById("payRazorpayKeySecret");
+    if (secretEl) {
+      secretEl.value = "";
+      secretEl.placeholder = ps.razorpaySecretConfigured
+        ? "•••••••• (Saved securely on server — leave blank to keep)"
+        : "Enter Razorpay Key Secret (kept private on server)";
+    }
     setVal("payNote", ps.paymentNote || "");
   }
 
@@ -4464,6 +4471,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ps.advancePercent = Math.min(100, Math.max(1, Number(getVal("payAdvancePercent") || 100)));
     ps.qrImageUrl = getVal("payQrUrl");
     ps.razorpayKeyId = getVal("payRazorpayKeyId");
+    const secretVal = getVal("payRazorpayKeySecret");
+    if (secretVal) {
+      ps.razorpayKeySecret = secretVal;
+    } else {
+      delete ps.razorpayKeySecret;
+    }
     ps.paymentNote = getVal("payNote");
   }
 
@@ -4516,7 +4529,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  ["payUpiId", "payPayeeName", "payQrUrl", "payRazorpayKeyId", "payNote"].forEach((id) => {
+  ["payUpiId", "payPayeeName", "payQrUrl", "payRazorpayKeyId", "payRazorpayKeySecret", "payNote"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", () => {
       collectPaymentSettings();
       setUnsavedChanges(true);

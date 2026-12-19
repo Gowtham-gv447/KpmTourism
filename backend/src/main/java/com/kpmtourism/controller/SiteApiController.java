@@ -39,7 +39,10 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.Duration;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -100,6 +103,10 @@ public class SiteApiController {
 
     @Autowired(required = false)
     private JavaMailSender mailSender;
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     public SiteApiController(
             SiteSettingsRepository settingsRepo,
@@ -258,7 +265,15 @@ public class SiteApiController {
             if (extras.containsKey("masterTemples")) masterTemples = extras.get("masterTemples");
             if (extras.containsKey("silkSareeOption")) silkSareeOption = extras.get("silkSareeOption");
             if (extras.containsKey("bookingAlerts")) bookingAlerts = extras.get("bookingAlerts");
-            if (extras.containsKey("paymentSettings")) paymentSettings = extras.get("paymentSettings");
+            if (extras.get("paymentSettings") instanceof Map<?, ?> rawPs) {
+                Map<String, Object> safePs = new LinkedHashMap<>();
+                rawPs.forEach((k, v) -> safePs.put(String.valueOf(k), v));
+                Object rawSecret = safePs.remove("razorpayKeySecret");
+                safePs.put("razorpaySecretConfigured", rawSecret != null && !String.valueOf(rawSecret).isBlank());
+                paymentSettings = safePs;
+            } else if (extras.containsKey("paymentSettings")) {
+                paymentSettings = extras.get("paymentSettings");
+            }
             if (extras.get("security") instanceof Map<?, ?> secMap) {
                 safeSecurity = new LinkedHashMap<>();
                 final Map<String, Object> secOut = safeSecurity;
@@ -316,8 +331,178 @@ public class SiteApiController {
                 .body(result);
     }
 
+    private Map<String, Object> getStoredPaymentSettings() {
+        Optional<SiteSettings> opt = settingsRepo.findById(1L);
+        if (opt.isEmpty() || opt.get().getResidencyExtrasJson() == null) {
+            return Collections.emptyMap();
+        }
+        try {
+            Map<String, Object> extras = mapper.readValue(opt.get().getResidencyExtrasJson(), new TypeReference<>() {});
+            if (extras.get("paymentSettings") instanceof Map<?, ?> rawPs) {
+                Map<String, Object> ps = new LinkedHashMap<>();
+                rawPs.forEach((k, v) -> ps.put(String.valueOf(k), v));
+                return ps;
+            }
+        } catch (Exception ignored) {
+        }
+        return Collections.emptyMap();
+    }
+
+    private String hmacSha256Hex(String data, String secret) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] digest = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
+        StringBuilder sb = new StringBuilder(digest.length * 2);
+        for (byte b : digest) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
+    }
+
+    private String verifyRazorpayPaymentOnServer(Map<?, ?> pv, Map<String, Object> ps) {
+        String keyId = strVal(ps.get("razorpayKeyId"));
+        String keySecret = strVal(ps.get("razorpayKeySecret"));
+        if (keyId.isBlank() || keySecret.isBlank()) {
+            return "Razorpay API Key ID and Key Secret are not configured on the server.";
+        }
+        String orderId = strVal(pv.get("razorpay_order_id"));
+        String paymentId = strVal(pv.get("razorpay_payment_id"));
+        String signature = strVal(pv.get("razorpay_signature"));
+        long expectedAmountPaise = 0L;
+        try {
+            if (pv.get("amountPaise") != null) {
+                expectedAmountPaise = Long.parseLong(String.valueOf(pv.get("amountPaise")));
+            }
+        } catch (Exception ignored) {
+        }
+        if (orderId.isBlank() || paymentId.isBlank() || signature.isBlank()) {
+            return "Incomplete payment verification details.";
+        }
+        try {
+            String expectedSig = hmacSha256Hex(orderId + "|" + paymentId, keySecret);
+            boolean sigValid = MessageDigest.isEqual(
+                    expectedSig.getBytes(StandardCharsets.UTF_8),
+                    signature.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8)
+            );
+            if (!sigValid) {
+                return "Invalid Razorpay payment signature.";
+            }
+
+            String basicAuth = Base64.getEncoder()
+                    .encodeToString((keyId + ":" + keySecret).getBytes(StandardCharsets.UTF_8));
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.razorpay.com/v1/payments/" + URLEncoder.encode(paymentId, StandardCharsets.UTF_8)))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Authorization", "Basic " + basicAuth)
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                return "Could not verify payment with Razorpay (" + resp.statusCode() + ").";
+            }
+            Map<String, Object> paymentObj = mapper.readValue(resp.body(), new TypeReference<>() {});
+            String rzpStatus = strVal(paymentObj.get("status"));
+            String rzpOrderId = strVal(paymentObj.get("order_id"));
+            long rzpAmount = paymentObj.get("amount") != null ? Long.parseLong(String.valueOf(paymentObj.get("amount"))) : 0L;
+
+            if (!"captured".equalsIgnoreCase(rzpStatus) && !"authorized".equalsIgnoreCase(rzpStatus)) {
+                return "Payment is not completed (status: " + (rzpStatus.isBlank() ? "unknown" : rzpStatus) + ").";
+            }
+            if (!orderId.equals(rzpOrderId)) {
+                return "Payment order ID mismatch.";
+            }
+            if (expectedAmountPaise > 0 && rzpAmount < expectedAmountPaise) {
+                return "Paid amount does not match booking amount.";
+            }
+            return null;
+        } catch (Exception e) {
+            return "Payment verification error: " + e.getMessage();
+        }
+    }
+
+    @PostMapping("/payments/razorpay/create-order")
+    public ResponseEntity<?> createRazorpayOrder(@RequestBody Map<String, Object> body) {
+        Map<String, Object> ps = getStoredPaymentSettings();
+        String keyId = strVal(ps.get("razorpayKeyId"));
+        String keySecret = strVal(ps.get("razorpayKeySecret"));
+        if (keyId.isBlank() || keySecret.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Razorpay Key ID and Key Secret must be saved in Admin Payment Settings first."));
+        }
+        long amountPaise = 0L;
+        try {
+            if (body.get("amountPaise") != null) {
+                amountPaise = Long.parseLong(String.valueOf(body.get("amountPaise")));
+            }
+        } catch (Exception ignored) {
+        }
+        if (amountPaise < 100L) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Invalid payment amount."));
+        }
+        String currency = strVal(body.get("currency"));
+        if (currency.isBlank()) currency = "INR";
+        try {
+            Map<String, Object> orderReq = new LinkedHashMap<>();
+            orderReq.put("amount", amountPaise);
+            orderReq.put("currency", currency);
+            orderReq.put("receipt", "kpm_" + System.currentTimeMillis());
+
+            String basicAuth = Base64.getEncoder()
+                    .encodeToString((keyId + ":" + keySecret).getBytes(StandardCharsets.UTF_8));
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.razorpay.com/v1/orders"))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Authorization", "Basic " + basicAuth)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(orderReq)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .body(Map.of("error", "Razorpay order creation failed (" + resp.statusCode() + "). Check your Key ID & Secret."));
+            }
+            Map<String, Object> created = mapper.readValue(resp.body(), new TypeReference<>() {});
+            String orderId = strVal(created.get("id"));
+            if (orderId.isBlank()) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .body(Map.of("error", "Razorpay did not return an order ID."));
+            }
+            return ResponseEntity.ok(Map.of(
+                    "orderId", orderId,
+                    "amount", amountPaise,
+                    "currency", currency,
+                    "keyId", keyId
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Unable to reach Razorpay: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/bookings")
     public ResponseEntity<?> createBooking(@RequestBody Map<String, Object> body) {
+        String paymentMode = strVal(body.get("paymentMode"));
+        Object rawVerification = body.get("paymentVerification");
+        Map<String, Object> ps = getStoredPaymentSettings();
+        boolean gatewayConfigured = !strVal(ps.get("razorpayKeyId")).isBlank() && !strVal(ps.get("razorpayKeySecret")).isBlank();
+        boolean paymentEnabled = ps.get("enabled") == null || Boolean.TRUE.equals(ps.get("enabled"));
+
+        if ("razorpay".equalsIgnoreCase(paymentMode) || rawVerification instanceof Map<?, ?>) {
+            if (!(rawVerification instanceof Map<?, ?> pv)) {
+                return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                        .body(Map.of("error", "Payment verification details are missing. Booking not confirmed."));
+            }
+            String err = verifyRazorpayPaymentOnServer(pv, ps);
+            if (err != null) {
+                return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                        .body(Map.of("error", err));
+            }
+        } else if (paymentEnabled && gatewayConfigured && !"property".equalsIgnoreCase(paymentMode)) {
+            return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                    .body(Map.of("error", "Online payment verification is required before confirming this booking."));
+        }
+
         synchronized (siteWriteLock) {
             return txTemplate.execute(status -> {
                 String bookingType = String.valueOf(body.getOrDefault("bookingType", "TOUR"));
@@ -745,7 +930,23 @@ public class SiteApiController {
                     if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
                     if (payload.containsKey("silkSareeOption")) extras.put("silkSareeOption", payload.get("silkSareeOption"));
                     if (payload.containsKey("bookingAlerts")) extras.put("bookingAlerts", payload.get("bookingAlerts"));
-                    if (payload.containsKey("paymentSettings")) extras.put("paymentSettings", payload.get("paymentSettings"));
+                    if (payload.get("paymentSettings") instanceof Map<?, ?> incomingPs) {
+                        Map<String, Object> mergedPs = new LinkedHashMap<>();
+                        if (extras.get("paymentSettings") instanceof Map<?, ?> existingPs) {
+                            existingPs.forEach((k, v) -> mergedPs.put(String.valueOf(k), v));
+                        }
+                        incomingPs.forEach((k, v) -> {
+                            String key = String.valueOf(k);
+                            if ("razorpayKeySecret".equals(key)) {
+                                if (v != null && !String.valueOf(v).isBlank()) {
+                                    mergedPs.put(key, String.valueOf(v).trim());
+                                }
+                            } else if (!"razorpaySecretConfigured".equals(key)) {
+                                mergedPs.put(key, v);
+                            }
+                        });
+                        extras.put("paymentSettings", mergedPs);
+                    }
                     if (payload.get("security") instanceof Map<?, ?> incomingSec) {
                         Map<String, Object> mergedSec = new LinkedHashMap<>();
                         if (extras.get("security") instanceof Map<?, ?> existingSec) {

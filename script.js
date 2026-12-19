@@ -3281,12 +3281,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     await finalizeBookingSubmission(payload, btn);
+    // Note: if finalizeBookingSubmission fails, keep modal open; alert is shown if needed
   });
 
   async function finalizeBookingSubmission(payload, actionBtn) {
     if (actionBtn) actionBtn.disabled = true;
     try {
-      await submitBookingToApi(payload);
+      const result = await submitBookingToApi(payload);
+      if (!result?.ok) {
+        return result || { ok: false, error: "Booking could not be confirmed on server." };
+      }
       if (payload.bookingType === "RESIDENCY") {
         const res = await fetchSiteDataStrict({ retries: 1 });
         if (res.ok && res.data?.residency) {
@@ -3306,6 +3310,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       closeModal();
       closePaymentModal();
       showBookingConfirmedSequence();
+      return { ok: true, data: result.data };
     } finally {
       if (actionBtn) actionBtn.disabled = false;
     }
@@ -3503,9 +3508,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       const payNote = `Payment: ${methodLabel} | PayStatus: Pay at Property`;
       const finalPayload = {
         ...activePaymentPayload,
+        paymentMode: "property",
         notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
       };
-      await finalizeBookingSubmission(finalPayload, payBtn);
+      const submitRes = await finalizeBookingSubmission(finalPayload, payBtn);
+      if (!submitRes?.ok) {
+        showUserCenterAlert(submitRes?.error || "Unable to confirm booking. Please try again.", "Booking Not Confirmed");
+      }
       return;
     }
 
@@ -3514,13 +3523,37 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    if (payBtn) payBtn.disabled = true;
+    let orderData;
+    try {
+      const orderRes = await fetch(`${API_BASE_URL}/api/payments/razorpay/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amountPaise: payableNowNum * 100,
+          currency: "INR",
+          experience: activePaymentPayload.experience || "Booking Payment",
+        }),
+      });
+      orderData = await orderRes.json().catch(() => null);
+      if (!orderRes.ok || !orderData?.orderId) {
+        throw new Error(orderData?.error || "Unable to initialize secure payment order.");
+      }
+    } catch (err) {
+      if (payBtn) payBtn.disabled = false;
+      showUserCenterAlert(err?.message || "Online payment is not ready yet. Please try again or select Pay at Property.", "Payment Setup Incomplete");
+      return;
+    }
+    if (payBtn) payBtn.disabled = false;
+
     const emailMatch = String(activePaymentPayload.notes || "").match(/(?:^|\|\s*)Email:\s*([^|]+)/i);
     const guestEmail = emailMatch ? emailMatch[1].trim() : "";
 
     const rzp = new window.Razorpay({
-      key: ps.razorpayKeyId.trim(),
-      amount: payableNowNum * 100,
-      currency: "INR",
+      key: orderData.keyId || ps.razorpayKeyId.trim(),
+      amount: orderData.amount || payableNowNum * 100,
+      currency: orderData.currency || "INR",
+      order_id: orderData.orderId,
       name: ps.payeeName || "Srinivasa Residency & Kanchi Tours",
       description: activePaymentPayload.experience || "Booking Payment",
       prefill: {
@@ -3530,17 +3563,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       },
       theme: { color: "#5c0e14" },
       handler: async (resp) => {
-        const paymentId = resp?.razorpay_payment_id || "Verified";
+        const paymentId = resp?.razorpay_payment_id || "";
         const panelEl = document.getElementById("paymentMethodPanel");
         if (panelEl) {
-          panelEl.innerHTML = `<div style="background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; border-radius:8px; padding:16px; text-align:center; font-weight:700;">Payment Successful ✓ (${escapeHtml(paymentId)}) — Confirming your booking...</div>`;
+          panelEl.innerHTML = `<div style="background:#fffbeb; border:1px solid #fcd34d; color:#92400e; border-radius:8px; padding:16px; text-align:center; font-weight:700;">Payment received (${escapeHtml(paymentId)}). Verifying with server &amp; confirming your booking...</div>`;
         }
         const payNote = `Payment: ${methodLabel} | PayStatus: Paid (Gateway ID: ${paymentId})`;
         const finalPayload = {
           ...activePaymentPayload,
+          paymentMode: "razorpay",
+          paymentVerification: {
+            razorpay_order_id: resp?.razorpay_order_id || orderData.orderId,
+            razorpay_payment_id: paymentId,
+            razorpay_signature: resp?.razorpay_signature || "",
+            amountPaise: orderData.amount || payableNowNum * 100,
+          },
           notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
         };
-        await finalizeBookingSubmission(finalPayload, payBtn);
+        const submitRes = await finalizeBookingSubmission(finalPayload, payBtn);
+        if (!submitRes?.ok) {
+          if (panelEl) {
+            panelEl.innerHTML = `<div style="background:#fef2f2; border:1px solid #fca5a5; color:#991b1b; border-radius:8px; padding:14px; font-size:13px;"><strong>Verification Failed:</strong> ${escapeHtml(submitRes?.error || "Payment could not be verified on server. Booking was not confirmed.")}</div>`;
+          }
+        }
       },
     });
 

@@ -5215,6 +5215,56 @@ body.intro-running .logo-link .logo-img {
     flex-shrink: 0;
   }
 
+  /* Silk Saree Spotlight: single-line desc + 2-column perks grid on mobile */
+  .silk-saree-spotlight {
+    padding: 10px 12px;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .silk-saree-eyebrow {
+    font-size: 8px;
+    padding: 2px 6px;
+    margin-bottom: 3px;
+  }
+
+  .silk-saree-title {
+    font-size: 15px;
+  }
+
+  .silk-saree-price-tag {
+    font-size: 9.5px;
+    padding: 3px 7px;
+  }
+
+  .silk-saree-desc {
+    font-size: clamp(7px, 2.05vw, 9.5px);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .silk-saree-perks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 6px;
+  }
+
+  .silk-saree-perk {
+    font-size: 8.5px;
+    padding: 3px 6px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .silk-saree-action-btn {
+    font-size: 10.5px;
+    padding: 6px 10px;
+  }
+
   /* Darshan, packages & custom cards */
   .darshan-temple {
     font-size: 16px;

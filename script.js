@@ -501,7 +501,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const GOVT_ID_CONFIGS = {
     Aadhaar: {
       label: "Aadhaar Number",
-      placeholder: "Enter 12-digit Aadhaar",
+      placeholder: "Enter Aadhaar No.",
       maxlength: 14,
       inputmode: "numeric",
       pattern: "\\d{4}\\s\\d{4}\\s\\d{4}",
@@ -510,7 +510,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
     "Driving License": {
       label: "Driving License No.",
-      placeholder: "Enter DL No. (e.g. TN0120200012345)",
+      placeholder: "Enter DL Number",
       maxlength: 16,
       inputmode: "text",
       pattern: "[A-Z]{2}[0-9]{2}[A-Z0-9]{11,12}",
@@ -519,7 +519,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
     "Voter ID": {
       label: "Voter ID Number",
-      placeholder: "Enter Voter ID (e.g. ABC1234567)",
+      placeholder: "Enter Voter ID",
       maxlength: 10,
       inputmode: "text",
       pattern: "[A-Z]{3}[0-9]{7}",
@@ -528,7 +528,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
     Passport: {
       label: "Passport Number",
-      placeholder: "Enter Passport No. (e.g. A1234567)",
+      placeholder: "Enter Passport No.",
       maxlength: 8,
       inputmode: "text",
       pattern: "[A-Z][0-9]{7}",

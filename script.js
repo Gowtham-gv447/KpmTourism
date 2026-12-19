@@ -189,7 +189,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return data;
   }
 
-  const [fetchedSiteData] = await Promise.all([fetchSiteDataFromApi(), introDonePromise]);
+  const fetchedSiteData = await fetchSiteDataFromApi();
   let siteData = normalizeSiteData(fetchedSiteData);
   let roomAddons = Array.isArray(siteData.residency.roomAddons)
     ? siteData.residency.roomAddons

@@ -4554,10 +4554,12 @@ body.intro-running .logo-link .logo-img {
     line-height: 1.45;
   }
 
-  /* Top bar: left-aligned [Email + text] [Location icon] [Phone + text] in compact footer font */
+  /* Top bar: left-aligned [Email + text] [Location icon] [Phone + text] matching tab title font */
   .top-utility-bar {
     min-height: 28px;
-    font-size: 7.5px;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 11px;
   }
 
   .top-utility-inner {
@@ -4595,7 +4597,9 @@ body.intro-running .logo-link .logo-img {
 
   .top-utility-email .top-utility-text {
     display: inline;
-    font-size: 7.5px;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 11px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4625,7 +4629,9 @@ body.intro-running .logo-link .logo-img {
 
   .top-utility-phone .top-utility-text {
     display: inline;
-    font-size: 7.5px;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 11px;
     white-space: nowrap;
   }
 
@@ -4667,7 +4673,9 @@ body.intro-running .logo-link .logo-img {
   }
 
   .nav-link {
-    font-size: 9.5px;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 11px;
     white-space: nowrap;
   }
 
@@ -4691,7 +4699,9 @@ body.intro-running .logo-link .logo-img {
 
   .btn-header-book {
     padding: 4px 7px;
-    font-size: 9.5px;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    font-size: 11px;
     gap: 3px;
     flex-shrink: 0;
   }
@@ -5323,13 +5333,15 @@ body.intro-running .logo-link .logo-img {
     gap: 6px;
   }
 
-  .nav-link {
-    font-size: 9px;
+  .top-utility-email .top-utility-text,
+  .top-utility-phone .top-utility-text,
+  .nav-link,
+  .btn-header-book {
+    font-size: 10px;
   }
 
   .btn-header-book {
     padding: 3px 6px;
-    font-size: 9px;
   }
 
   .hero-title {

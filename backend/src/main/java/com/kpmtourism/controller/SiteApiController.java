@@ -379,6 +379,93 @@ public class SiteApiController {
         }
     }
 
+    @PostMapping("/bookings/payment-failed-alert")
+    public ResponseEntity<Map<String, Object>> paymentFailedAlert(@RequestBody Map<String, Object> body) {
+        String name = strVal(body.get("name"));
+        String phone = strVal(body.get("phone"));
+        String email = strVal(body.get("email"));
+        String experience = strVal(body.get("experience"));
+        String amount = strVal(body.get("amount"));
+        String method = strVal(body.get("paymentMethod"));
+        String reason = strVal(body.get("reason"));
+        String errorCode = strVal(body.get("errorCode"));
+        String paymentId = strVal(body.get("paymentId"));
+        String orderId = strVal(body.get("orderId"));
+
+        CompletableFuture.runAsync(() -> dispatchPaymentFailedAlerts(
+                name, phone, email, experience, amount, method, reason, errorCode, paymentId, orderId));
+        return ResponseEntity.ok(Map.of("notified", true));
+    }
+
+    @SuppressWarnings("unchecked")
+    private void dispatchPaymentFailedAlerts(
+            String name, String phone, String email, String experience,
+            String amount, String method, String reason, String errorCode,
+            String paymentId, String orderId) {
+        try {
+            SiteSettings s = settingsRepo.findById(1L).orElse(null);
+            Map<String, Object> extras = (s != null && s.getResidencyExtrasJson() != null)
+                    ? mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {})
+                    : Map.of();
+            Object rawAlerts = extras.get("bookingAlerts");
+            Map<?, ?> alerts = rawAlerts instanceof Map<?, ?> m ? m : Map.of();
+            boolean waEnabled = Boolean.TRUE.equals(alerts.get("whatsappEnabled"));
+            boolean emailEnabled = Boolean.TRUE.equals(alerts.get("emailEnabled"));
+
+            String refLine = (!paymentId.isBlank() ? "Payment Ref: " + paymentId : "")
+                    + (!orderId.isBlank() ? (!paymentId.isBlank() ? " | " : "") + "Order ID: " + orderId : "");
+            String msgText = "Payment Failed Alert"
+                    + "\nName: " + (name.isBlank() ? "-" : name)
+                    + "\nPhone: " + (phone.isBlank() ? "-" : phone)
+                    + "\nBooking: " + (experience.isBlank() ? "Booking" : experience)
+                    + (!amount.isBlank() ? "\nAmount: " + amount : "")
+                    + (!method.isBlank() ? "\nMethod: " + method : "")
+                    + "\nReason: " + (reason.isBlank() ? "Payment failed" : reason)
+                    + (!errorCode.isBlank() ? " (" + errorCode + ")" : "")
+                    + (!refLine.isBlank() ? "\n" + refLine : "");
+
+            if (waEnabled && alerts.get("whatsappNumbers") instanceof List<?> numbers) {
+                for (Object item : numbers) {
+                    if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                        String num = strVal(m.get("number"));
+                        String apiKey = strVal(m.get("apiKey"));
+                        if (!num.isEmpty() && !apiKey.isEmpty()) {
+                            sendCallMeBotWhatsApp(num, apiKey, msgText);
+                        }
+                    }
+                }
+            }
+
+            if (mailSender != null && mailFrom != null && !mailFrom.isBlank()) {
+                Set<String> recipients = new LinkedHashSet<>();
+                if (!email.isBlank() && email.contains("@")) recipients.add(email);
+                if (emailEnabled && alerts.get("emailIds") instanceof List<?> emailIds) {
+                    for (Object item : emailIds) {
+                        if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                            String em = strVal(m.get("email"));
+                            if (!em.isBlank() && em.contains("@")) recipients.add(em);
+                        }
+                    }
+                }
+                if (!recipients.isEmpty()) {
+                    SimpleMailMessage mail = new SimpleMailMessage();
+                    mail.setFrom(mailFrom);
+                    mail.setTo(recipients.toArray(new String[0]));
+                    mail.setSubject("Payment Failed — " + (experience.isBlank() ? "Booking" : experience) + " | Srinivasa Residency");
+                    mail.setText("Dear " + (name.isBlank() ? "Guest" : name) + ",\n\n"
+                            + "Your recent payment attempt was not completed.\n\n"
+                            + msgText
+                            + "\n\nIf any amount was debited from your account, it will be automatically refunded within 5–7 business days. "
+                            + "Please quote the Payment Reference ID above if you contact our support team.\n\n"
+                            + "Regards,\nSrinivasa Residency & Kanchi Tours");
+                    mailSender.send(mail);
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[PAYMENT FAILED ALERT][ERROR] " + e.getMessage());
+        }
+    }
+
     @PostMapping("/admin/login")
     public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody Map<String, String> creds) {
         String u = creds.getOrDefault("username", "");

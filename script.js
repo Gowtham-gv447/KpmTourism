@@ -3388,78 +3388,41 @@ document.addEventListener("DOMContentLoaded", async () => {
         payBtn.innerHTML = `<span>Pay ${escapeHtml(payableNowText)} Now  →</span>`;
         return;
       }
-      const refVal = (document.getElementById("paymentRefInput")?.value || "").trim();
-      const validRef = /^[A-Za-z0-9\-]{8,32}$/.test(refVal);
-      payBtn.disabled = !validRef;
-      payBtn.innerHTML = validRef
-        ? `<span>Verify Reference &amp; Complete Booking  ✓</span>`
-        : `<span>Enter UTR / Ref No. to Confirm</span>`;
+      payBtn.disabled = true;
+      payBtn.innerHTML = `<span>Gateway Not Configured</span>`;
     };
 
+    const gatewayNotConfiguredHtml = (methodLabel) => `
+      <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:14px;">
+        <strong style="color:#991b1b; font-size:14px;">Live ${escapeHtml(methodLabel)} Gateway Not Configured</strong>
+        <p style="margin:6px 0 0; font-size:13px; color:#7f1d1d; line-height:1.5;">
+          Automatic payment verification requires a <strong>Razorpay Key ID</strong> in <strong>Admin Portal → Payments</strong>. Please select <strong>Pay at Property</strong> to confirm your booking, or configure Razorpay Key ID.
+        </p>
+      </div>
+    `;
+
     if (selectedPaymentMethod === "upi") {
-      const upiId = ps.upiId || "srinivasaresidency@upi";
-      const payee = ps.payeeName || "Srinivasa Residency";
-      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}${payableNowNum > 0 ? `&am=${payableNowNum}` : ""}&cu=INR`;
-      const qrSrc = ps.qrImageUrl
-        ? escapeHtml(ps.qrImageUrl)
-        : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}`;
       panelEl.innerHTML = hasRazorpay
         ? `
           <div style="background:#fffaf2; border:1px solid #e2d1ba; border-radius:8px; padding:14px;">
             <strong style="color:var(--bg-maroon); font-size:14px;">Instant UPI / QR Payment (${escapeHtml(payableNowText)})</strong>
             <p style="margin:6px 0 0; font-size:13px; color:var(--text-dark); line-height:1.5;">
-              Click <strong>Pay ${escapeHtml(payableNowText)} Now</strong> below to scan the live QR code or pay via GPay / PhonePe / Paytm. Your booking will confirm automatically as soon as payment completes.
+              Click <strong>Pay ${escapeHtml(payableNowText)} Now</strong> below to scan the live QR code or pay via GPay / PhonePe / Paytm. Once payment succeeds, your booking will be confirmed automatically.
             </p>
           </div>
         `
-        : `
-          <div class="payment-upi-box">
-            <img src="${qrSrc}" alt="UPI Payment QR Code" class="payment-qr-img" />
-            <div class="payment-upi-info">
-              <div style="font-size:12px; color:var(--brown);">Payable Amount: <strong style="color:var(--bg-maroon); font-size:15px;">${escapeHtml(payableNowText)}</strong></div>
-              <div class="payment-upi-id-row">
-                <span>${escapeHtml(upiId)}</span>
-                <button type="button" class="btn btn-outline btn-sm" id="copyUpiIdBtn" style="padding:3px 9px; font-size:11px;">Copy</button>
-              </div>
-              <a href="${escapeHtml(upiUri)}" class="btn btn-gold btn-sm" style="align-self:flex-start;">Open UPI App ↗</a>
-            </div>
-          </div>
-          <label class="payment-field">
-            <span>UPI Transaction / UTR Reference <span style="color:#b91c1c;">*</span> (Required after paying)</span>
-            <input type="text" id="paymentRefInput" maxlength="32" placeholder="Enter 12-digit UTR / Ref No." required />
-          </label>
-        `;
-      document.getElementById("copyUpiIdBtn")?.addEventListener("click", () => {
-        navigator.clipboard?.writeText(upiId).catch(() => {});
-        const cBtn = document.getElementById("copyUpiIdBtn");
-        if (cBtn) {
-          cBtn.textContent = "Copied ✓";
-          setTimeout(() => { cBtn.textContent = "Copy"; }, 1500);
-        }
-      });
+        : gatewayNotConfiguredHtml("UPI / QR");
     } else if (selectedPaymentMethod === "card") {
       panelEl.innerHTML = hasRazorpay
         ? `
           <div style="background:#fffaf2; border:1px solid #e2d1ba; border-radius:8px; padding:14px;">
             <strong style="color:var(--bg-maroon); font-size:14px;">Credit / Debit Card (${escapeHtml(payableNowText)})</strong>
             <p style="margin:6px 0 0; font-size:13px; color:var(--text-dark); line-height:1.5;">
-              Click <strong>Pay ${escapeHtml(payableNowText)} Now</strong> to complete your card payment securely. Your booking confirms automatically once verified.
+              Click <strong>Pay ${escapeHtml(payableNowText)} Now</strong> to complete your card payment securely via the payment gateway. Your booking confirms automatically once verified.
             </p>
           </div>
         `
-        : `
-          <p style="margin:0; font-size:13px; color:var(--text-dark); line-height:1.5;">
-            Pay <strong>${escapeHtml(payableNowText)}</strong> via Debit / Credit Card. For your security, full card numbers and CVV are never stored on our servers.
-          </p>
-          <label class="payment-field">
-            <span>Cardholder Name <span style="color:#b91c1c;">*</span></span>
-            <input type="text" id="paymentCardNameInput" maxlength="40" placeholder="Name on Card" required />
-          </label>
-          <label class="payment-field">
-            <span>Payment Reference / Txn ID <span style="color:#b91c1c;">*</span> (Required after paying)</span>
-            <input type="text" id="paymentRefInput" maxlength="32" placeholder="Enter Card Txn Ref No." required />
-          </label>
-        `;
+        : gatewayNotConfiguredHtml("Card");
     } else if (selectedPaymentMethod === "netbanking") {
       panelEl.innerHTML = hasRazorpay
         ? `
@@ -3470,26 +3433,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             </p>
           </div>
         `
-        : `
-          <p style="margin:0; font-size:13px; color:var(--text-dark); line-height:1.5;">
-            Pay <strong>${escapeHtml(payableNowText)}</strong> via NetBanking / IMPS / NEFT.
-          </p>
-          <label class="payment-field">
-            <span>Select Bank</span>
-            <select id="paymentBankSelect">
-              <option value="SBI">State Bank of India (SBI)</option>
-              <option value="HDFC">HDFC Bank</option>
-              <option value="ICICI">ICICI Bank</option>
-              <option value="Axis">Axis Bank</option>
-              <option value="Indian Bank">Indian Bank</option>
-              <option value="Other">Other Bank</option>
-            </select>
-          </label>
-          <label class="payment-field">
-            <span>Transaction Reference / UTR <span style="color:#b91c1c;">*</span> (Required after paying)</span>
-            <input type="text" id="paymentRefInput" maxlength="32" placeholder="Enter NetBanking Ref No." required />
-          </label>
-        `;
+        : gatewayNotConfiguredHtml("NetBanking");
     } else {
       panelEl.innerHTML = `
         <div style="background:#fffaf2; border:1px solid #e2d1ba; border-radius:8px; padding:14px;">
@@ -3501,7 +3445,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       `;
     }
 
-    document.getElementById("paymentRefInput")?.addEventListener("input", syncPayButtonState);
     syncPayButtonState();
   }
 
@@ -3537,61 +3480,103 @@ document.addEventListener("DOMContentLoaded", async () => {
     const totalNum = parsePriceNumber(activePaymentPayload?.estimatedTotal || "");
     const advPct = Math.min(100, Math.max(1, Number(ps.advancePercent || 100)));
     const payableNowNum = totalNum > 0 ? Math.round((totalNum * advPct) / 100) : 0;
+    const payableNowText = payableNowNum > 0 ? formatRupees(payableNowNum) : (activePaymentPayload?.estimatedTotal || "—");
     const hasRazorpay = Boolean((ps.razorpayKeyId || "").trim()) && typeof window.Razorpay === "function" && payableNowNum > 0;
 
     const methodNames = {
       upi: "UPI / QR Code",
       card: "Credit / Debit Card",
-      netbanking: document.getElementById("paymentBankSelect")?.value ? `NetBanking (${document.getElementById("paymentBankSelect").value})` : "NetBanking",
+      netbanking: "NetBanking",
       property: "Pay at Property",
     };
     const methodLabel = methodNames[selectedPaymentMethod] || selectedPaymentMethod;
 
-    if (selectedPaymentMethod !== "property" && hasRazorpay) {
-      const rzp = new window.Razorpay({
-        key: ps.razorpayKeyId.trim(),
-        amount: payableNowNum * 100,
-        currency: "INR",
-        name: ps.payeeName || "Srinivasa Residency & Kanchi Tours",
-        description: activePaymentPayload.experience || "Booking Payment",
-        prefill: {
+    if (selectedPaymentMethod === "property") {
+      const payNote = `Payment: ${methodLabel} | PayStatus: Pay at Property`;
+      const finalPayload = {
+        ...activePaymentPayload,
+        notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
+      };
+      await finalizeBookingSubmission(finalPayload, payBtn);
+      return;
+    }
+
+    if (!hasRazorpay) {
+      showUserCenterAlert("Online payment gateway (Razorpay Key ID) is not configured yet. Please select Pay at Property or configure Razorpay in Admin Portal.", "Gateway Not Configured");
+      return;
+    }
+
+    const emailMatch = String(activePaymentPayload.notes || "").match(/(?:^|\|\s*)Email:\s*([^|]+)/i);
+    const guestEmail = emailMatch ? emailMatch[1].trim() : "";
+
+    const rzp = new window.Razorpay({
+      key: ps.razorpayKeyId.trim(),
+      amount: payableNowNum * 100,
+      currency: "INR",
+      name: ps.payeeName || "Srinivasa Residency & Kanchi Tours",
+      description: activePaymentPayload.experience || "Booking Payment",
+      prefill: {
+        name: activePaymentPayload.name || "",
+        contact: activePaymentPayload.phone || "",
+        email: guestEmail,
+      },
+      theme: { color: "#5c0e14" },
+      handler: async (resp) => {
+        const paymentId = resp?.razorpay_payment_id || "Verified";
+        const panelEl = document.getElementById("paymentMethodPanel");
+        if (panelEl) {
+          panelEl.innerHTML = `<div style="background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; border-radius:8px; padding:16px; text-align:center; font-weight:700;">Payment Successful ✓ (${escapeHtml(paymentId)}) — Confirming your booking...</div>`;
+        }
+        const payNote = `Payment: ${methodLabel} | PayStatus: Paid (Gateway ID: ${paymentId})`;
+        const finalPayload = {
+          ...activePaymentPayload,
+          notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
+        };
+        await finalizeBookingSubmission(finalPayload, payBtn);
+      },
+    });
+
+    rzp.on("payment.failed", (resp) => {
+      const err = resp?.error || {};
+      const reason = err.description || err.reason || "Payment failed or was declined.";
+      const errorCode = err.code || "";
+      const paymentId = err.metadata?.payment_id || "";
+      const orderId = err.metadata?.order_id || "";
+
+      const panelEl = document.getElementById("paymentMethodPanel");
+      if (panelEl) {
+        panelEl.innerHTML = `
+          <div style="background:#fef2f2; border:1px solid #fca5a5; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:6px;">
+            <strong style="color:#991b1b; font-size:14px;">Payment Failed ✕</strong>
+            <p style="margin:0; font-size:13px; color:#7f1d1d;"><strong>Reason:</strong> ${escapeHtml(reason)}${errorCode ? ` (${escapeHtml(errorCode)})` : ""}</p>
+            ${paymentId ? `<p style="margin:0; font-size:12.5px; color:#7f1d1d;"><strong>Payment Reference ID:</strong> ${escapeHtml(paymentId)}</p>` : ""}
+            ${orderId ? `<p style="margin:0; font-size:12.5px; color:#7f1d1d;"><strong>Order ID:</strong> ${escapeHtml(orderId)}</p>` : ""}
+            <p style="margin:4px 0 0; font-size:12px; color:#7f1d1d; line-height:1.45;">
+              If any amount was debited, it will be auto-refunded within 5–7 business days. Failure details have been sent to your contact details. You may retry payment or select <strong>Pay at Property</strong>.
+            </p>
+          </div>
+        `;
+      }
+
+      fetch(`${API_BASE_URL}/api/bookings/payment-failed-alert`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           name: activePaymentPayload.name || "",
-          contact: activePaymentPayload.phone || "",
-        },
-        theme: { color: "#5c0e14" },
-        handler: async (resp) => {
-          const paymentId = resp?.razorpay_payment_id || "Verified";
-          const panelEl = document.getElementById("paymentMethodPanel");
-          if (panelEl) {
-            panelEl.innerHTML = `<div style="background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; border-radius:8px; padding:16px; text-align:center; font-weight:700;">Payment Successful ✓ (${escapeHtml(paymentId)}) — Confirming your booking...</div>`;
-          }
-          const payNote = `Payment: ${methodLabel} | PayStatus: Paid (Gateway ID: ${paymentId})`;
-          const finalPayload = {
-            ...activePaymentPayload,
-            notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
-          };
-          await finalizeBookingSubmission(finalPayload, payBtn);
-        },
-      });
-      rzp.open();
-      return;
-    }
+          phone: activePaymentPayload.phone || "",
+          email: guestEmail,
+          experience: activePaymentPayload.experience || "",
+          amount: payableNowText,
+          paymentMethod: methodLabel,
+          reason,
+          errorCode,
+          paymentId,
+          orderId,
+        }),
+      }).catch(() => {});
+    });
 
-    const refVal = document.getElementById("paymentRefInput")?.value?.trim() || "";
-    if (selectedPaymentMethod !== "property" && !/^[A-Za-z0-9\-]{8,32}$/.test(refVal)) {
-      showUserCenterAlert("Please complete your payment and enter a valid UTR / Transaction Reference Number (or choose Pay at Property).", "Payment Verification Required");
-      return;
-    }
-
-    const payStatus = selectedPaymentMethod === "property"
-      ? "Pay at Property"
-      : `Paid (Ref: ${refVal})`;
-    const payNote = `Payment: ${methodLabel} | PayStatus: ${payStatus}`;
-    const finalPayload = {
-      ...activePaymentPayload,
-      notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
-    };
-    await finalizeBookingSubmission(finalPayload, payBtn);
+    rzp.open();
   });
 
   function escapeHtml(str) {

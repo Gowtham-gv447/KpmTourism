@@ -4030,6 +4030,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderCompareAvailabilityGrid();
   });
+  document.getElementById("compareCurrentMonthBtn")?.addEventListener("click", () => {
+    const n = new Date();
+    compareCalMonth = { year: n.getFullYear(), month: n.getMonth() };
+    renderCompareAvailabilityGrid();
+  });
 
   function ensurePaymentSettings() {
     if (!siteData.paymentSettings || typeof siteData.paymentSettings !== "object") {

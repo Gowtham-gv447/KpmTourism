@@ -3717,7 +3717,8 @@ body.intro-running .logo-link .logo-img {
   background: var(--bg-maroon);
 }
 
-#bookingModal .modal.modal-booking-split {
+#bookingModal .modal.modal-booking-split,
+#paymentModal .modal.modal-booking-split {
   max-width: 920px;
   width: 94vw;
   height: min(560px, 84vh);
@@ -3827,7 +3828,9 @@ body.intro-running .logo-link .logo-img {
 }
 
 @media (max-width: 768px) {
-  #bookingModal .modal.modal-booking-split {
+  #bookingModal .modal.modal-booking-split,
+  #paymentModal .modal.modal-booking-split {
+    height: auto;
     max-height: 92vh;
     padding: 16px;
   }

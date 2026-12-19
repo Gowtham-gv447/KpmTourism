@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261219p70" />
+  <link rel="stylesheet" href="styles.css?v=20261219p71" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -329,6 +329,28 @@
             </button>
           </div>
           <div class="modal-right-pane">
+            <div class="stay-dates-row modal-tour-dates-row" id="modalTourDatesRow" hidden>
+              <div class="stay-date-col">
+                <p class="temples-label">FROM DATE</p>
+                <div class="stay-date-picker-wrap">
+                  <button type="button" class="room-date-picker stay-date-btn" id="modalTourInBtn" title="Select Tour Start Date">
+                    <span id="modalTourInText">—</span>
+                    <span aria-hidden="true">📅</span>
+                  </button>
+                  <div id="modalTourInCalPop" class="user-cal-popover" hidden></div>
+                </div>
+              </div>
+              <div class="stay-date-col">
+                <p class="temples-label">TO DATE</p>
+                <div class="stay-date-picker-wrap">
+                  <button type="button" class="room-date-picker stay-date-btn" id="modalTourOutBtn" title="Select Tour End Date">
+                    <span id="modalTourOutText">—</span>
+                    <span aria-hidden="true">📅</span>
+                  </button>
+                  <div id="modalTourOutCalPop" class="user-cal-popover" hidden></div>
+                </div>
+              </div>
+            </div>
             <div class="modal-guest-count-bar" id="modalGuestCountRow">
               <label class="modal-inline-field" id="modalExtraDateField" hidden>
                 <span id="modalExtraDateLabel">Preferred Date</span>
@@ -342,6 +364,7 @@
                 <span id="modalGuestsCountLabel">Number of Guests</span>
                 <input type="number" id="modalGuestsCountInput" name="guests" min="1" max="30" value="1" required />
               </label>
+              <span id="modalGuestsLimitHint" class="modal-guest-limit-hint" hidden></span>
             </div>
             <div id="guestDetailsList" class="guest-details-list"></div>
           </div>

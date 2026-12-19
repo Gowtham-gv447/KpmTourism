@@ -3733,10 +3733,47 @@ body.intro-running .logo-link .logo-img {
   min-width: 0;
 }
 
-.guest-card .form-field input {
+.guest-card .form-field input,
+.guest-card .form-field select {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #d5bfa6;
+  border-radius: 6px;
+  font-size: 13.5px;
+  background: #ffffff;
+  color: var(--text-dark);
+}
+
+.modal-tour-dates-row {
+  flex-shrink: 0;
+}
+
+.modal-tour-dates-row .user-cal-popover {
+  z-index: 30;
+}
+
+.modal-guest-limit-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7c5819;
+  background: #fff3d6;
+  border: 1px solid #ebd094;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.tour-guest-card-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.55fr) minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .tour-guest-card-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .guest-card.is-primary {

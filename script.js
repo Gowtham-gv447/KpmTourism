@@ -506,6 +506,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       modalGuestsState[idx] = {
         name: card.querySelector("[data-g-name]")?.value ?? prev.name ?? "",
         age: card.querySelector("[data-g-age]")?.value ?? prev.age ?? "",
+        gender: card.querySelector("[data-g-gender]")?.value ?? prev.gender ?? "",
         aadhaar: card.querySelector("[data-g-aadhaar]")?.value ?? prev.aadhaar ?? "",
         phone: card.querySelector("[data-g-phone]")?.value ?? prev.phone ?? "",
         email: card.querySelector("[data-g-email]")?.value ?? prev.email ?? "",
@@ -529,12 +530,50 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (modalPrimaryGuestIdx >= count) modalPrimaryGuestIdx = 0;
 
     while (modalGuestsState.length < count) {
-      modalGuestsState.push({ name: "", age: "", aadhaar: "", phone: "", email: "", address: "", aadhaarPhotoUrl: "", aadhaarPhotoName: "" });
+      modalGuestsState.push({ name: "", age: "", gender: "", aadhaar: "", phone: "", email: "", address: "", aadhaarPhotoUrl: "", aadhaarPhotoName: "" });
     }
+
+    const isTourModal = pendingBookingType === "TOUR";
 
     listEl.innerHTML = Array.from({ length: count }, (_, idx) => {
       const g = modalGuestsState[idx] || {};
       const isPrimary = idx === modalPrimaryGuestIdx;
+      if (isTourModal) {
+        return `
+          <div class="guest-card ${isPrimary ? "is-primary" : ""}" data-guest-idx="${idx}">
+            <div class="guest-card-head">
+              <span class="guest-card-title">Guest ${idx + 1}</span>
+              <label class="guest-primary-radio">
+                <input type="radio" name="primaryGuestIdx" value="${idx}" ${isPrimary ? "checked" : ""} />
+                <span>Primary / Contact Guest</span>
+              </label>
+            </div>
+            <div class="tour-guest-card-grid">
+              <label class="form-field">
+                <span>Full Name <span style="color:#b91c1c;">*</span></span>
+                <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter name" required />
+              </label>
+              <label class="form-field">
+                <span>Age <span style="color:#b91c1c;">*</span></span>
+                <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="1 - 99" required />
+              </label>
+              <label class="form-field">
+                <span>Gender <span style="color:#b91c1c;">*</span></span>
+                <select data-g-gender required>
+                  <option value="" ${!g.gender ? "selected" : ""}>Select</option>
+                  <option value="Male" ${g.gender === "Male" ? "selected" : ""}>Male</option>
+                  <option value="Female" ${g.gender === "Female" ? "selected" : ""}>Female</option>
+                  <option value="Other" ${g.gender === "Other" ? "selected" : ""}>Other</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>Phone Number <span style="color:#b91c1c;">*</span></span>
+                <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="9876543210" required />
+              </label>
+            </div>
+          </div>
+        `;
+      }
       return `
         <div class="guest-card ${isPrimary ? "is-primary" : ""}" data-guest-idx="${idx}">
           <div class="guest-card-head">
@@ -754,26 +793,74 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  let tourModalCheckIn = selectedCheckDate;
+  let tourModalCheckOut = selectedCheckOutDate;
+  let tourInCalView = null;
+  let tourOutCalView = null;
+
+  function renderTourModalCalPopover(mode) {
+    const pop = document.getElementById(mode === "in" ? "modalTourInCalPop" : "modalTourOutCalPop");
+    if (!pop) return;
+    const baseIso = mode === "in" ? tourModalCheckIn : (tourModalCheckOut || tourModalCheckIn);
+    let viewObj = mode === "in" ? tourInCalView : tourOutCalView;
+    if (!viewObj) {
+      const p = baseIso.split("-");
+      viewObj = { year: Number(p[0]), month: Number(p[1]) - 1 };
+      if (mode === "in") tourInCalView = viewObj;
+      else tourOutCalView = viewObj;
+    }
+    renderSharedCalPopover({
+      pop,
+      mode,
+      checkIn: tourModalCheckIn,
+      checkOut: tourModalCheckOut,
+      bookedDates: new Set(),
+      isFullLocked: false,
+      viewObj,
+      onNavigate: () => renderTourModalCalPopover(mode),
+      onSelect: (iso) => {
+        if (mode === "in") {
+          tourModalCheckIn = iso;
+          if (!tourModalCheckOut || tourModalCheckOut < tourModalCheckIn) {
+            tourModalCheckOut = tourModalCheckIn;
+          }
+        } else {
+          tourModalCheckOut = iso < tourModalCheckIn ? tourModalCheckIn : iso;
+        }
+        pop.hidden = true;
+        updateTourModalDateLabels();
+        renderModalSummaryCard();
+      },
+    });
+  }
+
+  function updateTourModalDateLabels() {
+    const inText = document.getElementById("modalTourInText");
+    const outText = document.getElementById("modalTourOutText");
+    if (inText) inText.textContent = formatDisplayDate(tourModalCheckIn);
+    if (outText) outText.textContent = formatDisplayDate(tourModalCheckOut);
+  }
+
   function renderModalSummaryCard() {
     const summaryEl = document.getElementById("confirmSummaryCard");
     if (!summaryEl) return;
     const meta = pendingBookingMeta || {};
     const guestLimitOn = meta?.guestLimitEnabled !== false;
-    const maxLimit = pendingBookingType === "RESIDENCY" && guestLimitOn ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
+    const maxLimit = guestLimitOn ? Math.max(1, Number(meta?.maxGuests || (pendingBookingType === "RESIDENCY" ? 2 : 30))) : 30;
     const allowedText = !guestLimitOn
       ? null
       : meta?.allowedBeds > 0
         ? `${meta.baseAllowedGuests} Guests + ${meta.allowedBeds} Extra Bed (Max ${maxLimit})`
-        : `${meta?.baseAllowedGuests || maxLimit} Guests`;
+        : pendingBookingType === "TOUR" && meta?.maxGuests
+          ? `Max ${maxLimit} ${maxLimit === 1 ? "Member" : "Members"}`
+          : `${meta?.baseAllowedGuests || maxLimit} Guests`;
 
-    const dateInput = document.getElementById("modalExtraDateInput") || bookingForm?.querySelector('input[name="date"]');
-    const checkOutInput = document.getElementById("modalExtraCheckOutInput");
     const inD = pendingBookingType === "RESIDENCY"
       ? (meta?.date || selectedCheckDate)
-      : (dateInput?.value || meta?.date || selectedCheckDate);
+      : tourModalCheckIn;
     const outD = pendingBookingType === "RESIDENCY"
       ? (meta?.checkOut || selectedCheckOutDate || inD)
-      : (meta?.isHeaderBookNow ? (checkOutInput?.value || inD) : inD);
+      : (tourModalCheckOut || inD);
     const rawNights = diffNights(inD, outD);
     const nights = Math.max(1, rawNights);
     const days = rawNights + 1;
@@ -788,14 +875,17 @@ document.addEventListener("DOMContentLoaded", async () => {
           meta?.addons ? ["Add-ons", meta.addons] : null,
           meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
         ].filter(Boolean)
-      : meta?.isHeaderBookNow
-        ? [
-            ["Selected Experience", meta.experience || "General Booking"],
-            ["Check-in (From)", formatDisplayDate(inD)],
-            ["Check-out (To)", formatDisplayDate(outD)],
-            ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
-          ]
-        : [["Selected Experience", meta.experience || "General Booking"]];
+      : [
+          ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
+          meta?.duration ? ["Duration", meta.duration] : null,
+          meta?.temples ? ["Temples", meta.temples] : null,
+          meta?.transport ? ["Transport Mode", meta.transport] : null,
+          allowedText ? ["Guest Limit", allowedText] : null,
+          meta?.silkSaree ? ["Silk Saree", meta.silkSaree] : null,
+          ["From – To", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
+          ["Trip Days", `${days} ${days === 1 ? "Day" : "Days"}`],
+          meta?.price ? ["Package Price", meta.price] : null,
+        ].filter(Boolean);
 
     summaryEl.innerHTML = rows
       .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
@@ -807,12 +897,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     pendingRoomCount = roomCount;
     pendingRoomId = roomId;
     pendingBookingMeta = { ...(meta || {}), experience: experienceLabel };
-    const isHeaderBookNow = Boolean(meta?.isHeaderBookNow);
 
     const guestsInput = document.getElementById("modalGuestsCountInput");
     const guestsLabel = document.getElementById("modalGuestsCountLabel");
+    const limitHintEl = document.getElementById("modalGuestsLimitHint");
     const guestLimitOn = meta?.guestLimitEnabled !== false;
-    const maxLimit = bookingType === "RESIDENCY" && guestLimitOn ? Math.max(1, Number(meta?.maxGuests || 2)) : 30;
+    const maxLimit = guestLimitOn ? Math.max(1, Number(meta?.maxGuests || (bookingType === "RESIDENCY" ? 2 : 30))) : 30;
     if (guestsInput) {
       guestsInput.min = "1";
       guestsInput.max = String(maxLimit);
@@ -822,29 +912,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (guestsLabel) {
       guestsLabel.textContent = "Number of Guests";
     }
-    const todayIso = getTodayIso();
-    const dateInput = document.getElementById("modalExtraDateInput") || bookingForm?.querySelector('input[name="date"]');
-    if (dateInput) {
-      dateInput.min = todayIso;
-      const val = meta?.date || selectedCheckDate;
-      dateInput.value = val < todayIso ? todayIso : val;
+    if (limitHintEl) {
+      if (bookingType === "TOUR" && meta?.maxGuests) {
+        limitHintEl.hidden = false;
+        limitHintEl.textContent = `Max ${maxLimit} ${maxLimit === 1 ? "member" : "members"} allowed`;
+      } else {
+        limitHintEl.hidden = true;
+        limitHintEl.textContent = "";
+      }
     }
 
-    const checkOutInput = document.getElementById("modalExtraCheckOutInput");
-    if (checkOutInput && dateInput) {
-      checkOutInput.min = dateInput.value || todayIso;
-      const outDefault = meta?.checkOut || selectedCheckOutDate || addDaysToIso(dateInput.value, 1);
-      checkOutInput.value = outDefault < dateInput.value ? dateInput.value : outDefault;
-    }
+    const todayIso = getTodayIso();
+    tourModalCheckIn = (meta?.date && meta.date >= todayIso) ? meta.date : (selectedCheckDate >= todayIso ? selectedCheckDate : todayIso);
+    tourModalCheckOut = (meta?.checkOut && meta.checkOut >= tourModalCheckIn)
+      ? meta.checkOut
+      : (selectedCheckOutDate >= tourModalCheckIn ? selectedCheckOutDate : tourModalCheckIn);
+    tourInCalView = null;
+    tourOutCalView = null;
+    updateTourModalDateLabels();
+    const inPop = document.getElementById("modalTourInCalPop");
+    const outPop = document.getElementById("modalTourOutCalPop");
+    if (inPop) inPop.hidden = true;
+    if (outPop) outPop.hidden = true;
+
+    const tourDatesRow = document.getElementById("modalTourDatesRow");
+    if (tourDatesRow) tourDatesRow.hidden = bookingType !== "TOUR";
 
     const extraDateField = document.getElementById("modalExtraDateField");
-    const extraDateLabel = document.getElementById("modalExtraDateLabel");
     const extraCheckOutField = document.getElementById("modalExtraCheckOutField");
-    if (extraDateLabel) {
-      extraDateLabel.textContent = isHeaderBookNow ? "Check-in (From)" : "Preferred Date";
-    }
-    if (extraDateField) extraDateField.hidden = bookingType === "RESIDENCY";
-    if (extraCheckOutField) extraCheckOutField.hidden = !isHeaderBookNow;
+    if (extraDateField) extraDateField.hidden = true;
+    if (extraCheckOutField) extraCheckOutField.hidden = true;
 
     renderModalSummaryCard();
 
@@ -2678,6 +2775,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateTourPreview(true);
   });
 
+  function getTransportGuestLimit(transportText) {
+    const t = String(transportText || "").toLowerCase();
+    if (!t) return 30;
+    if (/\bvan\b|tempo|traveller|minibus|\bbus\b/.test(t)) return 50;
+    if (/7[\s-]*seater|innova|ertiga|xuv|suv|4\s*[–-]\s*6/.test(t)) return 6;
+    if (/4[\s-]*seater|sedan|hatchback|\bauto\b|max\s*3/.test(t)) return 3;
+    const explicitMax = t.match(/max\s*(\d+)/);
+    if (explicitMax) return Math.max(1, Number(explicitMax[1]));
+    return 30;
+  }
+
   bookTourBtn?.addEventListener("click", () => {
     const pkgs = getTempleTourPackages();
     if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length || !pkgs[selectedTourIndex]) {
@@ -2690,11 +2798,32 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
     const p = pkgs[selectedTourIndex];
+    const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || null;
+    const transportText = selectedTr
+      ? `${selectedTr.label}${selectedTr.price ? ` (${selectedTr.price})` : ""}`
+      : "";
+    const maxGuests = getTransportGuestLimit(selectedTr?.label || selectedTr?.id || "");
     const durText = tourDurationBadgeEl?.textContent || p.duration || "";
     const priceText = tourSelectedPriceEl?.textContent || p.price || "";
     const saree = getSilkSareeConfig();
     const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
-    openModal(`${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`);
+    const templesText = Array.isArray(p.temples) ? p.temples.join(", ") : (p.temples || "");
+    openModal(
+      `${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`,
+      "TOUR",
+      1,
+      "",
+      {
+        packageName: p.name,
+        duration: durText,
+        temples: templesText,
+        transport: transportText,
+        silkSaree: saree.enabled && selectedSilkSaree ? saree.title : "",
+        price: priceText,
+        maxGuests,
+        guestLimitEnabled: true,
+      }
+    );
   });
 
   // Render Facilities
@@ -2787,12 +2916,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.querySelectorAll("[data-book]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const isHeader = btn.getAttribute("data-book-header") === "true";
+        if (isHeader) {
+          const targetId = activeCategory === "tours" ? "packages" : "residency-rooms";
+          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
         openModal(
           btn.getAttribute("data-book") || "General Booking",
           "TOUR",
           1,
           "",
-          isHeader ? { isHeaderBookNow: true } : {}
+          {}
         );
       });
     });
@@ -2811,7 +2945,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         selected.length > 0
           ? `Custom Tour (${selected.join(", ")})`
           : "Custom Tour — Kanchipuram";
-      openModal(label);
+      openModal(label, "TOUR", 1, "", {
+        packageName: "Custom Temple Tour",
+        temples: selected.join(", "),
+        maxGuests: 50,
+        guestLimitEnabled: true,
+      });
     });
   }
 
@@ -2826,9 +2965,55 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.key === "Escape" && !modal.hidden) closeModal();
   });
 
-  document.getElementById("modalGuestsCountInput")?.addEventListener("input", () => {
+  document.getElementById("modalGuestsCountInput")?.addEventListener("input", (e) => {
+    const inp = e.currentTarget;
+    const maxLimit = Math.max(1, Number(inp.max || 30));
+    if (Number(inp.value) > maxLimit) {
+      inp.value = String(maxLimit);
+      showUserCenterAlert(`Maximum ${maxLimit} ${maxLimit === 1 ? "guest is" : "guests are"} allowed for the selected transport mode.`, "Guest Limit Reached");
+    }
     syncModalGuestsStateFromDom();
     renderModalGuestCards();
+  });
+
+  document.getElementById("modalTourInBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const inPop = document.getElementById("modalTourInCalPop");
+    const outPop = document.getElementById("modalTourOutCalPop");
+    if (outPop) outPop.hidden = true;
+    if (!inPop) return;
+    const willOpen = inPop.hidden;
+    if (willOpen) {
+      const p = tourModalCheckIn.split("-");
+      tourInCalView = { year: Number(p[0]), month: Number(p[1]) - 1 };
+      renderTourModalCalPopover("in");
+    }
+    inPop.hidden = !willOpen;
+  });
+
+  document.getElementById("modalTourOutBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const inPop = document.getElementById("modalTourInCalPop");
+    const outPop = document.getElementById("modalTourOutCalPop");
+    if (inPop) inPop.hidden = true;
+    if (!outPop) return;
+    const willOpen = outPop.hidden;
+    if (willOpen) {
+      const p = (tourModalCheckOut || tourModalCheckIn).split("-");
+      tourOutCalView = { year: Number(p[0]), month: Number(p[1]) - 1 };
+      renderTourModalCalPopover("out");
+    }
+    outPop.hidden = !willOpen;
+  });
+
+  document.addEventListener("click", (e) => {
+    const row = document.getElementById("modalTourDatesRow");
+    if (row && !row.contains(e.target)) {
+      const inPop = document.getElementById("modalTourInCalPop");
+      const outPop = document.getElementById("modalTourOutCalPop");
+      if (inPop) inPop.hidden = true;
+      if (outPop) outPop.hidden = true;
+    }
   });
 
   const modalExtraDateInputEl = document.getElementById("modalExtraDateInput");
@@ -2864,22 +3049,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     const count = Math.min(maxLimit, Math.max(1, Number(guestsInput?.value || 1)));
     const guests = modalGuestsState.slice(0, count);
     const primary = guests[modalPrimaryGuestIdx] || guests[0] || {};
-    const guestSummary = guests
-      .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
-      .join("; ");
-    const formData = new FormData(bookingForm);
-    const headerInDate = String(formData.get("date") || selectedCheckDate);
-    const headerOutDate = String(formData.get("checkOutDate") || headerInDate);
-    const headerNights = Math.max(1, diffNights(headerInDate, headerOutDate));
+    const guestSummary = pendingBookingType === "TOUR"
+      ? guests
+          .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, ${g.gender || "-"}, Ph ${g.phone}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
+          .join("; ")
+      : guests
+          .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
+          .join("; ");
+    const tourDays = Math.max(1, diffNights(tourModalCheckIn, tourModalCheckOut || tourModalCheckIn) + 1);
 
     const combinedNotes = [
       primary.email ? `Email: ${primary.email}` : "",
       primary.address ? `Address: ${primary.address}` : "",
       pendingBookingType === "RESIDENCY" && pendingBookingMeta.checkOut ? `Check-out: ${pendingBookingMeta.checkOut}` : "",
       pendingBookingType === "RESIDENCY" && pendingBookingMeta.nights ? `Days: ${pendingBookingMeta.nights}` : "",
-      pendingBookingMeta.isHeaderBookNow ? `Check-in: ${headerInDate}` : "",
-      pendingBookingMeta.isHeaderBookNow ? `Check-out: ${headerOutDate}` : "",
-      pendingBookingMeta.isHeaderBookNow ? `Days: ${headerNights}` : "",
+      pendingBookingType === "TOUR" ? `From: ${tourModalCheckIn}` : "",
+      pendingBookingType === "TOUR" ? `To: ${tourModalCheckOut || tourModalCheckIn}` : "",
+      pendingBookingType === "TOUR" ? `Days: ${tourDays}` : "",
+      pendingBookingType === "TOUR" && pendingBookingMeta.transport ? `Transport: ${pendingBookingMeta.transport}` : "",
       guestSummary ? `Guests: ${guestSummary}` : "",
     ]
       .filter(Boolean)
@@ -2898,7 +3085,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       experience: pendingBookingMeta.experience || "Booking",
       name: primary.name || "",
       phone: primary.phone || "",
-      date: pendingBookingType === "RESIDENCY" ? (pendingBookingMeta.date || selectedCheckDate) : (formData.get("date") || selectedCheckDate),
+      date: pendingBookingType === "RESIDENCY" ? (pendingBookingMeta.date || selectedCheckDate) : tourModalCheckIn,
       guests: count,
       notes: combinedNotes,
       aadhaarPhotoUrl: primary.aadhaarPhotoUrl || "",

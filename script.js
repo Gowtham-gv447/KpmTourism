@@ -2593,7 +2593,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="room-acc-collapse-inner">
               <div class="room-acc-body">
                 ${templesHtml}
-                <p class="room-option-desc" style="margin-top: 14px;">Select Transport <span style="color:#b91c1c;">*</span> (Mandatory):</p>
+                <p class="room-option-desc" style="margin-top: 14px;">Select Transport <span style="color:#b91c1c;">*</span></p>
                 <div id="transportChoices" style="display: flex; flex-direction: column; gap: 8px;">
                   ${(() => {
                     const groups = [];

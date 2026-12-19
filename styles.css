@@ -5173,8 +5173,45 @@ body.intro-running .logo-link .logo-img {
   }
 
   .tours-split-box .temple-choice {
-    font-size: 10.5px;
+    font-size: 10px;
     padding: 6px 8px;
+  }
+
+  #transportChoices {
+    gap: 5px !important;
+  }
+
+  #transportChoices .temple-choice {
+    padding: 5px 6px !important;
+    font-size: 9px !important;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  #transportChoices .temple-choice > span:first-child {
+    gap: 4px !important;
+    min-width: 0;
+  }
+
+  #transportChoices .temple-label {
+    font-size: 9px !important;
+    line-height: 1.2;
+    text-align: left;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  #transportChoices .temple-choice > span:last-child {
+    font-size: 9px !important;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  #transportChoices .temple-checkbox {
+    width: 13px;
+    height: 13px;
+    font-size: 9px;
+    flex-shrink: 0;
   }
 
   /* Darshan, packages & custom cards */

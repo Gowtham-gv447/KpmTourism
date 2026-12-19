@@ -3596,14 +3596,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function shiftVisitorLogDate(deltaDays) {
-    const base = visitorLogDate || document.getElementById("analyticsDateInput")?.value || (() => {
+    const dateInp = document.getElementById("analyticsDateInput");
+    const base = visitorLogDate || dateInp?.value || (() => {
       const n = new Date();
       return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
     })();
     const [y, m, d] = base.split("-").map(Number);
     const next = new Date(y, m - 1, d + deltaDays);
     visitorLogDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
-    renderVisitorLog();
+    if (dateInp) dateInp.value = visitorLogDate;
+    renderAnalyticsChart();
   }
 
   function renderVisitorLog() {

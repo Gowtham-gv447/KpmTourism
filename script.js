@@ -975,7 +975,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (m.type === "video") {
           const autoAttrs = isFirst ? "autoplay" : "";
           const loopAttr = items.length === 1 ? "loop" : "";
-          return `<video src="${escapeHtml(m.url)}" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="auto"></video>`;
+          return `<video src="${escapeHtml(m.url)}" poster="assets/acea1.png" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="auto"></video>`;
         }
         return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
       })
@@ -1036,7 +1036,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           try { currentEl.currentTime = 0; } catch {}
           currentEl.onended = () => advanceHeroSlide();
         }
-        currentEl.play?.().catch(() => {});
+        const tryPlay = () => currentEl.play?.().catch(() => {});
+        tryPlay();
+        if (currentEl.readyState < 3) {
+          currentEl.addEventListener("canplay", tryPlay, { once: true });
+        }
       } else if (slideEls.length > 1) {
         heroSlideTimer = setTimeout(advanceHeroSlide, intervalMs);
       }

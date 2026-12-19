@@ -228,6 +228,7 @@ button {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  background: var(--bg-maroon-dark) url("assets/acea1.png") center/cover no-repeat;
 }
 
 .hero-bg-slides {

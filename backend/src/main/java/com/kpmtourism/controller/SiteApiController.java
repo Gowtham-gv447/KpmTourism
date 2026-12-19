@@ -65,6 +65,16 @@ public class SiteApiController {
     private final Object siteWriteLock = new Object();
     private volatile Map<String, Object> cachedSiteData = null;
 
+    private record CachedMedia(byte[] data, MediaType mediaType) {}
+    private final Map<Long, CachedMedia> mediaCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<Long, CachedMedia> eldest) {
+                    return size() > 12;
+                }
+            }
+    );
+
     private void invalidateSiteDataCache() {
         cachedSiteData = null;
     }
@@ -784,37 +794,54 @@ public class SiteApiController {
     public ResponseEntity<byte[]> getMedia(
             @PathVariable Long id,
             @RequestHeader HttpHeaders headers) {
-        return mediaRepo.findById(id).map(asset -> {
-            byte[] bytes = asset.getData();
-            MediaType mediaType = MediaType.parseMediaType(
+        CachedMedia cached = mediaCache.get(id);
+        if (cached == null) {
+            Optional<MediaAsset> opt = mediaRepo.findById(id);
+            if (opt.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            MediaAsset asset = opt.get();
+            MediaType mt = MediaType.parseMediaType(
                     asset.getContentType() != null ? asset.getContentType() : "application/octet-stream");
-            List<HttpRange> ranges = headers.getRange();
-
-            if (ranges.isEmpty()) {
-                return ResponseEntity.ok()
-                        .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                        .contentLength(bytes.length)
-                        .contentType(mediaType)
-                        .body(bytes);
+            cached = new CachedMedia(asset.getData(), mt);
+            if (cached.data() != null && cached.data().length <= 35 * 1024 * 1024) {
+                mediaCache.put(id, cached);
             }
+        }
+        byte[] bytes = cached.data();
+        MediaType mediaType = cached.mediaType();
+        String cacheControl = "public, max-age=86400";
+        String etag = "\"media-" + id + "\"";
+        List<HttpRange> ranges = headers.getRange();
 
-            HttpRange range = ranges.get(0);
-            long contentLength = bytes.length;
-            long start = range.getRangeStart(contentLength);
-            long end = Math.min(range.getRangeEnd(contentLength), contentLength - 1);
-            // Cap single chunk to 1MB for smooth streaming
-            if (end - start + 1 > 1024L * 1024L) {
-                end = start + 1024L * 1024L - 1;
-            }
-            byte[] slice = Arrays.copyOfRange(bytes, (int) start, (int) end + 1);
-
-            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+        if (ranges.isEmpty()) {
+            return ResponseEntity.ok()
                     .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                    .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength)
-                    .contentLength(slice.length)
+                    .header(HttpHeaders.CACHE_CONTROL, cacheControl)
+                    .eTag(etag)
+                    .contentLength(bytes.length)
                     .contentType(mediaType)
-                    .body(slice);
-        }).orElse(ResponseEntity.notFound().build());
+                    .body(bytes);
+        }
+
+        HttpRange range = ranges.get(0);
+        long contentLength = bytes.length;
+        long start = range.getRangeStart(contentLength);
+        long end = Math.min(range.getRangeEnd(contentLength), contentLength - 1);
+        // Cap single chunk to 2MB for smooth streaming with fewer round trips
+        if (end - start + 1 > 2L * 1024L * 1024L) {
+            end = start + 2L * 1024L * 1024L - 1;
+        }
+        byte[] slice = Arrays.copyOfRange(bytes, (int) start, (int) end + 1);
+
+        return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(HttpHeaders.CACHE_CONTROL, cacheControl)
+                .eTag(etag)
+                .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + contentLength)
+                .contentLength(slice.length)
+                .contentType(mediaType)
+                .body(slice);
     }
 
     private void ensureMapEmbedQuery(Map<String, Object> contact) {

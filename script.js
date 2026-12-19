@@ -3394,9 +3394,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const gatewayNotConfiguredHtml = (methodLabel) => `
       <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:14px;">
-        <strong style="color:#991b1b; font-size:14px;">Live ${escapeHtml(methodLabel)} Gateway Not Configured</strong>
+        <strong style="color:#991b1b; font-size:14px;">Online ${escapeHtml(methodLabel)} Unavailable</strong>
         <p style="margin:6px 0 0; font-size:13px; color:#7f1d1d; line-height:1.5;">
-          Automatic payment verification requires a <strong>Razorpay Key ID</strong> in <strong>Admin Portal → Payments</strong>. Please select <strong>Pay at Property</strong> to confirm your booking, or configure Razorpay Key ID.
+          Please select <strong>Pay at Property</strong> to confirm your booking.
         </p>
       </div>
     `;
@@ -3502,7 +3502,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (!hasRazorpay) {
-      showUserCenterAlert("Online payment gateway (Razorpay Key ID) is not configured yet. Please select Pay at Property or configure Razorpay in Admin Portal.", "Gateway Not Configured");
+      showUserCenterAlert("Online payment is currently unavailable. Please select Pay at Property to confirm your booking.", "Please Select Pay at Property");
       return;
     }
 

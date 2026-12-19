@@ -1598,8 +1598,12 @@ document.addEventListener("DOMContentLoaded", () => {
     cropCanvas.width = cw;
     cropCanvas.height = ch;
 
-    const initW = Math.round(cw * 0.8);
-    const initH = Math.round(ch * 0.8);
+    let initW = Math.round(cw * 0.9);
+    let initH = Math.round(initW / TARGET_RATIO);
+    if (initH > ch * 0.9) {
+      initH = Math.round(ch * 0.9);
+      initW = Math.round(initH * TARGET_RATIO);
+    }
     cropState = {
       img,
       fileName,
@@ -1615,8 +1619,8 @@ document.addEventListener("DOMContentLoaded", () => {
       dragOffsetY: 0,
     };
 
-    cropWidthSlider.value = "80";
-    cropHeightSlider.value = "80";
+    cropWidthSlider.value = String(Math.round((initW / cw) * 100));
+    cropHeightSlider.value = String(Math.round((initH / ch) * 100));
     cropModal.hidden = false;
     drawCropper();
   }
@@ -1652,10 +1656,13 @@ document.addEventListener("DOMContentLoaded", () => {
     cropCtx.fillRect(x, y + h - 4, w, 5);
 
     cropStatusBadge.textContent = matched
-      ? "Perfect website size! Ready to upload"
-      : "Adjust crop to match website size";
+      ? "Perfect website size (1264 × 848)! Ready to upload"
+      : "Adjust or click Snap to match 1264 × 848 website size";
     cropStatusBadge.classList.toggle("green", matched);
     cropStatusBadge.classList.toggle("red", !matched);
+    if (cropUploadBtn) {
+      cropUploadBtn.disabled = !matched;
+    }
   }
 
   cropWidthSlider?.addEventListener("input", () => {
@@ -1723,13 +1730,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   cropUploadBtn?.addEventListener("click", () => {
     if (!cropState) return;
+    if (!isCropRatioGreen()) {
+      showToast("Please click Snap or adjust crop to match 1264 × 848 size before uploading.", "warning");
+      return;
+    }
     const { img, fileName, onReady, cw, ch, x, y, w, h } = cropState;
     const scaleX = img.width / cw;
     const scaleY = img.height / ch;
     const srcW = Math.round(w * scaleX);
     const srcH = Math.round(h * scaleY);
     const outW = TARGET_W;
-    const outH = isCropRatioGreen() ? TARGET_H : Math.round(TARGET_W / (w / h));
+    const outH = TARGET_H;
     const outCanvas = document.createElement("canvas");
     outCanvas.width = outW;
     outCanvas.height = outH;
@@ -1737,11 +1748,18 @@ document.addEventListener("DOMContentLoaded", () => {
     octx.imageSmoothingEnabled = true;
     octx.imageSmoothingQuality = "high";
     octx.drawImage(img, x * scaleX, y * scaleY, srcW, srcH, 0, 0, outW, outH);
-    outCanvas.toBlob((blob) => {
-      cropModal.hidden = true;
-      cropState = null;
-      if (blob) onReady(blob, fileName.replace(/\.[^.]+$/, ".jpg"));
-    }, "image/jpeg", 0.95);
+    const exportWithQuality = (quality) => {
+      outCanvas.toBlob((blob) => {
+        if (blob && blob.size > 1024 * 1024 && quality > 0.75) {
+          exportWithQuality(quality - 0.08);
+          return;
+        }
+        cropModal.hidden = true;
+        cropState = null;
+        if (blob) onReady(blob, fileName.replace(/\.[^.]+$/, ".jpg"));
+      }, "image/jpeg", quality);
+    };
+    exportWithQuality(0.92);
   });
 
   function renderRoomCheckboxes(selectedIds) {

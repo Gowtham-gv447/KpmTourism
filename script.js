@@ -1161,6 +1161,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTxt("resSecEyebrow", st.resSecEyebrow);
     setTxt("resSecTitle", st.resSecTitle);
     setTxt("resSecSubtitle", st.resSecSubtitle);
+    setTxt("toursSecEyebrow", st.toursSecEyebrow);
+    setTxt("toursSecTitle", st.toursSecTitle);
+    setTxt("toursSecSubtitle", st.toursSecSubtitle);
+    setTxt("heroScrollLink", st.heroScrollText);
     setTxt("facilitiesTitle", st.facilitiesTitle);
     setTxt("footerTagline", st.footerTagline);
     const footerAboutEl = document.getElementById("footerAbout");
@@ -1363,10 +1367,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       panelResidency.hidden = true;
       panelTours.hidden = false;
       updateTourPreview();
-      heroEyebrow.textContent = "KANCHI TOURS & TRAVELS  /  TEMPLE TOURS";
-      heroTitle.innerHTML = `<span>Explore the Spiritual</span><span>Heritage of</span><span>Kanchipuram</span>`;
-      heroSubtitle.innerHTML = `<span>A sacred city. A thousand stories. Discover timeless temples</span><span>with thoughtfully planned tours and a welcoming stay.</span>`;
-      heroCtaText.textContent = "Explore Packages";
+      const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+      heroEyebrow.textContent = st.toursHeroEyebrow ?? "KANCHI TOURS & TRAVELS  /  TEMPLE TOURS";
+      heroTitle.innerHTML = `<span>${escapeHtml(st.toursHeroTitle ?? "Explore the Spiritual Heritage of Kanchipuram")}</span>`;
+      heroSubtitle.innerHTML = `<span>${escapeHtml(st.toursHeroSubtitle ?? "A sacred city. A thousand stories. Discover timeless temples with thoughtfully planned tours and a welcoming stay.")}</span>`;
+      heroCtaText.textContent = st.toursHeroCtaText ?? "Explore Packages";
       if (heroCtaBtn) {
         heroCtaBtn.hidden = false;
         heroCtaBtn.style.display = "";
@@ -3730,6 +3735,12 @@ document.addEventListener("DOMContentLoaded", async () => {
           if (heroTitle) heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle ?? "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
           if (heroSubtitle) heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle ?? "")}</span>`;
           if (heroCtaText) heroCtaText.textContent = st.heroCtaText ?? "Explore Rooms & Villa";
+        } else {
+          const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
+          if (heroEyebrow) heroEyebrow.textContent = st.toursHeroEyebrow ?? "KANCHI TOURS & TRAVELS  /  TEMPLE TOURS";
+          if (heroTitle) heroTitle.innerHTML = `<span>${escapeHtml(st.toursHeroTitle ?? "Explore the Spiritual Heritage of Kanchipuram")}</span>`;
+          if (heroSubtitle) heroSubtitle.innerHTML = `<span>${escapeHtml(st.toursHeroSubtitle ?? "A sacred city. A thousand stories. Discover timeless temples with thoughtfully planned tours and a welcoming stay.")}</span>`;
+          if (heroCtaText) heroCtaText.textContent = st.toursHeroCtaText ?? "Explore Packages";
         }
       }
       if (JSON.stringify(prevRes) !== JSON.stringify(siteData.residency)) {

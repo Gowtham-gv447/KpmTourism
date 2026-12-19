@@ -96,6 +96,7 @@
           </button>
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-packages">Packages</button>
+            <button type="button" class="sidebar-item" data-section="sec-tours-intro">Website Text &amp; Banner</button>
             <button type="button" class="sidebar-item" data-section="sec-temple-list">Temple List</button>
             <button type="button" class="sidebar-item" data-section="sec-transport">Transport &amp; Pricing</button>
           </div>
@@ -195,11 +196,11 @@
           </div>
         </section>
 
-        <!-- 3. Website Text & Content -->
+        <!-- 3. Residency Website Text & Banner -->
         <section id="sec-intro" class="admin-section-pane" hidden>
           <div class="panel-card">
-            <h2>Website Text &amp; Content</h2>
-            <p class="helper-text">Edit general website headings, tabs, hero text, booking section titles, and footer text.</p>
+            <h2>Residency — Website Text &amp; Banner</h2>
+            <p class="helper-text">Edit Residency tab headings, home banner, hero text, booking section titles, and footer text.</p>
             <div class="grid-2">
               <label class="field">
                 <span>Tab 1 Eyebrow</span>
@@ -208,14 +209,6 @@
               <label class="field">
                 <span>Tab 1 Title</span>
                 <input type="text" id="txtTab1Title" />
-              </label>
-              <label class="field">
-                <span>Tab 2 Eyebrow</span>
-                <input type="text" id="txtTab2Eyebrow" />
-              </label>
-              <label class="field">
-                <span>Tab 2 Title</span>
-                <input type="text" id="txtTab2Title" />
               </label>
               <label class="field">
                 <span>Hero Eyebrow</span>
@@ -243,15 +236,6 @@
               </div>
             </div>
             <div id="heroImagesEditor" class="stack-list"></div>
-            <div class="panel-head" style="margin-top:12px;">
-              <div>
-                <span style="font-size:13px; font-weight:700; color:var(--bg-maroon);">Home Banner — Kanchi Tours &amp; Travels Tab (Photos &amp; Videos)</span>
-              </div>
-              <div class="inline-row" style="align-items:center;">
-                <button type="button" id="addHeroToursImgBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
-              </div>
-            </div>
-            <div id="heroToursImagesEditor" class="stack-list"></div>
             <label class="field">
               <span>Hero Main Title</span>
               <input type="text" id="txtHeroTitle" />
@@ -288,6 +272,10 @@
                 <input type="text" id="txtFooterTagline" />
               </label>
             </div>
+            <label class="field">
+              <span>Hero Scroll Link Text (Bottom Right)</span>
+              <input type="text" id="txtHeroScrollText" />
+            </label>
             <label class="field">
               <span>Footer Description</span>
               <textarea id="txtFooterDesc" rows="2"></textarea>
@@ -330,6 +318,63 @@
             </div>
             <p class="helper-text">Choose Fixed Price or As per order (e.g., Food/Breakfast), and tick which rooms show this add-on.</p>
             <div id="addonsMasterEditor" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- Tours & Travels: Website Text & Banner -->
+        <section id="sec-tours-intro" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <h2>Kanchi Tours &amp; Travels — Website Text &amp; Banner</h2>
+            <p class="helper-text">Edit the Tours &amp; Travels tab title, home banner photos/videos, hero text, and tour section headings.</p>
+            <div class="grid-2">
+              <label class="field">
+                <span>Tab 2 Eyebrow</span>
+                <input type="text" id="txtTab2Eyebrow" />
+              </label>
+              <label class="field">
+                <span>Tab 2 Title</span>
+                <input type="text" id="txtTab2Title" />
+              </label>
+              <label class="field">
+                <span>Tours Hero Eyebrow</span>
+                <input type="text" id="txtToursHeroEyebrow" />
+              </label>
+              <label class="field">
+                <span>Tours Hero Button Text</span>
+                <input type="text" id="txtToursHeroCta" />
+              </label>
+            </div>
+            <div class="panel-head" style="margin-top:10px;">
+              <div>
+                <span style="font-size:13px; font-weight:700; color:var(--bg-maroon);">Home Banner — Kanchi Tours &amp; Travels Tab (Photos &amp; Videos)</span>
+              </div>
+              <div class="inline-row" style="align-items:center;">
+                <button type="button" id="addHeroToursImgBtn" class="btn btn-maroon btn-sm">+ Add Photo / Video</button>
+              </div>
+            </div>
+            <div id="heroToursImagesEditor" class="stack-list"></div>
+            <label class="field">
+              <span>Tours Hero Main Title</span>
+              <input type="text" id="txtToursHeroTitle" />
+            </label>
+            <label class="field">
+              <span>Tours Hero Subtitle</span>
+              <textarea id="txtToursHeroSubtitle" rows="2"></textarea>
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Tours Section Eyebrow</span>
+                <input type="text" id="txtToursSecEyebrow" />
+              </label>
+              <label class="field">
+                <span>Tours Section Heading</span>
+                <input type="text" id="txtToursSecTitle" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Tours Section Subtitle</span>
+              <input type="text" id="txtToursSecSubtitle" />
+            </label>
           </div>
         </section>
 

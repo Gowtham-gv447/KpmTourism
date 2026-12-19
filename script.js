@@ -865,6 +865,26 @@ document.addEventListener("DOMContentLoaded", async () => {
     const nights = Math.max(1, rawNights);
     const days = rawNights + 1;
 
+    const transportPerDay = Number(meta?.transportPriceNum || 0);
+    const templesPerDay = Number(meta?.templesTotal || 0);
+    const sareeOnce = Number(meta?.sareePriceNum || 0);
+    const transportTotal = transportPerDay * days;
+    const templesTotal = templesPerDay * days;
+    const computedTourTotal = transportTotal + templesTotal + sareeOnce;
+    const tourPriceDisplay = computedTourTotal > 0 ? formatRupees(computedTourTotal) : (meta?.price || "");
+
+    const transportRowValue = meta?.transport
+      ? (transportPerDay > 0 && days > 1
+          ? `${meta.transportShort || meta.transport} (${formatRupees(transportPerDay)} × ${days} Days = ${formatRupees(transportTotal)})`
+          : meta.transport)
+      : null;
+
+    const templesPriceRowValue = templesPerDay > 0
+      ? (days > 1
+          ? `${formatRupees(templesTotal)} (${formatRupees(templesPerDay)} × ${days} Days)`
+          : formatRupees(templesTotal))
+      : null;
+
     const rows = pendingBookingType === "RESIDENCY"
       ? [
           meta?.roomName ? ["Room", meta.roomName] : null,
@@ -879,12 +899,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
           meta?.duration ? ["Duration", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
           !meta?.duration && meta?.temples ? ["Temples", meta.temples] : null,
-          meta?.transport ? ["Transport Mode", meta.transport] : null,
+          transportRowValue ? ["Transport Mode", transportRowValue] : null,
           allowedText ? ["Guest Limit", allowedText] : null,
-          meta?.silkSaree ? ["Silk Saree", meta.silkSaree] : null,
+          templesPriceRowValue ? ["Temple Price", templesPriceRowValue] : null,
+          meta?.silkSaree ? ["Silk Saree", sareeOnce > 0 ? `${meta.silkSaree} (${formatRupees(sareeOnce)})` : meta.silkSaree] : null,
           ["From – To", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
           ["Trip Days", `${days} ${days === 1 ? "Day" : "Days"}`],
-          meta?.price ? ["Package Price", meta.price] : null,
+          tourPriceDisplay ? ["Total Price", tourPriceDisplay] : null,
         ].filter(Boolean);
 
     summaryEl.innerHTML = rows
@@ -2797,15 +2818,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     return 30;
   }
 
-  function formatModalTransportLabel(tr) {
+  function getShortTransportName(tr) {
     if (!tr) return "";
     const raw = String(tr.label || tr.id || "").trim();
     const lower = raw.toLowerCase();
-    let shortName = raw.replace(/\s*\([^)]*\)/g, "").trim();
-    if (/\bauto\b/.test(lower)) shortName = "Auto";
-    else if (/7[\s-]*seater/.test(lower)) shortName = "7 Seater";
-    else if (/4[\s-]*seater/.test(lower)) shortName = "4 Seater";
-    else if (/\bvan\b/.test(lower)) shortName = "Van";
+    if (/\bauto\b/.test(lower)) return "Auto";
+    if (/7[\s-]*seater/.test(lower)) return "7 Seater";
+    if (/4[\s-]*seater/.test(lower)) return "4 Seater";
+    if (/\bvan\b/.test(lower)) return "Van";
+    return raw.replace(/\s*\([^)]*\)/g, "").trim();
+  }
+
+  function formatModalTransportLabel(tr) {
+    if (!tr) return "";
+    const shortName = getShortTransportName(tr);
     return tr.price ? `${shortName} (${tr.price})` : shortName;
   }
 
@@ -2822,14 +2848,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const p = pkgs[selectedTourIndex];
     const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || null;
+    const transportShort = getShortTransportName(selectedTr);
     const transportText = formatModalTransportLabel(selectedTr);
     const maxGuests = getTransportGuestLimit(selectedTr?.label || selectedTr?.id || "");
     const durText = tourDurationBadgeEl?.textContent || p.duration || "";
     const priceText = tourSelectedPriceEl?.textContent || p.price || "";
     const saree = getSilkSareeConfig();
-    const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
-    const selectedPlaces = getSelectedTemplesForPkg(p).map((t) => t.name).filter(Boolean);
+    const sareeIncluded = saree.enabled && selectedSilkSaree;
+    const sareeSuffix = sareeIncluded ? ` + ${saree.title}` : "";
+    const selectedTempleObjs = getSelectedTemplesForPkg(p);
+    const selectedPlaces = selectedTempleObjs.map((t) => t.name).filter(Boolean);
     const templesText = selectedPlaces.join(", ");
+    const templesTotal = selectedTempleObjs.reduce((sum, t) => sum + Number(t.price || 0), 0);
+    const transportPriceNum = selectedTr ? parsePriceNumber(selectedTr.price) : 0;
+    const sareePriceNum = sareeIncluded ? Number(saree.price || 0) : 0;
     openModal(
       `${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`,
       "TOUR",
@@ -2841,7 +2873,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         placesList: selectedPlaces,
         temples: templesText,
         transport: transportText,
-        silkSaree: saree.enabled && selectedSilkSaree ? saree.title : "",
+        transportShort,
+        transportPriceNum,
+        templesTotal,
+        sareePriceNum,
+        silkSaree: sareeIncluded ? saree.title : "",
         price: priceText,
         maxGuests,
         guestLimitEnabled: true,
@@ -3080,6 +3116,11 @@ document.addEventListener("DOMContentLoaded", async () => {
           .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
           .join("; ");
     const tourDays = Math.max(1, diffNights(tourModalCheckIn, tourModalCheckOut || tourModalCheckIn) + 1);
+    const tourComputedTotal =
+      (Number(pendingBookingMeta.transportPriceNum || 0) * tourDays) +
+      (Number(pendingBookingMeta.templesTotal || 0) * tourDays) +
+      Number(pendingBookingMeta.sareePriceNum || 0);
+    const tourEstimatedTotal = tourComputedTotal > 0 ? formatRupees(tourComputedTotal) : (pendingBookingMeta.price || "");
 
     const combinedNotes = [
       primary.email ? `Email: ${primary.email}` : "",
@@ -3104,7 +3145,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       roomName: pendingBookingMeta.roomName || "",
       acMode: pendingBookingMeta.acMode || "",
       addons: pendingBookingMeta.addons || "",
-      estimatedTotal: pendingBookingMeta.estimatedTotal || "",
+      estimatedTotal: pendingBookingType === "TOUR" ? tourEstimatedTotal : (pendingBookingMeta.estimatedTotal || ""),
       experience: pendingBookingMeta.experience || "Booking",
       name: primary.name || "",
       phone: primary.phone || "",

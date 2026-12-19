@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261220p62" />
+  <link rel="stylesheet" href="admin.css?v=20261220p63" />
 </head>
 <body>
   <!-- Login View -->
@@ -153,9 +153,26 @@
           <div class="panel-card">
             <div class="panel-head">
               <h2>Room Availability &amp; Status</h2>
-              <button type="button" id="masterLockBtn" class="btn btn-outline btn-sm" title="Room Lock & Field Lock Controls" style="font-size:15px; padding:6px 12px;">🔒 Lock Controls</button>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <label class="compare-avail-toggle" title="Show live availability calendars for all rooms side-by-side">
+                  <input type="checkbox" id="compareAvailabilityToggle" />
+                  <span>Compare Availability</span>
+                </label>
+                <button type="button" id="masterLockBtn" class="btn btn-outline btn-sm" title="Room Lock & Field Lock Controls" style="font-size:15px; padding:6px 12px;">🔒 Lock Controls</button>
+              </div>
             </div>
             <p class="helper-text" id="inventorySummary">Total Rooms: 3 | Booked / Locked: 0 | Available: 3</p>
+            <div id="compareAvailabilityWrap" class="compare-avail-wrap" hidden>
+              <div class="compare-avail-bar">
+                <strong>Compare Room Availability</strong>
+                <div class="compare-avail-nav">
+                  <button type="button" id="comparePrevMonthBtn" class="btn btn-outline btn-sm" aria-label="Previous month">‹</button>
+                  <span id="compareMonthLabel" class="compare-month-label"></span>
+                  <button type="button" id="compareNextMonthBtn" class="btn btn-outline btn-sm" aria-label="Next month">›</button>
+                </div>
+              </div>
+              <div id="compareAvailabilityGrid" class="compare-avail-grid"></div>
+            </div>
             <div id="inventoryRoomsGrid" class="stack-list"></div>
           </div>
         </section>

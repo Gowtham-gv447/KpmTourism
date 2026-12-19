@@ -262,6 +262,8 @@ document.addEventListener("DOMContentLoaded", () => {
       summaryEl.textContent = `Total Rooms: ${totalR} | Booked / Locked: ${bookedCount} | Available: ${availCount}`;
     }
 
+    renderCompareAvailabilityGrid();
+
     const bookingRoomFilter = document.getElementById("bookingFilterRoom");
     if (bookingRoomFilter) {
       const prevVal = bookingRoomFilter.value;
@@ -3827,6 +3829,116 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAlertRecipientList("alertWaList", ba.whatsappNumbers, "number", "No WhatsApp numbers added yet.");
     renderAlertRecipientList("alertEmailList", ba.emailIds, "email", "No Mail IDs added yet.");
   }
+
+  let compareCalMonth = (() => {
+    const n = new Date();
+    return { year: n.getFullYear(), month: n.getMonth() };
+  })();
+
+  function renderCompareAvailabilityGrid() {
+    const toggle = document.getElementById("compareAvailabilityToggle");
+    const wrap = document.getElementById("compareAvailabilityWrap");
+    const grid = document.getElementById("compareAvailabilityGrid");
+    const monthLabel = document.getElementById("compareMonthLabel");
+    if (!wrap || !grid) return;
+
+    const isOn = Boolean(toggle?.checked);
+    wrap.hidden = !isOn;
+    if (!isOn) return;
+
+    const rooms = siteData.residency?.roomOptions || [];
+    const bookingsList = Array.isArray(cachedBookings) ? cachedBookings : [];
+    const { year, month } = compareCalMonth;
+    if (monthLabel) {
+      monthLabel.textContent = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    }
+    const firstDow = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    grid.innerHTML = rooms.map((r, idx) => {
+      const roomId = r.id;
+      const isFullLocked = r.availability === "Unavailable";
+      const activeBookings = bookingsList.filter(
+        (b) => b.bookingType === "RESIDENCY" && b.roomId === roomId && b.status !== "Cancelled" && b.status !== "Completed"
+      );
+      const onlineMap = new Map();
+      activeBookings.forEach((b) => {
+        if (b.preferredDate) onlineMap.set(b.preferredDate, b.customerName || "Booked");
+      });
+      const manualSet = new Set((siteData.residency?.bookedDatesByRoom || {})[roomId] || []);
+      const roomOffers = (siteData.residency?.scheduledOffersByRoom || {})[roomId] || [];
+
+      let bookedInMonth = 0;
+      const cells = [];
+      for (let e = 0; e < firstDow; e++) {
+        cells.push(`<span class="compare-cal-day is-empty"></span>`);
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const guest = onlineMap.get(iso);
+        const isBooked = Boolean(guest) || manualSet.has(iso);
+        if (isBooked) bookedInMonth++;
+
+        const dayStartMs = new Date(`${iso}T00:00:00`).getTime();
+        const dayEndMs = new Date(`${iso}T23:59:59`).getTime();
+        let hasOffer = false;
+        roomOffers.forEach((o) => {
+          if (!o?.label || !o?.startDateTime || !o?.endDateTime) return;
+          const sMs = new Date(o.startDateTime).getTime();
+          const eMs = new Date(o.endDateTime).getTime();
+          if (!Number.isNaN(sMs) && !Number.isNaN(eMs) && eMs >= dayStartMs && sMs <= dayEndMs) {
+            hasOffer = true;
+          }
+        });
+
+        const cls = [
+          "compare-cal-day",
+          isBooked ? "is-booked" : (isFullLocked ? "is-locked" : (hasOffer ? "is-offer" : "")),
+          iso === todayIso ? "is-today" : "",
+        ].filter(Boolean).join(" ");
+        const tip = isBooked
+          ? (guest ? `Booked: ${escapeAttr(guest)}` : "Booked")
+          : (isFullLocked ? "Room Unavailable" : (hasOffer ? "Offer Active" : "Available"));
+        cells.push(`<span class="${cls}" title="${tip}">${d}</span>`);
+      }
+
+      const badgeText = isFullLocked
+        ? "Unavailable"
+        : (bookedInMonth > 0 ? `${bookedInMonth} Booked` : "All Available");
+      return `
+        <div class="compare-room-card">
+          <div class="compare-room-head">
+            <span class="compare-room-name">${escapeHtml(r.name || `Room ${idx + 1}`)}</span>
+            <span class="compare-room-badge ${isFullLocked ? "is-locked" : ""}">${escapeHtml(badgeText)}</span>
+          </div>
+          <div class="compare-cal-dow">
+            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+          </div>
+          <div class="compare-cal-days">${cells.join("")}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("compareAvailabilityToggle")?.addEventListener("change", renderCompareAvailabilityGrid);
+  document.getElementById("comparePrevMonthBtn")?.addEventListener("click", () => {
+    compareCalMonth.month -= 1;
+    if (compareCalMonth.month < 0) {
+      compareCalMonth.month = 11;
+      compareCalMonth.year -= 1;
+    }
+    renderCompareAvailabilityGrid();
+  });
+  document.getElementById("compareNextMonthBtn")?.addEventListener("click", () => {
+    compareCalMonth.month += 1;
+    if (compareCalMonth.month > 11) {
+      compareCalMonth.month = 0;
+      compareCalMonth.year += 1;
+    }
+    renderCompareAvailabilityGrid();
+  });
 
   function ensurePaymentSettings() {
     if (!siteData.paymentSettings || typeof siteData.paymentSettings !== "object") {

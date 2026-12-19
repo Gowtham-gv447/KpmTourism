@@ -1916,3 +1916,154 @@ button {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Compare Availability Multi-Room Calendar Grid */
+.compare-avail-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #fffaf2;
+  border: 1.5px solid #d8bc94;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5c0e14;
+  cursor: pointer;
+  user-select: none;
+}
+
+.compare-avail-toggle input {
+  accent-color: #5c0e14;
+}
+
+.compare-avail-wrap {
+  background: #fffaf2;
+  border: 1px solid #e2d1ba;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.compare-avail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  color: #5c0e14;
+}
+
+.compare-avail-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compare-month-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  min-width: 130px;
+  text-align: center;
+}
+
+.compare-avail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.compare-room-card {
+  background: #ffffff;
+  border: 1px solid #e2d1ba;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compare-room-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.compare-room-name {
+  font-weight: 700;
+  font-size: 14px;
+  color: #5c0e14;
+}
+
+.compare-room-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.compare-room-badge.is-locked {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.compare-cal-dow,
+.compare-cal-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+
+.compare-cal-dow span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7c5819;
+  padding-bottom: 2px;
+}
+
+.compare-cal-day {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 2px;
+  border-radius: 5px;
+  border: 1px solid #efe4d6;
+  background: #ffffff;
+  color: #2b1810;
+}
+
+.compare-cal-day.is-empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.compare-cal-day.is-booked {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+  font-weight: 700;
+}
+
+.compare-cal-day.is-locked {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #9ca3af;
+}
+
+.compare-cal-day.is-offer {
+  background: #fef08a;
+  border-color: #fde047;
+  color: #854d0e;
+}
+
+.compare-cal-day.is-today {
+  outline: 2px solid #5c0e14;
+  outline-offset: -1px;
+}

@@ -1018,6 +1018,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderModalGuestCards();
 
     bookingForm.hidden = false;
+    const consentCb = document.getElementById("bookingConsentCheckbox");
+    if (consentCb) consentCb.checked = false;
     const mTitle = document.getElementById("modalTitle");
     const mSub = document.getElementById("modalSubtitle");
     if (mTitle) mTitle.hidden = false;
@@ -3223,6 +3225,46 @@ document.addEventListener("DOMContentLoaded", async () => {
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
   }
+
+  // Privacy Policy & Terms Modal
+  const legalModal = document.getElementById("legalModal");
+  const legalPrivacyBody = document.getElementById("legalPrivacyBody");
+  const legalTermsBody = document.getElementById("legalTermsBody");
+  const legalTabPrivacyBtn = document.getElementById("legalTabPrivacyBtn");
+  const legalTabTermsBtn = document.getElementById("legalTabTermsBtn");
+
+  function switchLegalTab(tab) {
+    const isTerms = tab === "terms";
+    if (legalPrivacyBody) legalPrivacyBody.hidden = isTerms;
+    if (legalTermsBody) legalTermsBody.hidden = !isTerms;
+    legalTabPrivacyBtn?.classList.toggle("active", !isTerms);
+    legalTabTermsBtn?.classList.toggle("active", isTerms);
+  }
+
+  function openLegalModal(tab = "privacy") {
+    switchLegalTab(tab);
+    if (legalModal) legalModal.hidden = false;
+  }
+
+  function closeLegalModal() {
+    if (legalModal) legalModal.hidden = true;
+  }
+
+  document.querySelectorAll("[data-legal-open]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openLegalModal(btn.getAttribute("data-legal-open") || "privacy");
+    });
+  });
+
+  legalTabPrivacyBtn?.addEventListener("click", () => switchLegalTab("privacy"));
+  legalTabTermsBtn?.addEventListener("click", () => switchLegalTab("terms"));
+  document.getElementById("legalModalCloseBtn")?.addEventListener("click", closeLegalModal);
+  document.getElementById("legalModalOkBtn")?.addEventListener("click", closeLegalModal);
+  legalModal?.addEventListener("click", (e) => {
+    if (e.target === legalModal) closeLegalModal();
+  });
 
   // Back to Top floating button
   const backToTopBtn = document.getElementById("backToTopBtn");

@@ -3913,6 +3913,124 @@ body.intro-running .logo-link .logo-img {
   font-size: 11.5px;
 }
 
+.footer-legal-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-legal-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-legal-btn:hover {
+  color: var(--gold);
+}
+
+.booking-consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--brown);
+  background: #fffaf2;
+  border: 1px solid #e2d1ba;
+  border-radius: 6px;
+  padding: 8px 10px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.booking-consent-label input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--bg-maroon);
+  flex-shrink: 0;
+}
+
+.consent-inline-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--bg-maroon);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.legal-modal-dialog {
+  max-width: 620px;
+  width: 92vw;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legal-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.legal-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #e2d1ba;
+  padding-bottom: 8px;
+}
+
+.legal-tab-btn {
+  background: #fffaf2;
+  border: 1px solid #e2d1ba;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bg-maroon);
+  cursor: pointer;
+}
+
+.legal-tab-btn.active {
+  background: var(--bg-maroon);
+  border-color: var(--bg-maroon);
+  color: #ffffff;
+}
+
+.legal-modal-body {
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dark);
+  padding-right: 4px;
+}
+
+.legal-modal-body h3 {
+  margin: 10px 0 4px;
+  font-size: 14px;
+  color: var(--bg-maroon);
+}
+
+.legal-modal-body p {
+  margin: 0 0 8px;
+}
+
+.legal-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+  border-top: 1px solid #eadbc8;
+}
+
 @media (max-width: 640px) {
   .tour-guest-card-grid {
     grid-template-columns: 1fr;

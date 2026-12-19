@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261219p77" />
+  <link rel="stylesheet" href="styles.css?v=20261220p78" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -304,7 +304,11 @@
 
       <div class="footer-legal">
         <p>© 2026 Srinivasa Residency &amp; Kanchi Tours and Travels. All rights reserved.</p>
-        <p>Privacy Policy     ·     Terms &amp; Conditions</p>
+        <p class="footer-legal-links">
+          <button type="button" class="footer-legal-btn" data-legal-open="privacy">Privacy Policy</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="footer-legal-btn" data-legal-open="terms">Terms &amp; Conditions</button>
+        </p>
       </div>
     </footer>
   </div>
@@ -324,7 +328,13 @@
         <div class="modal-split-body">
           <div class="modal-left-pane">
             <div class="confirm-summary-card" id="confirmSummaryCard"></div>
-            <button type="submit" class="btn btn-maroon modal-submit" id="confirmFinalBtn" style="margin-top:auto;">
+            <label class="booking-consent-label">
+              <input type="checkbox" id="bookingConsentCheckbox" required />
+              <span>
+                I agree to the <button type="button" class="consent-inline-link" data-legal-open="privacy">Privacy Policy</button> &amp; <button type="button" class="consent-inline-link" data-legal-open="terms">Terms</button> and consent to my details being used for booking &amp; verification.
+              </span>
+            </label>
+            <button type="submit" class="btn btn-maroon modal-submit" id="confirmFinalBtn">
               <span>Confirm &amp; Submit Booking  ✓</span>
             </button>
           </div>
@@ -427,6 +437,44 @@
   <button type="button" id="backToTopBtn" class="back-to-top" aria-label="Scroll back to top" title="Back to top">
     <span aria-hidden="true">↑</span>
   </button>
+
+  <!-- Privacy Policy & Terms Modal -->
+  <div id="legalModal" class="user-crop-backdrop" hidden>
+    <div class="user-crop-dialog legal-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+      <div class="legal-modal-head">
+        <div>
+          <p class="eyebrow" style="margin-bottom:2px;">SRINIVASA RESIDENCY &amp; KANCHI TOURS</p>
+          <h2 id="legalModalTitle" style="margin:0; font-family:var(--font-serif); font-size:22px; color:var(--bg-maroon);">Privacy Policy &amp; Terms</h2>
+        </div>
+        <button type="button" class="modal-close" id="legalModalCloseBtn" aria-label="Close legal dialog">×</button>
+      </div>
+      <div class="legal-tabs">
+        <button type="button" class="legal-tab-btn active" id="legalTabPrivacyBtn" data-legal-tab="privacy">Privacy Policy</button>
+        <button type="button" class="legal-tab-btn" id="legalTabTermsBtn" data-legal-tab="terms">Terms &amp; Conditions</button>
+      </div>
+      <div class="legal-modal-body" id="legalPrivacyBody">
+        <h3>1. Information We Collect</h3>
+        <p>When you submit a room or tour booking inquiry, we collect your Name, Age, Gender (for tours), Phone/WhatsApp Number, Email ID, Residential Address, travel/stay dates, and Government ID details (such as Masked Aadhaar / Govt ID &amp; ID proof photo for check-in verification).</p>
+        <h3>2. How We Use Your Information</h3>
+        <p>Your details are used solely to confirm and coordinate your room stay or temple tour, send booking confirmations via WhatsApp/Email, and fulfill mandatory guest check-in verification. We never sell or rent your personal data to third parties.</p>
+        <h3>3. Data Security &amp; Retention</h3>
+        <p>All data is transmitted securely over HTTPS. Uploaded ID proofs are used only for guest verification and are deleted once no longer required for statutory/check-in records.</p>
+        <h3>4. Your Rights &amp; Contact</h3>
+        <p>Under the Digital Personal Data Protection Act, 2023, you may request access, correction, or deletion of your booking data at any time by contacting us via the Phone, WhatsApp, or Email listed in the Contact section.</p>
+      </div>
+      <div class="legal-modal-body" id="legalTermsBody" hidden>
+        <h3>1. Guest Verification &amp; Check-in</h3>
+        <p>Valid Government-issued photo ID is mandatory for all adult guests at the time of Residency check-in.</p>
+        <h3>2. Tour Packages &amp; Transport</h3>
+        <p>Transport charges are calculated per day based on the selected vehicle and From–To trip dates. Temple darshan timings are subject to temple administration schedules.</p>
+        <h3>3. Modifications &amp; Cancellations</h3>
+        <p>For date changes, cancellations, or custom itinerary updates, please contact Srinivasa Residency &amp; Kanchi Tours directly via Phone or WhatsApp.</p>
+      </div>
+      <div class="legal-modal-foot">
+        <button type="button" class="btn btn-maroon btn-sm" id="legalModalOkBtn">Close</button>
+      </div>
+    </div>
+  </div>
 
   <script src="store.js?v=20261215p83"></script>
   <script src="script.js?v=20261215p83"></script>

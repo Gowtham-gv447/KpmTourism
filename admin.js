@@ -3569,8 +3569,9 @@ document.addEventListener("DOMContentLoaded", () => {
       <div style="display:flex; gap:4px; margin-top:4px;">
         ${buckets.map((b) => {
           const isHl = targetCount !== null && b.count === targetCount;
+          const isActiveLogDate = analyticsMode === "month" && b.fullLabel === (visitorLogDate || selDate);
           const monthAttrs = analyticsMode === "month" ? ` data-ana-month-day="${escapeAttr(b.fullLabel)}"` : "";
-          const lblCls = `ana-bar-label${isHl ? " is-highlight" : ""}${analyticsMode === "month" ? " ana-month-col" : ""}`;
+          const lblCls = `ana-bar-label${isHl ? " is-highlight" : ""}${isActiveLogDate ? " is-active-date" : ""}${analyticsMode === "month" ? " ana-month-col" : ""}`;
           return `<div class="${lblCls}"${monthAttrs} style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`;
         }).join("")}
       </div>

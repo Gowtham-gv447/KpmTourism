@@ -2390,6 +2390,13 @@ button {
   font-weight: 700;
 }
 
+.ana-bar-label.is-active-date {
+  font-weight: 800 !important;
+  color: #5c0e14 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .ana-visitor-table-wrap {
   max-height: 280px;
   overflow-y: auto;

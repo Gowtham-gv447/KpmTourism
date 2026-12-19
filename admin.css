@@ -2069,12 +2069,25 @@ button {
 }
 
 
-/* Security Section Side-by-Side Grid, Button Padding & Email OTP Reset Box */
+/* Security Section Side-by-Side Grid, Equal Height, Button Effects & Email OTP Reset Box */
 .sec-security-stack {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
+}
+
+.sec-security-stack > .panel-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.sec-security-stack > .panel-card > .form-grid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 100% !important;
 }
 
 @media (max-width: 900px) {
@@ -2086,15 +2099,52 @@ button {
 .sec-btn-row {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: auto;
+  padding-top: 14px;
 }
 
 .sec-action-btn {
   padding: 10px 20px !important;
   font-size: 13.5px;
   font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.sec-action-btn.btn-primary {
+  background: #5c0e14;
+  color: #ffffff;
+  border: 1.5px solid #5c0e14;
+}
+
+.sec-action-btn.btn-primary:hover:not(:disabled) {
+  background: #7a151d;
+  border-color: #7a151d;
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(92, 14, 20, 0.24);
+}
+
+.sec-action-btn.btn-outline {
+  background: #fffaf2;
+  color: #5c0e14;
+  border: 1.5px solid #5c0e14;
+}
+
+.sec-action-btn.btn-outline:hover:not(:disabled) {
+  background: #5c0e14;
+  color: #ffffff;
+  border-color: #5c0e14;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(92, 14, 20, 0.2);
+}
+
+.sec-action-btn:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .sec-otp-box {

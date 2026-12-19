@@ -1025,10 +1025,10 @@ body.site-hydrated .category-bar {
 
 .footer-col-title {
   font-family: var(--font-serif);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 21px;
   line-height: 1.1;
-  color: var(--text-warm);
+  color: var(--gold);
 }
 
 .footer-link {

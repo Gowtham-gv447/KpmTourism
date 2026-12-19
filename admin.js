@@ -3738,6 +3738,96 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  document.getElementById("secSendPinOtpBtn")?.addEventListener("click", async () => {
+    const sendBtn = document.getElementById("secSendPinOtpBtn");
+    const msgEl = document.getElementById("secPinMsg");
+    const otpBox = document.getElementById("secPinOtpResetBox");
+    const otpInfo = document.getElementById("secPinOtpInfo");
+    if (msgEl) msgEl.hidden = true;
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending OTP...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/send-pin-otp`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP.");
+      if (otpInfo) {
+        otpInfo.textContent = `A 6-digit OTP has been sent to ${data.maskedEmail || "your Admin email"} (valid for 10 minutes).`;
+      }
+      if (otpBox) otpBox.hidden = false;
+      showToast("PIN reset OTP sent to Admin email!", "success");
+    } catch (err) {
+      if (msgEl) {
+        msgEl.textContent = err?.message || "Failed to send OTP.";
+        msgEl.hidden = false;
+      }
+    } finally {
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Reset via Email OTP";
+      }
+    }
+  });
+
+  document.getElementById("secVerifyPinOtpBtn")?.addEventListener("click", async () => {
+    const otpEl = document.getElementById("secPinOtpCode");
+    const newEl = document.getElementById("secPinOtpNewPin");
+    const confEl = document.getElementById("secPinOtpConfirmPin");
+    const msgEl = document.getElementById("secPinOtpMsg");
+    const verifyBtn = document.getElementById("secVerifyPinOtpBtn");
+    if (!otpEl || !newEl || !confEl || !msgEl) return;
+    msgEl.hidden = true;
+
+    const otp = otpEl.value.trim();
+    const newPin = newEl.value.trim();
+    const confPin = confEl.value.trim();
+    if (!/^\d{6}$/.test(otp)) {
+      msgEl.textContent = "Please enter the 6-digit OTP sent to your email.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPin.length < 4) {
+      msgEl.textContent = "New PIN must be at least 4 characters.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPin !== confPin) {
+      msgEl.textContent = "New PIN and confirm PIN do not match.";
+      msgEl.hidden = false;
+      return;
+    }
+
+    if (verifyBtn) {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = "Resetting...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/reset-pin-with-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp, newPin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to reset PIN.");
+      if (siteData.residency) siteData.residency.fieldLockPin = newPin;
+      otpEl.value = "";
+      newEl.value = "";
+      confEl.value = "";
+      const otpBox = document.getElementById("secPinOtpResetBox");
+      if (otpBox) otpBox.hidden = true;
+      showToast("Field Lock PIN reset successfully!", "success");
+    } catch (err) {
+      msgEl.textContent = err?.message || "Failed to reset PIN.";
+      msgEl.hidden = false;
+    } finally {
+      if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = "Verify OTP & Reset PIN";
+      }
+    }
+  });
+
   document.getElementById("secUpdatePinBtn")?.addEventListener("click", async () => {
     const curEl = document.getElementById("secCurrentPin");
     const newEl = document.getElementById("secNewPin");

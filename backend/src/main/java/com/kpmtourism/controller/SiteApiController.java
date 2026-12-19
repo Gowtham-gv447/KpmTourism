@@ -66,6 +66,8 @@ public class SiteApiController {
     private volatile Map<String, Object> cachedSiteData = null;
     private volatile String activeResetOtp = null;
     private volatile long activeResetOtpExpiryMs = 0L;
+    private volatile String activePinResetOtp = null;
+    private volatile long activePinResetOtpExpiryMs = 0L;
 
     private record CachedMedia(byte[] data, MediaType mediaType) {}
     private final Map<Long, CachedMedia> mediaCache = Collections.synchronizedMap(
@@ -612,6 +614,71 @@ public class SiteApiController {
         }
         activeResetOtp = null;
         activeResetOtpExpiryMs = 0L;
+        invalidateSiteDataCache();
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @PostMapping("/admin/security/send-pin-otp")
+    public ResponseEntity<?> sendPinResetOtp() {
+        String targetEmail = resolveAdminResetEmail();
+        if (targetEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "No Admin email configured for OTP delivery."));
+        }
+        if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "SMTP mail service is not configured on the server."));
+        }
+        String otp = String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
+        activePinResetOtp = otp;
+        activePinResetOtpExpiryMs = System.currentTimeMillis() + 10 * 60 * 1000L;
+        try {
+            SimpleMailMessage mail = new SimpleMailMessage();
+            mail.setFrom(mailFrom);
+            mail.setTo(targetEmail);
+            mail.setSubject("Field Lock PIN Reset OTP — Srinivasa Residency & Kanchi Tours");
+            mail.setText("Your Field Lock PIN reset OTP is: " + otp
+                    + "\n\nThis OTP is valid for 10 minutes. If you did not request this, please ignore this email.");
+            mailSender.send(mail);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to send OTP email: " + e.getMessage()));
+        }
+        return ResponseEntity.ok(Map.of("ok", true, "maskedEmail", maskEmail(targetEmail)));
+    }
+
+    @PostMapping("/admin/security/reset-pin-with-otp")
+    public ResponseEntity<?> resetPinWithOtp(@RequestBody Map<String, String> body) {
+        String otp = body != null ? body.getOrDefault("otp", "").trim() : "";
+        String newPin = body != null ? body.getOrDefault("newPin", "").trim() : "";
+        if (activePinResetOtp == null || System.currentTimeMillis() > activePinResetOtpExpiryMs) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "OTP has expired. Please request a new OTP."));
+        }
+        if (!activePinResetOtp.equals(otp)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Invalid OTP. Please check your email and try again."));
+        }
+        if (newPin.length() < 4) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "New PIN must be at least 4 characters."));
+        }
+        synchronized (siteWriteLock) {
+            txTemplate.executeWithoutResult(status -> {
+                try {
+                    SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+                    s.setId(1L);
+                    Map<String, Object> extras = readExtrasMap(s);
+                    extras.put("fieldLockPin", newPin);
+                    s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
+                    settingsRepo.save(s);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+        activePinResetOtp = null;
+        activePinResetOtpExpiryMs = 0L;
         invalidateSiteDataCache();
         return ResponseEntity.ok(Map.of("ok", true));
     }

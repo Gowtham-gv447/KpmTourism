@@ -609,6 +609,29 @@
                 <p id="secPinMsg" class="error-text" hidden></p>
                 <div class="sec-btn-row">
                   <button type="button" id="secUpdatePinBtn" class="btn btn-primary sec-action-btn">Update Field Lock PIN</button>
+                  <button type="button" id="secSendPinOtpBtn" class="btn btn-outline sec-action-btn">Reset via Email OTP</button>
+                </div>
+              </div>
+
+              <div id="secPinOtpResetBox" class="sec-otp-box" hidden>
+                <p id="secPinOtpInfo" class="helper-text" style="margin:0 0 10px; font-weight:600; color:#5c0e14;"></p>
+                <div class="form-grid" style="max-width:480px;">
+                  <label class="field">
+                    <span>6-Digit Email OTP</span>
+                    <input type="text" id="secPinOtpCode" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" />
+                  </label>
+                  <label class="field">
+                    <span>New PIN</span>
+                    <input type="password" id="secPinOtpNewPin" inputmode="numeric" placeholder="Minimum 4 characters" />
+                  </label>
+                  <label class="field">
+                    <span>Confirm New PIN</span>
+                    <input type="password" id="secPinOtpConfirmPin" inputmode="numeric" placeholder="Re-enter new PIN" />
+                  </label>
+                  <p id="secPinOtpMsg" class="error-text" hidden></p>
+                  <div class="sec-btn-row">
+                    <button type="button" id="secVerifyPinOtpBtn" class="btn btn-primary sec-action-btn">Verify OTP &amp; Reset PIN</button>
+                  </div>
                 </div>
               </div>
             </div>

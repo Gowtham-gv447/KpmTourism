@@ -237,6 +237,7 @@ public class SiteApiController {
         Object masterTemples = null;
         Object silkSareeOption = null;
         Object bookingAlerts = null;
+        Object paymentSettings = null;
         Map<String, Object> safeSecurity = null;
         Map<String, List<String>> bookedDatesByRoom = new LinkedHashMap<>();
         if (s.getResidencyExtrasJson() != null) {
@@ -253,6 +254,7 @@ public class SiteApiController {
             if (extras.containsKey("masterTemples")) masterTemples = extras.get("masterTemples");
             if (extras.containsKey("silkSareeOption")) silkSareeOption = extras.get("silkSareeOption");
             if (extras.containsKey("bookingAlerts")) bookingAlerts = extras.get("bookingAlerts");
+            if (extras.containsKey("paymentSettings")) paymentSettings = extras.get("paymentSettings");
             if (extras.get("security") instanceof Map<?, ?> secMap) {
                 safeSecurity = new LinkedHashMap<>();
                 final Map<String, Object> secOut = safeSecurity;
@@ -300,6 +302,7 @@ public class SiteApiController {
         if (masterTemples != null) result.put("masterTemples", masterTemples);
         if (silkSareeOption != null) result.put("silkSareeOption", silkSareeOption);
         if (bookingAlerts != null) result.put("bookingAlerts", bookingAlerts);
+        if (paymentSettings != null) result.put("paymentSettings", paymentSettings);
         if (safeSecurity != null && !safeSecurity.isEmpty()) result.put("security", safeSecurity);
         cachedSiteData = Collections.unmodifiableMap(result);
         return ResponseEntity.ok()
@@ -486,6 +489,7 @@ public class SiteApiController {
                     if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
                     if (payload.containsKey("silkSareeOption")) extras.put("silkSareeOption", payload.get("silkSareeOption"));
                     if (payload.containsKey("bookingAlerts")) extras.put("bookingAlerts", payload.get("bookingAlerts"));
+                    if (payload.containsKey("paymentSettings")) extras.put("paymentSettings", payload.get("paymentSettings"));
                     if (payload.get("security") instanceof Map<?, ?> incomingSec) {
                         Map<String, Object> mergedSec = new LinkedHashMap<>();
                         if (extras.get("security") instanceof Map<?, ?> existingSec) {

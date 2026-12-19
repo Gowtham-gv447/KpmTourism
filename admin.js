@@ -1156,6 +1156,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCompEditor();
     renderAddonsMasterEditor();
     renderBookingAlertsEditor();
+    renderPaymentSettingsEditor();
     // Migrate legacy package temples into masterTemples only if masterTemples was never configured yet
     if (!Array.isArray(siteData.masterTemples) && Array.isArray(siteData.packages)) {
       const migratedMap = new Map();
@@ -2365,6 +2366,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderCompEditor();
     renderAddonsMasterEditor();
     renderBookingAlertsEditor();
+    renderPaymentSettingsEditor();
     setUnsavedChanges(true);
   });
 
@@ -2698,6 +2700,7 @@ document.addEventListener("DOMContentLoaded", () => {
     siteData.contact.mapLocation = document.getElementById("contactMapLocation").value.trim();
     siteData.contact.mapLink = document.getElementById("contactMapLink").value.trim();
     collectBookingAlerts();
+    collectPaymentSettings();
   }
 
   function markPendingSave(msg = "Updated — click Save Changes to save permanently.") {
@@ -3792,6 +3795,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (nextKey !== null) items[i].apiKey = nextKey.trim();
         }
         renderBookingAlertsEditor();
+    renderPaymentSettingsEditor();
         setUnsavedChanges(true);
       });
     });
@@ -3801,6 +3805,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const i = Number(btn.dataset.alertDel);
         items.splice(i, 1);
         renderBookingAlertsEditor();
+    renderPaymentSettingsEditor();
         setUnsavedChanges(true);
       });
     });
@@ -3822,6 +3827,89 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAlertRecipientList("alertWaList", ba.whatsappNumbers, "number", "No WhatsApp numbers added yet.");
     renderAlertRecipientList("alertEmailList", ba.emailIds, "email", "No Mail IDs added yet.");
   }
+
+  function ensurePaymentSettings() {
+    if (!siteData.paymentSettings || typeof siteData.paymentSettings !== "object") {
+      siteData.paymentSettings = structuredClone(DEFAULT_SITE_DATA.paymentSettings);
+    }
+    return siteData.paymentSettings;
+  }
+
+  function renderPaymentSettingsEditor() {
+    const ps = ensurePaymentSettings();
+    const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ""; };
+    setChk("payEnabled", ps.enabled);
+    setChk("payUpiEnabled", ps.upiEnabled);
+    setChk("payCardEnabled", ps.cardEnabled);
+    setChk("payNetbankingEnabled", ps.netbankingEnabled);
+    setChk("payAtPropertyEnabled", ps.payAtPropertyEnabled);
+    setVal("payUpiId", ps.upiId || "");
+    setVal("payPayeeName", ps.payeeName || "");
+    setVal("payAdvancePercent", String(ps.advancePercent || 100));
+    setVal("payQrUrl", ps.qrImageUrl || "");
+    setVal("payNote", ps.paymentNote || "");
+  }
+
+  function collectPaymentSettings() {
+    const ps = ensurePaymentSettings();
+    const getChk = (id, def = true) => { const el = document.getElementById(id); return el ? el.checked : def; };
+    const getVal = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+    ps.enabled = getChk("payEnabled", true);
+    ps.upiEnabled = getChk("payUpiEnabled", true);
+    ps.cardEnabled = getChk("payCardEnabled", true);
+    ps.netbankingEnabled = getChk("payNetbankingEnabled", true);
+    ps.payAtPropertyEnabled = getChk("payAtPropertyEnabled", true);
+    ps.upiId = getVal("payUpiId");
+    ps.payeeName = getVal("payPayeeName");
+    ps.advancePercent = Math.min(100, Math.max(1, Number(getVal("payAdvancePercent") || 100)));
+    ps.qrImageUrl = getVal("payQrUrl");
+    ps.paymentNote = getVal("payNote");
+  }
+
+  ["payEnabled", "payUpiEnabled", "payCardEnabled", "payNetbankingEnabled", "payAtPropertyEnabled", "payAdvancePercent"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("change", () => {
+      collectPaymentSettings();
+      setUnsavedChanges(true);
+    });
+  });
+
+  ["payUpiId", "payPayeeName", "payQrUrl", "payNote"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", () => {
+      collectPaymentSettings();
+      setUnsavedChanges(true);
+    });
+  });
+
+  document.getElementById("payQrUploadBtn")?.addEventListener("click", () => {
+    document.getElementById("payQrFileInput")?.click();
+  });
+
+  document.getElementById("payQrFileInput")?.addEventListener("change", async (e) => {
+    const file = e.target?.files?.[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/media`, {
+        method: "POST",
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      const data = await res.json();
+      const url = `${API_BASE_URL}${data.url}`;
+      const qrInp = document.getElementById("payQrUrl");
+      if (qrInp) qrInp.value = url;
+      collectPaymentSettings();
+      setUnsavedChanges(true);
+      showToast("QR image uploaded — click Save Changes to save permanently.", "warning");
+    } catch {
+      showToast("QR upload failed. Please check server connection.", "error");
+    } finally {
+      e.target.value = "";
+    }
+  });
 
   function collectBookingAlerts() {
     const ba = ensureBookingAlerts();
@@ -3873,6 +3961,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (inp) inp.value = "";
     if (keyInp) keyInp.value = "";
     renderBookingAlertsEditor();
+    renderPaymentSettingsEditor();
     setUnsavedChanges(true);
   });
 
@@ -3928,6 +4017,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ba.emailIds.push({ id: `em-${Date.now()}`, email: val, enabled: true });
     if (inp) inp.value = "";
     renderBookingAlertsEditor();
+    renderPaymentSettingsEditor();
     setUnsavedChanges(true);
   });
 

@@ -153,6 +153,18 @@ const DEFAULT_SITE_DATA = {
     mapLocation: "Kamakshi Amman Temple, Kanchipuram, Tamil Nadu 631502",
     mapLink: "",
   },
+  paymentSettings: {
+    enabled: true,
+    upiEnabled: true,
+    upiId: "srinivasaresidency@upi",
+    payeeName: "Srinivasa Residency & Kanchi Tours",
+    qrImageUrl: "",
+    cardEnabled: true,
+    netbankingEnabled: true,
+    payAtPropertyEnabled: true,
+    advancePercent: 100,
+    paymentNote: "Select your preferred payment method below to complete your booking.",
+  },
 };
 
 function getSiteData() {
@@ -178,6 +190,10 @@ function getSiteData() {
       contact: {
         ...structuredClone(DEFAULT_SITE_DATA.contact),
         ...(parsed.contact || {}),
+      },
+      paymentSettings: {
+        ...structuredClone(DEFAULT_SITE_DATA.paymentSettings),
+        ...(parsed.paymentSettings || {}),
       },
     };
   } catch {

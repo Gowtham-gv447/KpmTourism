@@ -1082,6 +1082,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     bookingForm.hidden = false;
     const consentCb = document.getElementById("bookingConsentCheckbox");
     if (consentCb) consentCb.checked = false;
+    const confirmBtn = document.getElementById("confirmFinalBtn");
+    const ps = siteData.paymentSettings || DEFAULT_SITE_DATA.paymentSettings || {};
+    const payActive = ps.enabled !== false && (ps.upiEnabled !== false || ps.cardEnabled !== false || ps.netbankingEnabled !== false || ps.payAtPropertyEnabled !== false);
+    if (confirmBtn) {
+      confirmBtn.innerHTML = payActive
+        ? `<span>Proceed to Payment  →</span>`
+        : `<span>Confirm &amp; Submit Booking  ✓</span>`;
+    }
     const mTitle = document.getElementById("modalTitle");
     const mSub = document.getElementById("modalSubtitle");
     if (mTitle) mTitle.hidden = false;
@@ -3255,28 +3263,241 @@ document.addEventListener("DOMContentLoaded", async () => {
       aadhaarPhotoUrl: primary.aadhaarPhotoUrl || "",
     };
 
-    await submitBookingToApi(payload);
-    if (pendingBookingType === "RESIDENCY") {
-      const res = await fetchSiteDataStrict({ retries: 1 });
-      if (res.ok && res.data?.residency) {
-        saveSiteData(res.data);
-        const fresh = normalizeSiteData(res.data);
-        siteData.residency.availableRooms = fresh.residency.availableRooms ?? siteData.residency.availableRooms;
-        if (fresh.residency.bookedDatesByRoom) {
-          siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom;
-        }
-        if (Array.isArray(fresh.residency.roomOptions)) {
-          siteData.residency.roomOptions = fresh.residency.roomOptions;
-        }
-      }
-      renderResidencyForm();
+    const ps = siteData.paymentSettings || DEFAULT_SITE_DATA.paymentSettings || {};
+    const hasAnyMethod = ps.upiEnabled !== false || ps.cardEnabled !== false || ps.netbankingEnabled !== false || ps.payAtPropertyEnabled !== false;
+    if (ps.enabled !== false && hasAnyMethod) {
+      if (btn) btn.disabled = false;
+      closeModal();
+      openPaymentModal(payload, pendingBookingMeta);
+      return;
     }
-    bookingForm.hidden = true;
-    const mTitle = document.getElementById("modalTitle");
-    const mSub = document.getElementById("modalSubtitle");
-    if (btn) btn.disabled = false;
-    closeModal();
-    showBookingConfirmedSequence();
+
+    await finalizeBookingSubmission(payload, btn);
+  });
+
+  async function finalizeBookingSubmission(payload, actionBtn) {
+    if (actionBtn) actionBtn.disabled = true;
+    try {
+      await submitBookingToApi(payload);
+      if (payload.bookingType === "RESIDENCY") {
+        const res = await fetchSiteDataStrict({ retries: 1 });
+        if (res.ok && res.data?.residency) {
+          saveSiteData(res.data);
+          const fresh = normalizeSiteData(res.data);
+          siteData.residency.availableRooms = fresh.residency.availableRooms ?? siteData.residency.availableRooms;
+          if (fresh.residency.bookedDatesByRoom) {
+            siteData.residency.bookedDatesByRoom = fresh.residency.bookedDatesByRoom;
+          }
+          if (Array.isArray(fresh.residency.roomOptions)) {
+            siteData.residency.roomOptions = fresh.residency.roomOptions;
+          }
+        }
+        renderResidencyForm();
+      }
+      bookingForm.hidden = true;
+      closeModal();
+      closePaymentModal();
+      showBookingConfirmedSequence();
+    } finally {
+      if (actionBtn) actionBtn.disabled = false;
+    }
+  }
+
+  // Single Shared Payment Modal (Used by BOTH Residency & Tours & Travels)
+  const paymentModal = document.getElementById("paymentModal");
+  let activePaymentPayload = null;
+  let activePaymentMeta = null;
+  let selectedPaymentMethod = "upi";
+
+  function closePaymentModal() {
+    if (!paymentModal) return;
+    paymentModal.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function getEnabledPaymentMethods() {
+    const ps = { ...(DEFAULT_SITE_DATA.paymentSettings || {}), ...(siteData.paymentSettings || {}) };
+    const list = [];
+    if (ps.upiEnabled !== false) list.push({ id: "upi", label: "UPI / QR Code" });
+    if (ps.cardEnabled !== false) list.push({ id: "card", label: "Credit / Debit Card" });
+    if (ps.netbankingEnabled !== false) list.push({ id: "netbanking", label: "NetBanking" });
+    if (ps.payAtPropertyEnabled !== false) list.push({ id: "property", label: "Pay at Property" });
+    return list;
+  }
+
+  function renderPaymentModalBody() {
+    const ps = { ...(DEFAULT_SITE_DATA.paymentSettings || {}), ...(siteData.paymentSettings || {}) };
+    const methods = getEnabledPaymentMethods();
+    if (!methods.some((m) => m.id === selectedPaymentMethod)) {
+      selectedPaymentMethod = methods[0]?.id || "upi";
+    }
+
+    const totalNum = parsePriceNumber(activePaymentPayload?.estimatedTotal || "");
+    const advPct = Math.min(100, Math.max(1, Number(ps.advancePercent || 100)));
+    const payableNowNum = totalNum > 0 ? Math.round((totalNum * advPct) / 100) : 0;
+    const payableNowText = payableNowNum > 0 ? formatRupees(payableNowNum) : (activePaymentPayload?.estimatedTotal || "—");
+
+    const summaryEl = document.getElementById("paymentSummaryCard");
+    if (summaryEl && activePaymentPayload) {
+      const isRes = activePaymentPayload.bookingType === "RESIDENCY";
+      const rows = [
+        ["Booking Type", isRes ? "Room Booking" : "Tour Package Booking"],
+        ["Selection", isRes ? (activePaymentMeta?.roomName || activePaymentPayload.experience) : (activePaymentMeta?.packageName || activePaymentPayload.experience)],
+        ["Guest", `${activePaymentPayload.name} (${activePaymentPayload.guests} ${activePaymentPayload.guests === 1 ? "Guest" : "Guests"})`],
+        ["Phone", activePaymentPayload.phone || "—"],
+        ["Total Amount", activePaymentPayload.estimatedTotal || "—"],
+        advPct < 100 && totalNum > 0 ? [`Payable Now (${advPct}%)`, payableNowText] : null,
+      ].filter(Boolean);
+      summaryEl.innerHTML = rows
+        .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
+        .join("");
+    }
+
+    const subEl = document.getElementById("paymentModalSubtitle");
+    if (subEl) {
+      subEl.textContent = ps.paymentNote || "Select your preferred payment method to confirm your booking.";
+    }
+
+    const tabsEl = document.getElementById("paymentMethodTabs");
+    if (tabsEl) {
+      tabsEl.innerHTML = methods
+        .map((m) => `<button type="button" class="payment-method-tab ${m.id === selectedPaymentMethod ? "active" : ""}" data-pay-method="${m.id}">${escapeHtml(m.label)}</button>`)
+        .join("");
+      tabsEl.querySelectorAll("[data-pay-method]").forEach((b) => {
+        b.addEventListener("click", () => {
+          selectedPaymentMethod = b.getAttribute("data-pay-method") || "upi";
+          renderPaymentModalBody();
+        });
+      });
+    }
+
+    const panelEl = document.getElementById("paymentMethodPanel");
+    if (!panelEl) return;
+    if (selectedPaymentMethod === "upi") {
+      const upiId = ps.upiId || "srinivasaresidency@upi";
+      const payee = ps.payeeName || "Srinivasa Residency";
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(payee)}${payableNowNum > 0 ? `&am=${payableNowNum}` : ""}&cu=INR`;
+      const qrSrc = ps.qrImageUrl
+        ? escapeHtml(ps.qrImageUrl)
+        : `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}`;
+      panelEl.innerHTML = `
+        <div class="payment-upi-box">
+          <img src="${qrSrc}" alt="UPI Payment QR Code" class="payment-qr-img" />
+          <div class="payment-upi-info">
+            <div style="font-size:12px; color:var(--brown);">Payable Amount: <strong style="color:var(--bg-maroon); font-size:15px;">${escapeHtml(payableNowText)}</strong></div>
+            <div class="payment-upi-id-row">
+              <span>${escapeHtml(upiId)}</span>
+              <button type="button" class="btn btn-outline btn-sm" id="copyUpiIdBtn" style="padding:3px 9px; font-size:11px;">Copy</button>
+            </div>
+            <a href="${escapeHtml(upiUri)}" class="btn btn-gold btn-sm" style="align-self:flex-start;">Open UPI App ↗</a>
+          </div>
+        </div>
+        <label class="payment-field">
+          <span>UPI Transaction / UTR Reference (Optional — enter after paying)</span>
+          <input type="text" id="paymentRefInput" maxlength="32" placeholder="Enter 12-digit UTR / Ref No." />
+        </label>
+      `;
+      document.getElementById("copyUpiIdBtn")?.addEventListener("click", () => {
+        navigator.clipboard?.writeText(upiId).catch(() => {});
+        const cBtn = document.getElementById("copyUpiIdBtn");
+        if (cBtn) {
+          cBtn.textContent = "Copied ✓";
+          setTimeout(() => { cBtn.textContent = "Copy"; }, 1500);
+        }
+      });
+    } else if (selectedPaymentMethod === "card") {
+      panelEl.innerHTML = `
+        <p style="margin:0; font-size:13px; color:var(--text-dark); line-height:1.5;">
+          Pay <strong>${escapeHtml(payableNowText)}</strong> via Debit / Credit Card. For your security, full card numbers and CVV are never stored on our servers.
+        </p>
+        <label class="payment-field">
+          <span>Cardholder Name</span>
+          <input type="text" id="paymentCardNameInput" maxlength="40" placeholder="Name on Card" />
+        </label>
+        <label class="payment-field">
+          <span>Payment Reference / Note (Optional)</span>
+          <input type="text" id="paymentRefInput" maxlength="32" placeholder="Enter Card Txn Ref (if paid)" />
+        </label>
+      `;
+    } else if (selectedPaymentMethod === "netbanking") {
+      panelEl.innerHTML = `
+        <p style="margin:0; font-size:13px; color:var(--text-dark); line-height:1.5;">
+          Pay <strong>${escapeHtml(payableNowText)}</strong> via NetBanking / IMPS / NEFT.
+        </p>
+        <label class="payment-field">
+          <span>Select Bank</span>
+          <select id="paymentBankSelect">
+            <option value="SBI">State Bank of India (SBI)</option>
+            <option value="HDFC">HDFC Bank</option>
+            <option value="ICICI">ICICI Bank</option>
+            <option value="Axis">Axis Bank</option>
+            <option value="Indian Bank">Indian Bank</option>
+            <option value="Other">Other Bank</option>
+          </select>
+        </label>
+        <label class="payment-field">
+          <span>Transaction Reference / UTR (Optional)</span>
+          <input type="text" id="paymentRefInput" maxlength="32" placeholder="Enter NetBanking Ref No." />
+        </label>
+      `;
+    } else {
+      panelEl.innerHTML = `
+        <div style="background:#fffaf2; border:1px solid #e2d1ba; border-radius:8px; padding:12px;">
+          <strong style="color:var(--bg-maroon); font-size:14px;">Pay at Property / Cash on Arrival</strong>
+          <p style="margin:6px 0 0; font-size:13px; color:var(--text-dark); line-height:1.5;">
+            Confirm your booking now and pay <strong>${escapeHtml(activePaymentPayload?.estimatedTotal || "the total amount")}</strong> directly at check-in / trip start via Cash or UPI.
+          </p>
+        </div>
+      `;
+    }
+  }
+
+  function openPaymentModal(payload, meta) {
+    activePaymentPayload = payload;
+    activePaymentMeta = meta || {};
+    const methods = getEnabledPaymentMethods();
+    selectedPaymentMethod = methods[0]?.id || "upi";
+    renderPaymentModalBody();
+    if (paymentModal) {
+      paymentModal.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+  }
+
+  document.getElementById("paymentModalCloseBtn")?.addEventListener("click", closePaymentModal);
+  paymentModal?.addEventListener("click", (e) => {
+    if (e.target === paymentModal) closePaymentModal();
+  });
+
+  document.getElementById("paymentBackBtn")?.addEventListener("click", () => {
+    closePaymentModal();
+    if (modal) {
+      modal.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+  });
+
+  document.getElementById("paymentConfirmBtn")?.addEventListener("click", async () => {
+    if (!activePaymentPayload) return;
+    const payBtn = document.getElementById("paymentConfirmBtn");
+    const refVal = document.getElementById("paymentRefInput")?.value?.trim() || "";
+    const bankVal = document.getElementById("paymentBankSelect")?.value || "";
+    const methodNames = {
+      upi: "UPI / QR Code",
+      card: "Credit / Debit Card",
+      netbanking: bankVal ? `NetBanking (${bankVal})` : "NetBanking",
+      property: "Pay at Property",
+    };
+    const methodLabel = methodNames[selectedPaymentMethod] || selectedPaymentMethod;
+    const payStatus = selectedPaymentMethod === "property"
+      ? "Pay at Property"
+      : (refVal ? `Paid (Ref: ${refVal})` : "Pending Verification");
+    const payNote = `Payment: ${methodLabel} | PayStatus: ${payStatus}`;
+    const finalPayload = {
+      ...activePaymentPayload,
+      notes: [activePaymentPayload.notes, payNote].filter(Boolean).join(" | "),
+    };
+    await finalizeBookingSubmission(finalPayload, payBtn);
   });
 
   function escapeHtml(str) {

@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=20261220p85" />
+  <link rel="stylesheet" href="styles.css?v=20261220p86" />
 </head>
 <body>
   <!-- Intro Splash Overlay -->
@@ -435,6 +435,37 @@
     <span aria-hidden="true">↑</span>
   </button>
 
+  <!-- Shared Payment Window (Used by BOTH Residency & Tours & Travels) -->
+  <div class="modal-backdrop" id="paymentModal" hidden>
+    <div class="modal modal-booking-split modal-payment-split" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+      <div class="modal-frozen-header">
+        <div>
+          <p class="eyebrow" style="margin-bottom:2px;">SECURE BOOKING PAYMENT</p>
+          <h2 class="modal-title" id="paymentModalTitle" style="font-size:24px; margin:0;">Complete Your Payment</h2>
+          <p class="modal-subtitle" id="paymentModalSubtitle" style="margin:2px 0 0; font-size:13px;">Select your preferred payment method to confirm your booking.</p>
+        </div>
+        <button type="button" class="modal-close" id="paymentModalCloseBtn" aria-label="Close payment dialog">×</button>
+      </div>
+      <div class="modal-split-body" style="margin-top:14px;">
+        <div class="modal-left-pane">
+          <div class="confirm-summary-card" id="paymentSummaryCard"></div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:auto; flex-shrink:0;">
+            <button type="button" class="btn btn-outline" id="paymentBackBtn" style="width:100%; justify-content:center;">
+              <span>← Back to Guest Details</span>
+            </button>
+            <button type="button" class="btn btn-maroon modal-submit" id="paymentConfirmBtn">
+              <span>Confirm &amp; Complete Booking  ✓</span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-right-pane" style="overflow-y:auto;">
+          <div class="payment-method-tabs" id="paymentMethodTabs"></div>
+          <div class="payment-method-panel" id="paymentMethodPanel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Privacy Policy & Terms Modal -->
   <div id="legalModal" class="user-crop-backdrop" hidden>
     <div class="user-crop-dialog legal-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
@@ -451,21 +482,27 @@
       </div>
       <div class="legal-modal-body" id="legalPrivacyBody">
         <h3>1. Information We Collect</h3>
-        <p>When you submit a room or tour booking inquiry, we collect your Name, Age, Gender (for tours), Phone/WhatsApp Number, Email ID, Residential Address, travel/stay dates, and Government ID details (such as Masked Aadhaar / Govt ID &amp; ID proof photo for check-in verification).</p>
-        <h3>2. How We Use Your Information</h3>
-        <p>Your details are used solely to confirm and coordinate your room stay or temple tour, send booking confirmations via WhatsApp/Email, and fulfill mandatory guest check-in verification. We never sell or rent your personal data to third parties.</p>
-        <h3>3. Data Security &amp; Retention</h3>
+        <p>When you submit a room or tour booking inquiry, we collect your Name, Age, Gender (for tours), Phone/WhatsApp Number, Email ID, Residential Address, travel/stay dates, and Government ID details (Aadhaar, Driving License, Voter ID, or Passport &amp; ID proof photo for check-in verification).</p>
+        <h3>2. Payment Information Privacy</h3>
+        <p>We do <strong>not</strong> store your full Debit/Credit Card numbers, CVV, or UPI PIN on our servers. Only your selected payment method, payable amount, payment status, and UPI/bank transaction reference number (UTR) are recorded for booking confirmation and reconciliation.</p>
+        <h3>3. How We Use Your Information</h3>
+        <p>Your details are used solely to confirm and coordinate your room stay or temple tour, process/verify booking payments, send confirmations via WhatsApp/Email, and fulfill mandatory guest check-in verification. We never sell or rent your personal data to third parties.</p>
+        <h3>4. Data Security &amp; Retention</h3>
         <p>All data is transmitted securely over HTTPS. Uploaded ID proofs are used only for guest verification and are deleted once no longer required for statutory/check-in records.</p>
-        <h3>4. Your Rights &amp; Contact</h3>
+        <h3>5. Your Rights &amp; Grievance Contact</h3>
         <p>Under the Digital Personal Data Protection Act, 2023, you may request access, correction, or deletion of your booking data at any time by contacting us via the Phone, WhatsApp, or Email listed in the Contact section.</p>
       </div>
       <div class="legal-modal-body" id="legalTermsBody" hidden>
         <h3>1. Guest Verification &amp; Check-in</h3>
-        <p>Valid Government-issued photo ID is mandatory for all adult guests at the time of Residency check-in.</p>
-        <h3>2. Tour Packages &amp; Transport</h3>
-        <p>Transport charges are calculated per day based on the selected vehicle and From–To trip dates. Temple darshan timings are subject to temple administration schedules.</p>
-        <h3>3. Modifications &amp; Cancellations</h3>
-        <p>For date changes, cancellations, or custom itinerary updates, please contact Srinivasa Residency &amp; Kanchi Tours directly via Phone or WhatsApp.</p>
+        <p>Valid Government-issued photo ID (Aadhaar Card, Driving License, Voter ID, or Passport) is mandatory for all adult guests at the time of Residency check-in.</p>
+        <h3>2. Pricing, Payments &amp; RBI Compliance</h3>
+        <p>All displayed prices are in Indian Rupees (INR) and reflect your selected room/package, transport mode (per day), trip duration, and optional add-ons. Accepted payment modes (UPI, Card, NetBanking, or Pay at Property) are shown clearly before final confirmation.</p>
+        <h3>3. Cancellation &amp; Refund Policy (Consumer Protection Rules, 2020)</h3>
+        <p>To modify or cancel a confirmed booking, please contact Srinivasa Residency &amp; Kanchi Tours via Phone or WhatsApp. Any eligible refund for advance/online payments will be processed back to the original payment source within <strong>5–7 business days</strong>.</p>
+        <h3>4. Tour Packages &amp; Transport</h3>
+        <p>Transport charges apply per day based on the selected vehicle and From–To trip dates. Temple darshan timings are subject to temple administration schedules.</p>
+        <h3>5. Customer Support &amp; Grievance Redressal</h3>
+        <p>For any booking, payment, or refund queries, reach our support desk using the Phone, WhatsApp, and Email details in the Contact section.</p>
       </div>
       <div class="legal-modal-foot">
         <button type="button" class="btn btn-maroon btn-sm" id="legalModalOkBtn">Close</button>

@@ -365,7 +365,11 @@
               </label>
               <label class="modal-inline-field modal-inline-guests">
                 <span id="modalGuestsCountLabel">Number of Guests</span>
-                <input type="number" id="modalGuestsCountInput" name="guests" min="1" max="30" value="1" required />
+                <span class="modal-guest-stepper">
+                  <button type="button" class="modal-guest-step-btn" id="modalGuestsMinusBtn" aria-label="Decrease guests">−</button>
+                  <input type="number" id="modalGuestsCountInput" name="guests" min="1" max="30" value="1" required />
+                  <button type="button" class="modal-guest-step-btn" id="modalGuestsPlusBtn" aria-label="Increase guests">+</button>
+                </span>
               </label>
               <span id="modalGuestsLimitHint" class="modal-guest-limit-hint" hidden></span>
             </div>

@@ -1044,13 +1044,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       guestsLabel.textContent = "Number of Guests";
     }
     if (limitHintEl) {
-      if (bookingType === "TOUR" && meta?.maxGuests) {
-        limitHintEl.hidden = false;
-        limitHintEl.textContent = `Max ${maxLimit} ${maxLimit === 1 ? "member" : "members"} allowed`;
-      } else {
-        limitHintEl.hidden = true;
-        limitHintEl.textContent = "";
-      }
+      limitHintEl.hidden = true;
+      limitHintEl.textContent = "";
     }
 
     const todayIso = getTodayIso();
@@ -3198,6 +3193,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     syncModalGuestsStateFromDom();
     renderModalGuestCards();
+  });
+
+  document.getElementById("modalGuestsMinusBtn")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("modalGuestsCountInput");
+    if (!inp) return;
+    const cur = Math.max(1, Number(inp.value || 1));
+    if (cur > 1) {
+      inp.value = String(cur - 1);
+      syncModalGuestsStateFromDom();
+      renderModalGuestCards();
+    }
+  });
+
+  document.getElementById("modalGuestsPlusBtn")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("modalGuestsCountInput");
+    if (!inp) return;
+    const maxLimit = Math.max(1, Number(inp.max || 30));
+    const cur = Math.max(1, Number(inp.value || 1));
+    if (cur < maxLimit) {
+      inp.value = String(cur + 1);
+      syncModalGuestsStateFromDom();
+      renderModalGuestCards();
+    } else {
+      showUserCenterAlert(`Maximum ${maxLimit} ${maxLimit === 1 ? "guest is" : "guests are"} allowed for the selected transport mode.`, "Guest Limit Reached");
+    }
   });
 
   document.getElementById("modalTourInBtn")?.addEventListener("click", (e) => {

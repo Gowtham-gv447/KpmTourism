@@ -2320,18 +2320,21 @@ body.intro-running .logo-link .logo-img {
   flex: 1;
   min-height: 0;
   height: 100%;
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
 }
 
 .tours-split-box .room-accordion-col {
   min-height: 0;
   height: 100%;
+  max-height: 100%;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
 
 .tours-split-box .room-preview-card {
   height: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;

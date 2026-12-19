@@ -2336,9 +2336,42 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 10px;
+}
+
+.ana-visitor-head-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.ana-log-nav-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d4b896;
+  border-radius: 6px;
+  background: #fffaf2;
+  color: #5c0e14;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.ana-log-nav-btn:hover {
+  background: #5c0e14;
+  border-color: #5c0e14;
+  color: #ffffff;
 }
 
 .ana-visitor-table-wrap {

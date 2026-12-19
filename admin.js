@@ -3467,6 +3467,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let cachedAnalytics = { totalViews: 0, uniqueVisitors: 0, views: [] };
   let analyticsMode = "24h";
   let analyticsHighlight = null;
+  let visitorLogDate = "";
 
   function renderAnalyticsChart() {
     const wrap = document.getElementById("analyticsChartWrap");
@@ -3477,6 +3478,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const n = new Date();
       dateInp.value = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
     }
+    if (!visitorLogDate) visitorLogDate = dateInp.value;
     const selDate = dateInp.value;
     const selMonth = selDate.slice(0, 7);
     const dateTextEl = document.getElementById("analyticsDateText");
@@ -3570,46 +3572,90 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     `;
 
+    renderVisitorLog();
+  }
+
+  function shiftVisitorLogDate(deltaDays) {
+    const base = visitorLogDate || document.getElementById("analyticsDateInput")?.value || (() => {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    })();
+    const [y, m, d] = base.split("-").map(Number);
+    const next = new Date(y, m - 1, d + deltaDays);
+    visitorLogDate = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+    renderVisitorLog();
+  }
+
+  function renderVisitorLog() {
     const listWrap = document.getElementById("analyticsVisitorListWrap");
-    if (listWrap) {
-      filteredEvents.sort((a, b) => String(b.viewedAt || "").localeCompare(String(a.viewedAt || "")));
-      listWrap.innerHTML = `
-        <div class="ana-visitor-head">
-          <strong style="font-size:13.5px; color:var(--bg-maroon);">Visitor Log (${analyticsMode === "24h" ? escapeAttr(selDate) : escapeAttr(selMonth)})</strong>
-          <span class="helper-text" style="margin:0;">${filteredEvents.length} ${filteredEvents.length === 1 ? "visit" : "visits"} · IP masked for privacy</span>
-        </div>
-        ${filteredEvents.length ? `
-          <div class="ana-visitor-table-wrap">
-            <table class="ana-visitor-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Time (IST)</th>
-                  <th>Device / Browser</th>
-                  <th>Masked IP Address</th>
-                  <th>Visitor ID</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${filteredEvents.map((ev, i) => {
-                  const dt = ev.viewedAt ? new Date(ev.viewedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : "—";
-                  const shortVid = String(ev.visitorId || "").slice(0, 12) || "—";
-                  return `
-                    <tr>
-                      <td>${i + 1}</td>
-                      <td>${escapeAttr(dt)}</td>
-                      <td>${escapeAttr(ev.deviceInfo || "Unknown Device")}</td>
-                      <td><span class="ana-ip-pill">${escapeAttr(ev.ipAddress || "—")}</span></td>
-                      <td style="color:var(--gold-muted); font-size:11.5px;">${escapeAttr(shortVid)}</td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>
-        ` : `<p class="helper-text" style="margin:4px 0 0;">No user page visits recorded for this period.</p>`}
-      `;
+    if (!listWrap) return;
+
+    if (!visitorLogDate) {
+      const dateInp = document.getElementById("analyticsDateInput");
+      if (dateInp && dateInp.value) {
+        visitorLogDate = dateInp.value;
+      } else {
+        const n = new Date();
+        visitorLogDate = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+      }
     }
+
+    const dayEvents = (cachedAnalytics.views || []).filter((v) => {
+      if (!v.viewedAt) return false;
+      const d = new Date(v.viewedAt);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return iso === visitorLogDate;
+    });
+    dayEvents.sort((a, b) => String(b.viewedAt || "").localeCompare(String(a.viewedAt || "")));
+
+    const [vy, vm, vd] = visitorLogDate.split("-").map(Number);
+    const formattedLogDate = new Date(vy, vm - 1, vd).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const totalCount = dayEvents.length;
+
+    listWrap.innerHTML = `
+      <div class="ana-visitor-head">
+        <button type="button" id="anaLogPrevBtn" class="ana-log-nav-btn" title="Previous Day" aria-label="Previous Day">‹</button>
+        <div class="ana-visitor-head-center">
+          <strong style="font-size:13.5px; color:var(--bg-maroon);">Visitor Log (${escapeAttr(formattedLogDate)})</strong>
+          <span class="helper-text" style="margin:0;">${totalCount} ${totalCount === 1 ? "visit" : "visits"} · IP masked for privacy</span>
+        </div>
+        <button type="button" id="anaLogNextBtn" class="ana-log-nav-btn" title="Next Day" aria-label="Next Day">›</button>
+      </div>
+      ${totalCount ? `
+        <div class="ana-visitor-table-wrap">
+          <table class="ana-visitor-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time (IST)</th>
+                <th>Device / Browser</th>
+                <th>Masked IP Address</th>
+                <th>Visitor ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${dayEvents.map((ev, i) => {
+                const serialNo = totalCount - i;
+                const dt = ev.viewedAt ? new Date(ev.viewedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : "—";
+                const shortVid = String(ev.visitorId || "").slice(0, 12) || "—";
+                return `
+                  <tr>
+                    <td>${serialNo}</td>
+                    <td>${escapeAttr(dt)}</td>
+                    <td>${escapeAttr(ev.deviceInfo || "Unknown Device")}</td>
+                    <td><span class="ana-ip-pill">${escapeAttr(ev.ipAddress || "—")}</span></td>
+                    <td style="color:var(--gold-muted); font-size:11.5px;">${escapeAttr(shortVid)}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : `<p class="helper-text" style="margin:4px 0 0;">No user page visits recorded for ${escapeAttr(formattedLogDate)}.</p>`}
+    `;
+
+    listWrap.querySelector("#anaLogPrevBtn")?.addEventListener("click", () => shiftVisitorLogDate(-1));
+    listWrap.querySelector("#anaLogNextBtn")?.addEventListener("click", () => shiftVisitorLogDate(1));
   }
 
   let anaCalView = null;
@@ -3673,6 +3719,7 @@ document.addEventListener("DOMContentLoaded", () => {
     pop.querySelectorAll("[data-ana-day]").forEach((btn) => {
       btn.addEventListener("click", () => {
         dateInp.value = btn.getAttribute("data-ana-day");
+        visitorLogDate = dateInp.value;
         pop.hidden = true;
         renderAnalyticsChart();
       });
@@ -3723,7 +3770,10 @@ document.addEventListener("DOMContentLoaded", () => {
       renderAnalyticsChart();
     });
   });
-  document.getElementById("analyticsDateInput")?.addEventListener("change", renderAnalyticsChart);
+  document.getElementById("analyticsDateInput")?.addEventListener("change", (e) => {
+    visitorLogDate = e.target.value;
+    renderAnalyticsChart();
+  });
   document.getElementById("refreshAnalyticsBtn")?.addEventListener("click", loadAnalytics);
 
   // Auto-refresh Admin bookings & availability every 5 seconds

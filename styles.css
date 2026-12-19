@@ -4191,8 +4191,8 @@ body.intro-running .logo-link .logo-img {
 }
 
 #tourAccordionList .room-acc-item.expanded .room-acc-body {
-  max-height: 620px;
-  overflow-y: auto;
+  max-height: none;
+  overflow-y: visible;
   padding-bottom: 16px;
 }
 

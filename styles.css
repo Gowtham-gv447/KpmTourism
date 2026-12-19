@@ -5477,6 +5477,70 @@ body.intro-running .logo-link .logo-img {
     font-size: 17px;
   }
 
+  /* Legal (Privacy Policy & Terms) Modal on mobile */
+  #legalModal {
+    padding: 24px 14px 40px;
+  }
+
+  .legal-modal-dialog {
+    width: 92vw;
+    max-width: 92vw;
+    max-height: 74vh;
+    max-height: 74dvh;
+    padding: 14px !important;
+    gap: 8px !important;
+  }
+
+  .legal-modal-head {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legal-modal-head .modal-close {
+    position: static !important;
+    flex-shrink: 0 !important;
+    font-size: 20px !important;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #legalModalTitle {
+    font-size: 16px !important;
+    line-height: 1.2;
+  }
+
+  .legal-tabs {
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+
+  .legal-tab-btn {
+    padding: 5px 10px;
+    font-size: 10.5px;
+  }
+
+  .legal-modal-body {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+
+  .legal-modal-body h3 {
+    font-size: 11.5px;
+    margin: 8px 0 3px;
+  }
+
+  .legal-modal-body p {
+    font-size: 10.5px;
+    line-height: 1.45;
+    margin: 0 0 6px;
+  }
+
   #bookingModal .modal-split-form {
     margin-top: 4px !important;
     flex: none !important;

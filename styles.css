@@ -5284,7 +5284,7 @@ body.intro-running .logo-link .logo-img {
     margin-top: 3px !important;
   }
 
-  .modal-split-body {
+  #bookingModal .modal-split-body {
     display: grid !important;
     grid-template-columns: minmax(0, 3fr) minmax(0, 7fr) !important;
     grid-template-rows: auto auto 1fr auto auto !important;
@@ -5295,9 +5295,99 @@ body.intro-running .logo-link .logo-img {
     overflow-y: auto !important;
   }
 
-  .modal-left-pane,
-  .modal-right-pane {
+  #bookingModal .modal-left-pane,
+  #bookingModal .modal-right-pane {
     display: contents !important;
+  }
+
+  /* Clean mobile layout for Complete Your Payment (#paymentModal) */
+  #paymentModal .modal-split-body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin-top: 6px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+  }
+
+  #paymentModal .modal-right-pane {
+    order: 1;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    overflow: visible !important;
+    flex-shrink: 0 !important;
+  }
+
+  #paymentModal .modal-left-pane {
+    order: 2;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    overflow: visible !important;
+    flex-shrink: 0 !important;
+  }
+
+  #paymentModal .payment-method-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  #paymentModal .payment-method-tab {
+    padding: 7px 6px;
+    font-size: 10.5px;
+    border-radius: 6px;
+    text-align: center;
+  }
+
+  #paymentModal .payment-method-panel {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  #paymentModal .payment-method-panel strong {
+    font-size: 11.5px !important;
+  }
+
+  #paymentModal .payment-method-panel p,
+  #paymentModal .payment-field {
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  #paymentModal .payment-qr-img {
+    width: 96px;
+    height: 96px;
+  }
+
+  #paymentModal .payment-upi-box {
+    padding: 8px;
+    gap: 10px;
+  }
+
+  #paymentModal .payment-upi-info {
+    min-width: 0;
+    gap: 6px;
+  }
+
+  #paymentModal .payment-upi-id-row {
+    font-size: 10.5px;
+    padding: 4px 8px;
+  }
+
+  #paymentModal .payment-field input,
+  #paymentModal .payment-field select {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+
+  #paymentModal #paymentBackBtn,
+  #paymentModal #paymentConfirmBtn {
+    font-size: 11px;
+    padding: 8px 12px;
+    justify-content: center;
   }
 
   .confirm-summary-card {

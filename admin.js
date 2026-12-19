@@ -259,7 +259,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const availCount = Math.max(0, totalR - bookedCount);
     const summaryEl = document.getElementById("inventorySummary");
     if (summaryEl) {
-      summaryEl.textContent = `Total Rooms: ${totalR} | Booked / Locked: ${bookedCount} | Available: ${availCount}`;
+      summaryEl.textContent = `Total Rooms: ${totalR} | Locked: ${bookedCount} | Available: ${availCount}`;
     }
 
     renderCompareAvailabilityGrid();

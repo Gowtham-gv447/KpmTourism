@@ -4747,18 +4747,18 @@ body.intro-running .logo-link .logo-img {
   }
 
   .hero-eyebrow {
-    font-size: 7.5px;
-    letter-spacing: 1px;
+    font-size: 7px;
+    letter-spacing: 0.9px;
   }
 
   .hero-title {
-    font-size: 18px;
+    font-size: 15px;
     line-height: 1.12;
   }
 
   .hero-subtitle {
-    font-size: 10px;
-    line-height: 1.35;
+    font-size: 9px;
+    line-height: 1.3;
   }
 
   #heroCtaBtn {
@@ -4857,8 +4857,8 @@ body.intro-running .logo-link .logo-img {
   .custom-eyebrow,
   .facilities-eyebrow,
   .price-label {
-    font-size: 9.5px;
-    letter-spacing: 1.2px;
+    font-size: 7.5px;
+    letter-spacing: 1px;
   }
 
   .section-heading,
@@ -4868,15 +4868,15 @@ body.intro-running .logo-link .logo-img {
   .darshan-heading,
   .custom-title,
   .facilities-title {
-    font-size: 24px;
-    line-height: 1.18;
+    font-size: 17px;
+    line-height: 1.15;
   }
 
   .packages-subtitle,
   .darshan-desc,
   .custom-desc {
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: 9.5px;
+    line-height: 1.35;
   }
 
   #resSecSubtitle {
@@ -5926,11 +5926,11 @@ body.intro-running .logo-link .logo-img {
   }
 
   .hero-title {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .hero-subtitle {
-    font-size: 9.5px;
+    font-size: 8.5px;
   }
 
   .section-heading,
@@ -5940,7 +5940,7 @@ body.intro-running .logo-link .logo-img {
   .darshan-heading,
   .custom-title,
   .facilities-title {
-    font-size: 21px;
+    font-size: 15.5px;
   }
 
   .category-tab-title {

@@ -4554,14 +4554,14 @@ body.intro-running .logo-link .logo-img {
     line-height: 1.45;
   }
 
-  /* Top bar: left-aligned [Email icon] [Location icon], then full Phone number on same single line */
+  /* Top bar: left-aligned [Email + text] [Location icon] [Phone + text] in compact footer font */
   .top-utility-bar {
-    min-height: 32px;
-    font-size: 10.5px;
+    min-height: 28px;
+    font-size: 7.5px;
   }
 
   .top-utility-inner {
-    padding: 4px 12px;
+    padding: 3px 10px;
     justify-content: flex-start;
   }
 
@@ -4574,27 +4574,37 @@ body.intro-running .logo-link .logo-img {
     justify-content: flex-start;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 8px;
-    font-size: 10.5px;
+    gap: 6px;
+    font-size: 7.5px;
   }
 
-  .top-utility-addr,
-  .top-utility-email .top-utility-text {
+  .top-utility-addr {
     display: none;
   }
 
   .top-utility-email {
     order: 1;
+    width: auto;
+    height: 22px;
+    padding: 0 6px;
+    gap: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(245, 230, 211, 0.28);
+    min-width: 0;
+  }
+
+  .top-utility-email .top-utility-text {
+    display: inline;
+    font-size: 7.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .top-utility-map {
     order: 2;
-  }
-
-  .top-utility-email,
-  .top-utility-map {
-    width: 26px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     justify-content: center;
     border-radius: 999px;
     border: 1px solid rgba(245, 230, 211, 0.28);
@@ -4604,9 +4614,9 @@ body.intro-running .logo-link .logo-img {
   .top-utility-phone {
     order: 3;
     width: auto;
-    height: 24px;
-    padding: 0 8px;
-    gap: 5px;
+    height: 22px;
+    padding: 0 6px;
+    gap: 4px;
     border-radius: 999px;
     border: 1px solid rgba(245, 230, 211, 0.28);
     flex-shrink: 0;
@@ -4615,13 +4625,13 @@ body.intro-running .logo-link .logo-img {
 
   .top-utility-phone .top-utility-text {
     display: inline;
-    font-size: 10.5px;
+    font-size: 7.5px;
     white-space: nowrap;
   }
 
   .top-utility-item svg {
-    width: 12px;
-    height: 12px;
+    width: 10px;
+    height: 10px;
   }
 
   /* Header: Logo left, 4 nav links flush right in ONE row (grid-locked); 2 category tabs below */

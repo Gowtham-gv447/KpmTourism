@@ -4790,8 +4790,17 @@ body.intro-running .logo-link .logo-img {
   .packages-subtitle,
   .darshan-desc,
   .custom-desc {
-    font-size: 12.5px;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  #resSecSubtitle {
+    font-size: clamp(7px, 2.1vw, 10px);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .residency-section,
@@ -4799,8 +4808,148 @@ body.intro-running .logo-link .logo-img {
   .packages-section,
   .custom-section,
   .facilities-section {
-    padding: 36px 18px;
-    gap: 20px;
+    padding: 26px 12px;
+    gap: 14px;
+  }
+
+  .residency-section .packages-header {
+    gap: 4px;
+  }
+
+  .residency-section .split-box-frame {
+    padding: 8px;
+  }
+
+  /* Keep Residency left-right 2-column split on mobile just like PC */
+  .residency-split-equal {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .residency-split-equal .residency-form-card {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .residency-split-equal .room-tabs-bar {
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+
+  .residency-split-equal .room-tab-btn,
+  .residency-split-equal .toggle-pill,
+  .residency-split-equal .addon-chip {
+    font-size: 9px;
+    padding: 4px 6px;
+  }
+
+  .residency-split-equal .stay-dates-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .residency-split-equal .stay-date-btn {
+    padding: 4px 6px;
+    font-size: 9px;
+  }
+
+  .residency-split-equal .residency-form-head {
+    gap: 4px;
+  }
+
+  .residency-split-equal .residency-form-title {
+    font-size: 13px;
+    line-height: 1.15;
+  }
+
+  .residency-split-equal .residency-form-subtitle {
+    font-size: 9.5px;
+  }
+
+  .residency-split-equal .availability-badge {
+    font-size: 8.5px;
+    padding: 2px 5px;
+  }
+
+  .residency-split-equal .room-meta-grid,
+  .residency-split-equal .room-pref-guests-grid,
+  .residency-split-equal .addons-grid {
+    gap: 4px;
+  }
+
+  .residency-split-equal .form-label,
+  .residency-split-equal .field-label,
+  .residency-split-equal .room-meta-label,
+  .residency-split-equal .room-meta-value,
+  .residency-split-equal label,
+  .residency-split-equal p,
+  .residency-split-equal li {
+    font-size: 9px;
+    line-height: 1.3;
+  }
+
+  .residency-split-equal input,
+  .residency-split-equal select {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+
+  .residency-split-equal .room-booking-footer {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  .residency-split-equal .price-value {
+    font-size: 14px;
+  }
+
+  .residency-split-equal .price-strike {
+    font-size: 10px;
+  }
+
+  .residency-split-equal .room-booking-footer .btn {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+
+  .residency-split-equal .room-booked-stamp {
+    font-size: 14px;
+  }
+
+  .residency-split-equal .room-booked-stamp.is-footer-stamp {
+    font-size: 10px;
+  }
+
+  .residency-split-equal .residency-media-card {
+    height: 100%;
+  }
+
+  .residency-split-equal .room-media-full {
+    height: 100%;
+    min-height: 200px;
+    aspect-ratio: auto;
+  }
+
+  .residency-split-equal .photo-nav-strip {
+    width: 22px;
+    font-size: 15px;
+  }
+
+  .residency-split-equal .room-photo-caption {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+
+  .residency-split-equal .room-media-empty {
+    font-size: 9.5px;
+    padding: 8px;
+  }
+
+  .residency-split-equal .room-media-empty-icon {
+    font-size: 20px;
   }
 
   /* Darshan, packages & custom cards */

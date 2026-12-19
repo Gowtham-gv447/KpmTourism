@@ -5252,13 +5252,19 @@ body.intro-running .logo-link .logo-img {
     width: 100%;
     max-width: 94vw;
     height: auto;
-    max-height: 72vh;
-    max-height: 72dvh;
+    max-height: 76vh;
+    max-height: 76dvh;
     padding: 12px;
     margin: auto;
+    overflow-y: auto !important;
   }
 
   .modal-frozen-header {
+    position: sticky;
+    top: -12px;
+    z-index: 10;
+    background-color: var(--bg-page);
+    padding-top: 4px;
     padding-bottom: 4px;
     gap: 6px;
   }
@@ -5280,8 +5286,10 @@ body.intro-running .logo-link .logo-img {
     font-size: 17px;
   }
 
-  .modal-split-form {
-    margin-top: 3px !important;
+  #bookingModal .modal-split-form {
+    margin-top: 4px !important;
+    flex: none !important;
+    overflow: visible !important;
   }
 
   #bookingModal .modal-split-body {
@@ -5290,9 +5298,9 @@ body.intro-running .logo-link .logo-img {
     grid-template-rows: auto !important;
     gap: 8px 6px !important;
     align-items: start;
-    flex: 1 1 auto !important;
+    flex: none !important;
     min-height: 0 !important;
-    overflow-y: auto !important;
+    overflow: visible !important;
   }
 
   #bookingModal .modal-left-pane,

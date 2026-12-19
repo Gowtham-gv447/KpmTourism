@@ -938,7 +938,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   applySiteTexts();
 
   // Hero Background Auto-Swipe (Right -> Left, supports Images & Videos, per active tab)
-  function initHeroSlideshow() {
+  let lastRenderedHeroSig = "";
+  function initHeroSlideshow(force = false) {
     const slidesWrap = document.getElementById("heroBgSlides");
     if (!slidesWrap) return;
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
@@ -957,12 +958,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       .filter((m) => m.url);
     if (!items.length) items.push({ url: "assets/acea1.png", type: "image" });
     const intervalMs = Math.max(1, Number(st.heroSlideSeconds || 3)) * 1000;
+    const nextRenderSig = JSON.stringify({ items, intervalMs });
+    if (!force && nextRenderSig === lastRenderedHeroSig && slidesWrap.children.length) {
+      return;
+    }
+    lastRenderedHeroSig = nextRenderSig;
+
+    slidesWrap.querySelectorAll("video").forEach((v) => {
+      try { v.pause(); } catch {}
+    });
 
     slidesWrap.innerHTML = items
       .map((m, idx) => {
-        const cls = `hero-bg-slide ${idx === 0 ? "is-active" : ""}`;
+        const isFirst = idx === 0;
+        const cls = `hero-bg-slide ${isFirst ? "is-active" : ""}`;
         if (m.type === "video") {
-          return `<video src="${escapeHtml(m.url)}" class="${cls}" autoplay muted ${items.length === 1 ? "loop" : ""} playsinline preload="auto"></video>`;
+          const autoAttrs = isFirst ? "autoplay" : "";
+          const loopAttr = items.length === 1 ? "loop" : "";
+          const preloadAttr = isFirst ? "auto" : "metadata";
+          return `<video src="${escapeHtml(m.url)}" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="${preloadAttr}"></video>`;
         }
         return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
       })
@@ -1019,11 +1033,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!currentEl) return;
 
       if (currentEl.tagName === "VIDEO") {
-        try { currentEl.currentTime = 0; } catch {}
-        currentEl.play?.().catch(() => {});
         if (slideEls.length > 1) {
+          try { currentEl.currentTime = 0; } catch {}
           currentEl.onended = () => advanceHeroSlide();
         }
+        currentEl.play?.().catch(() => {});
       } else if (slideEls.length > 1) {
         heroSlideTimer = setTimeout(advanceHeroSlide, intervalMs);
       }
@@ -2906,6 +2920,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Live background sync every 5 seconds (updates all Admin changes & bookings cleanly without ever reverting to defaults)
   let lastLiveHeroSig = JSON.stringify({
     h: siteData.siteTexts?.heroImages || [],
+    ht: siteData.siteTexts?.heroToursImages || [],
     s: siteData.siteTexts?.heroSlideSeconds || 3,
   });
   let lastLiveFullSig = JSON.stringify({
@@ -2950,6 +2965,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const nextHeroSig = JSON.stringify({
         h: siteData.siteTexts?.heroImages || [],
+        ht: siteData.siteTexts?.heroToursImages || [],
         s: siteData.siteTexts?.heroSlideSeconds || 3,
       });
       if (nextHeroSig !== lastLiveHeroSig) {

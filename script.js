@@ -3086,7 +3086,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const isHeader = btn.getAttribute("data-book-header") === "true";
         if (isHeader) {
           const targetId = activeCategory === "tours" ? "toursBookingBox" : "residencyBookingForm";
-          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          const targetEl = document.getElementById(targetId);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            targetEl.classList.remove("booking-focus-pulse");
+            void targetEl.offsetWidth;
+            targetEl.classList.add("booking-focus-pulse");
+            setTimeout(() => targetEl.classList.remove("booking-focus-pulse"), 1100);
+          }
           return;
         }
         openModal(
@@ -3651,6 +3658,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderFooterContact();
   bindDynamicBookButtons();
   switchCategory("residency");
+  document.body.classList.add("site-hydrated");
 
   // Track page view silently
   try {

@@ -188,6 +188,35 @@ button {
   }
 }
 
+.hero-intro,
+.hero-footnote,
+.category-bar {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+body.site-hydrated .hero-intro,
+body.site-hydrated .hero-footnote,
+body.site-hydrated .category-bar {
+  opacity: 1;
+}
+
+.booking-focus-pulse {
+  animation: bookingFocusPulse 1s ease-out;
+}
+
+@keyframes bookingFocusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(197, 151, 56, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(197, 151, 56, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(197, 151, 56, 0);
+  }
+}
+
 .eyebrow {
   font-size: 11px;
   font-weight: 400;

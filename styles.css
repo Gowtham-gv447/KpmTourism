@@ -5158,8 +5158,9 @@ body.intro-running .logo-link .logo-img {
   }
 
   .tours-split-box .package-price-value {
-    font-size: 20px;
+    font-size: 22px;
     line-height: 1.15;
+    font-weight: 700;
   }
 
   .tours-split-box .room-accordion-col {

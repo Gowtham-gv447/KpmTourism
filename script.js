@@ -897,7 +897,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ].filter(Boolean)
       : [
           ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
-          meta?.duration ? ["Trip Duration", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
+          meta?.duration ? ["Temple Visits", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
           !meta?.duration && meta?.temples ? ["Temples", meta.temples] : null,
           transportRowValue ? ["Transport Mode", transportRowValue] : null,
           allowedText ? ["Guest Limit", allowedText] : null,

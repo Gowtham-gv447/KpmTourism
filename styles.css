@@ -4799,17 +4799,19 @@ body.intro-running .logo-link .logo-img {
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    font-size: 9px;
+    font-size: 7px;
+    margin-top: auto;
   }
 
   .hero-location {
-    font-size: 8.5px;
-    letter-spacing: 0.6px;
+    font-size: 7px;
+    letter-spacing: 0.4px;
     text-align: left;
+    white-space: nowrap;
   }
 
   .hero-scroll {
-    font-size: 9px;
+    font-size: 7px;
     white-space: nowrap;
     text-align: right;
     flex-shrink: 0;

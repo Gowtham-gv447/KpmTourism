@@ -498,6 +498,45 @@ document.addEventListener("DOMContentLoaded", async () => {
     drawAadhaarCropper();
   }
 
+  const GOVT_ID_CONFIGS = {
+    Aadhaar: {
+      label: "Aadhaar Number",
+      placeholder: "Enter 12-digit Aadhaar",
+      maxlength: 14,
+      inputmode: "numeric",
+      pattern: "\\d{4}\\s\\d{4}\\s\\d{4}",
+      title: "Enter 12-digit Aadhaar number (XXXX XXXX XXXX)",
+      format: (raw) => String(raw || "").replace(/\D/g, "").slice(0, 12).replace(/(\d{4})(?=\d)/g, "$1 "),
+    },
+    "Driving License": {
+      label: "Driving License No.",
+      placeholder: "Enter DL No. (e.g. TN0120200012345)",
+      maxlength: 16,
+      inputmode: "text",
+      pattern: "[A-Z]{2}[0-9]{2}[A-Z0-9]{11,12}",
+      title: "Enter valid Indian Driving License (15-16 chars: 2 letters + 2 digits + 11-12 alphanumeric)",
+      format: (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16),
+    },
+    "Voter ID": {
+      label: "Voter ID Number",
+      placeholder: "Enter Voter ID (e.g. ABC1234567)",
+      maxlength: 10,
+      inputmode: "text",
+      pattern: "[A-Z]{3}[0-9]{7}",
+      title: "Enter valid 10-character Voter ID (3 letters followed by 7 digits)",
+      format: (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10),
+    },
+    Passport: {
+      label: "Passport Number",
+      placeholder: "Enter Passport No. (e.g. A1234567)",
+      maxlength: 8,
+      inputmode: "text",
+      pattern: "[A-Z][0-9]{7}",
+      title: "Enter valid 8-character Indian Passport number (1 letter followed by 7 digits)",
+      format: (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8),
+    },
+  };
+
   function syncModalGuestsStateFromDom() {
     const listEl = document.getElementById("guestDetailsList");
     if (!listEl) return;
@@ -507,6 +546,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         name: card.querySelector("[data-g-name]")?.value ?? prev.name ?? "",
         age: card.querySelector("[data-g-age]")?.value ?? prev.age ?? "",
         gender: card.querySelector("[data-g-gender]")?.value ?? prev.gender ?? "",
+        idType: card.querySelector("[data-g-id-type]")?.value ?? prev.idType ?? "Aadhaar",
         aadhaar: card.querySelector("[data-g-aadhaar]")?.value ?? prev.aadhaar ?? "",
         phone: card.querySelector("[data-g-phone]")?.value ?? prev.phone ?? "",
         email: card.querySelector("[data-g-email]")?.value ?? prev.email ?? "",
@@ -530,7 +570,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (modalPrimaryGuestIdx >= count) modalPrimaryGuestIdx = 0;
 
     while (modalGuestsState.length < count) {
-      modalGuestsState.push({ name: "", age: "", gender: "", aadhaar: "", phone: "", email: "", address: "", aadhaarPhotoUrl: "", aadhaarPhotoName: "" });
+      modalGuestsState.push({ name: "", age: "", gender: "", idType: "Aadhaar", aadhaar: "", phone: "", email: "", address: "", aadhaarPhotoUrl: "", aadhaarPhotoName: "" });
     }
 
     const isTourModal = pendingBookingType === "TOUR";
@@ -574,6 +614,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           </div>
         `;
       }
+      const idType = GOVT_ID_CONFIGS[g.idType] ? g.idType : "Aadhaar";
+      const idCfg = GOVT_ID_CONFIGS[idType];
       return `
         <div class="guest-card ${isPrimary ? "is-primary" : ""}" data-guest-idx="${idx}">
           <div class="guest-card-head">
@@ -586,15 +628,24 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="guest-card-grid">
             <label class="form-field">
               <span>Full Name <span style="color:#b91c1c;">*</span></span>
-              <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter your name" required />
+              <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter Name" required />
             </label>
             <label class="form-field">
               <span>Age <span style="color:#b91c1c;">*</span></span>
-              <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="1 - 99" required />
+              <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="Enter Age" required />
             </label>
             <label class="form-field">
-              <span>Aadhaar Number <span style="color:#b91c1c;">*</span></span>
-              <input type="text" data-g-aadhaar inputmode="numeric" maxlength="14" pattern="\\d{4}\\s\\d{4}\\s\\d{4}" title="Enter 12-digit Aadhaar number (XXXX XXXX XXXX)" value="${escapeHtml(g.aadhaar || "")}" placeholder="1234 5678 9012" required />
+              <span>Govt ID Type <span style="color:#b91c1c;">*</span></span>
+              <select data-g-id-type="${idx}" required>
+                <option value="Aadhaar" ${idType === "Aadhaar" ? "selected" : ""}>Aadhaar Card</option>
+                <option value="Driving License" ${idType === "Driving License" ? "selected" : ""}>Driving License</option>
+                <option value="Voter ID" ${idType === "Voter ID" ? "selected" : ""}>Voter ID</option>
+                <option value="Passport" ${idType === "Passport" ? "selected" : ""}>Passport</option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span>${escapeHtml(idCfg.label)} <span style="color:#b91c1c;">*</span></span>
+              <input type="text" data-g-aadhaar data-id-idx="${idx}" inputmode="${idCfg.inputmode}" maxlength="${idCfg.maxlength}" pattern="${idCfg.pattern}" title="${escapeHtml(idCfg.title)}" value="${escapeHtml(g.aadhaar || "")}" placeholder="${escapeHtml(idCfg.placeholder)}" required />
             </label>
           </div>
           ${isPrimary ? `
@@ -612,18 +663,18 @@ document.addEventListener("DOMContentLoaded", async () => {
               <input type="text" data-g-address maxlength="40" value="${escapeHtml(g.address || "")}" placeholder="Full residential address (max 40 chars)" />
             </label>
             <div class="form-field guest-aadhaar-upload-field">
-              <span>Aadhaar Photo (Primary Guest)</span>
+              <span>Govt ID Photo (Primary Guest)</span>
               <div class="guest-aadhaar-upload-box">
                 <input type="file" data-g-aadhaar-photo="${idx}" accept="image/*" hidden />
                 ${g.aadhaarPhotoUrl ? `
                   <div class="guest-aadhaar-preview">
-                    <img src="${escapeHtml(g.aadhaarPhotoUrl.startsWith("http") ? g.aadhaarPhotoUrl : `${API_BASE_URL}${g.aadhaarPhotoUrl}`)}" alt="Aadhaar preview" />
-                    <span class="guest-aadhaar-filename">${escapeHtml(g.aadhaarPhotoName || "Aadhaar uploaded")}</span>
+                    <img src="${escapeHtml(g.aadhaarPhotoUrl.startsWith("http") ? g.aadhaarPhotoUrl : `${API_BASE_URL}${g.aadhaarPhotoUrl}`)}" alt="Govt ID preview" />
+                    <span class="guest-aadhaar-filename">${escapeHtml(g.aadhaarPhotoName || "ID Photo uploaded")}</span>
                     <button type="button" class="guest-aadhaar-clear" data-g-aadhaar-clear="${idx}" title="Remove photo">✕</button>
                   </div>
                 ` : `
                   <button type="button" class="guest-aadhaar-pick-btn" data-g-aadhaar-pick="${idx}">
-                    + Upload Aadhaar Photo (JPG / PNG)
+                    + Upload Govt ID Photo (JPG / PNG)
                   </button>
                 `}
               </div>
@@ -653,14 +704,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     });
 
+    listEl.querySelectorAll("[data-g-id-type]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const idx = Number(sel.getAttribute("data-g-id-type"));
+        syncModalGuestsStateFromDom();
+        if (modalGuestsState[idx]) {
+          modalGuestsState[idx].idType = sel.value;
+          modalGuestsState[idx].aadhaar = "";
+        }
+        renderModalGuestCards();
+      });
+    });
+
     listEl.querySelectorAll("[data-g-aadhaar]").forEach((inp) => {
-      const formatAadhaar = (raw) => {
-        const digits = String(raw || "").replace(/\D/g, "").slice(0, 12);
-        return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
-      };
-      inp.value = formatAadhaar(inp.value);
+      const idx = Number(inp.getAttribute("data-id-idx") || 0);
+      const idType = modalGuestsState[idx]?.idType || "Aadhaar";
+      const cfg = GOVT_ID_CONFIGS[idType] || GOVT_ID_CONFIGS.Aadhaar;
+      inp.value = cfg.format(inp.value);
       inp.addEventListener("input", () => {
-        const formatted = formatAadhaar(inp.value);
+        const formatted = cfg.format(inp.value);
         if (inp.value !== formatted) inp.value = formatted;
       });
     });
@@ -3151,7 +3213,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, ${g.gender || "-"}, Ph ${g.phone}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
           .join("; ")
       : guests
-          .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, Aadhaar ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
+          .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, ${g.idType || "Aadhaar"} ${g.aadhaar}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
           .join("; ");
     const tourDays = Math.max(1, diffNights(tourModalCheckIn, tourModalCheckOut || tourModalCheckIn) + 1);
     const tourComputedTotal =

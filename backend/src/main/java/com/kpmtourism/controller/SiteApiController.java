@@ -1081,7 +1081,7 @@ public class SiteApiController {
             Pattern emailPat = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
             Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
             Pattern guestsPat = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
-            Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+            Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*(Aadhaar|Driving License|Voter ID|Passport)\\s+([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
 
             int sNo = list.size();
             for (BookingRequest b : list) {
@@ -1177,7 +1177,7 @@ public class SiteApiController {
         Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern checkOutPat = Pattern.compile("(?:^|\\|\\s*)(?:Check-out|To):\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern guestsPat = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
-        Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+        Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*(Aadhaar|Driving License|Voter ID|Passport)\\s+([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
         Pattern tourGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*([^,]+),\\s*Ph\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
 
         for (BookingRequest b : list) {
@@ -1204,8 +1204,11 @@ public class SiteApiController {
                     String trimmed = part.trim();
                     Matcher sg = singleGuestPat.matcher(trimmed);
                     if (sg.matches()) {
-                        boolean isPrim = sg.group(4) != null && !sg.group(4).isBlank();
-                        guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest", "", isPrim && b.getPhone() != null ? b.getPhone() : "" });
+                        boolean isPrim = sg.group(5) != null && !sg.group(5).isBlank();
+                        String idTypeLabel = sg.group(3).trim();
+                        String idVal = sg.group(4).trim();
+                        String formattedId = "Aadhaar".equalsIgnoreCase(idTypeLabel) ? idVal : (idTypeLabel + ": " + idVal);
+                        guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), formattedId, isPrim ? "Primary" : "Guest", "", isPrim && b.getPhone() != null ? b.getPhone() : "" });
                         continue;
                     }
                     Matcher tg = tourGuestPat.matcher(trimmed);
@@ -1237,7 +1240,7 @@ public class SiteApiController {
                 String fullPhotoUrl = rawPhoto.isEmpty() ? ""
                         : (rawPhoto.startsWith("http") || baseOrigin.isEmpty() ? rawPhoto : baseOrigin + rawPhoto);
                 String aadhaarDigits = g[2].replaceAll("\\D", "");
-                String formattedAadhaar = aadhaarDigits.length() == 12
+                String formattedAadhaar = !g[2].contains(":") && aadhaarDigits.length() == 12
                         ? aadhaarDigits.substring(0, 4) + "-" + aadhaarDigits.substring(4, 8) + "-" + aadhaarDigits.substring(8, 12)
                         : g[2];
                 String additionalGuestInfo = !isPrim
@@ -1423,7 +1426,7 @@ public class SiteApiController {
         List<String[]> guestRows = new ArrayList<>();
         String rawNotes = b.getNotes() != null ? b.getNotes().trim() : "";
         Matcher gm = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(rawNotes);
-        Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+        Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*(Aadhaar|Driving License|Voter ID|Passport)\\s+([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
         if (gm.find()) {
             for (String part : gm.group(1).split("\\s*;\\s*")) {
                 Matcher sg = singleGuestPat.matcher(part.trim());

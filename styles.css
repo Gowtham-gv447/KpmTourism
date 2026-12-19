@@ -4070,8 +4070,8 @@ body.intro-running .logo-link .logo-img {
 
 .guest-card-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 1.3fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 10px;
 }
 
 .guest-contact-grid {

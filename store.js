@@ -163,6 +163,7 @@ const DEFAULT_SITE_DATA = {
     netbankingEnabled: true,
     payAtPropertyEnabled: true,
     advancePercent: 100,
+    razorpayKeyId: "",
     paymentNote: "Select your preferred payment method below to complete your booking.",
   },
 };

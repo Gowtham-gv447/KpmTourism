@@ -3867,6 +3867,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setVal("payAdvancePercent", String(pct));
     syncAdvancePaymentUi(pct);
     setVal("payQrUrl", ps.qrImageUrl || "");
+    setVal("payRazorpayKeyId", ps.razorpayKeyId || "");
     setVal("payNote", ps.paymentNote || "");
   }
 
@@ -3883,6 +3884,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ps.payeeName = getVal("payPayeeName");
     ps.advancePercent = Math.min(100, Math.max(1, Number(getVal("payAdvancePercent") || 100)));
     ps.qrImageUrl = getVal("payQrUrl");
+    ps.razorpayKeyId = getVal("payRazorpayKeyId");
     ps.paymentNote = getVal("payNote");
   }
 
@@ -3924,7 +3926,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setUnsavedChanges(true);
   });
 
-  ["payUpiId", "payPayeeName", "payQrUrl", "payNote"].forEach((id) => {
+  ["payUpiId", "payPayeeName", "payQrUrl", "payRazorpayKeyId", "payNote"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", () => {
       collectPaymentSettings();
       setUnsavedChanges(true);

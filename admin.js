@@ -4001,8 +4001,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return `
         <div class="compare-room-card">
           <div class="compare-room-head">
-            <span class="compare-room-name">${escapeHtml(r.name || `Room ${idx + 1}`)}</span>
-            <span class="compare-room-badge ${isFullLocked ? "is-locked" : ""}">${escapeHtml(badgeText)}</span>
+            <span class="compare-room-name">${escapeAttr(r.name || `Room ${idx + 1}`)}</span>
+            <span class="compare-room-badge ${isFullLocked ? "is-locked" : ""}">${escapeAttr(badgeText)}</span>
           </div>
           <div class="compare-cal-dow">
             <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>

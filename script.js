@@ -3076,7 +3076,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.addEventListener("click", () => {
         const isHeader = btn.getAttribute("data-book-header") === "true";
         if (isHeader) {
-          const targetId = activeCategory === "tours" ? "packages" : "residencyBookingForm";
+          const targetId = activeCategory === "tours" ? "toursBookingBox" : "residencyBookingForm";
           document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
           return;
         }

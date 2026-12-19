@@ -2304,6 +2304,79 @@ body.intro-running .logo-link .logo-img {
   padding: 26px;
   min-height: 780px;
   box-shadow: 0 8px 28px rgba(101, 20, 20, 0.05);
+  scroll-margin-top: 14px;
+}
+
+.tours-split-box {
+  height: 680px;
+  min-height: 680px;
+  max-height: 680px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tours-split-box > .residency-split {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  align-items: stretch;
+}
+
+.tours-split-box .room-accordion-col {
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.tours-split-box .room-preview-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tours-split-box .room-photo-stage {
+  height: 270px;
+  flex: 0 0 270px;
+}
+
+.tours-split-box .room-price-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tours-split-box .tour-covered-chips {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+
+.tours-split-box .room-booking-footer {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+  .tours-split-box {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tours-split-box .room-accordion-col,
+  .tours-split-box .room-preview-card,
+  .tours-split-box .room-price-panel,
+  .tours-split-box .tour-covered-chips {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 .packages-section {

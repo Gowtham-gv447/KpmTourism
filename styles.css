@@ -5239,9 +5239,26 @@ body.intro-running .logo-link .logo-img {
     font-size: 11.5px;
   }
 
-  /* Modals, confirmation & popups */
+  /* Modals, confirmation & popups: centered with clear top/bottom & left/right gap */
+  .modal-backdrop {
+    padding: 28px 14px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal,
+  #bookingModal .modal.modal-booking-split,
+  #paymentModal .modal.modal-booking-split {
+    width: 100%;
+    max-width: 94vw;
+    height: auto;
+    max-height: 78vh;
+    padding: 14px;
+    margin: auto;
+  }
+
   .modal-title {
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1.2;
   }
 

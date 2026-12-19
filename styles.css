@@ -4906,8 +4906,9 @@ body.intro-running .logo-link .logo-img {
     line-height: 1.35;
   }
 
-  #resSecSubtitle {
-    font-size: clamp(7px, 2.1vw, 10px);
+  #resSecSubtitle,
+  #toursSecSubtitle {
+    font-size: clamp(6.2px, 1.85vw, 8.8px);
     line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;

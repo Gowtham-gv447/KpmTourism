@@ -1147,6 +1147,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.setAttribute("aria-selected", String(isMatch));
     });
 
+  function syncHeroCtaVisibility(st, category = activeCategory) {
+    if (!heroCtaBtn) return;
+    const showCta = category === "tours" ? st.showToursHeroCta !== false : st.showHeroCta !== false;
+    heroCtaBtn.hidden = !showCta;
+    heroCtaBtn.style.display = showCta ? "" : "none";
+  }
+
   function applySiteTexts() {
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
     const setTxt = (id, val) => {
@@ -1171,11 +1178,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (footerAboutEl && st.footerDesc !== undefined && st.footerDesc !== null) {
       footerAboutEl.innerHTML = `<p>${escapeHtml(st.footerDesc)}</p>`;
     }
-    if (heroCtaBtn) {
-      const showCta = st.showHeroCta !== false;
-      heroCtaBtn.hidden = !showCta;
-      heroCtaBtn.style.display = showCta ? "" : "none";
-    }
+    syncHeroCtaVisibility(st, activeCategory);
   }
   applySiteTexts();
 
@@ -1358,11 +1361,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       heroTitle.innerHTML = `<span>${escapeHtml(st.heroTitle ?? "Your Peaceful Stay in the Heart of Kanchipuram")}</span>`;
       heroSubtitle.innerHTML = `<span>${escapeHtml(siteData.residency.subtitle ?? "")}</span>`;
       heroCtaText.textContent = st.heroCtaText ?? "Explore Rooms & Villa";
-      if (heroCtaBtn) {
-        const showCta = st.showHeroCta !== false;
-        heroCtaBtn.hidden = !showCta;
-        heroCtaBtn.style.display = showCta ? "" : "none";
-      }
+      syncHeroCtaVisibility(st, "residency");
     } else {
       panelResidency.hidden = true;
       panelTours.hidden = false;
@@ -1372,10 +1371,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       heroTitle.innerHTML = `<span>${escapeHtml(st.toursHeroTitle ?? "Explore the Spiritual Heritage of Kanchipuram")}</span>`;
       heroSubtitle.innerHTML = `<span>${escapeHtml(st.toursHeroSubtitle ?? "A sacred city. A thousand stories. Discover timeless temples with thoughtfully planned tours and a welcoming stay.")}</span>`;
       heroCtaText.textContent = st.toursHeroCtaText ?? "Explore Packages";
-      if (heroCtaBtn) {
-        heroCtaBtn.hidden = false;
-        heroCtaBtn.style.display = "";
-      }
+      syncHeroCtaVisibility(st, "tours");
     }
 
     if (scrollTargetId) {

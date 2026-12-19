@@ -1136,6 +1136,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("txtToursHeroTitle").value = st.toursHeroTitle ?? "";
     document.getElementById("txtToursHeroSubtitle").value = st.toursHeroSubtitle ?? "";
     document.getElementById("txtToursHeroCta").value = st.toursHeroCtaText ?? "";
+    document.getElementById("txtShowToursHeroCta").checked = st.showToursHeroCta !== false;
     document.getElementById("txtToursSecEyebrow").value = st.toursSecEyebrow ?? "";
     document.getElementById("txtToursSecTitle").value = st.toursSecTitle ?? "";
     document.getElementById("txtToursSecSubtitle").value = st.toursSecSubtitle ?? "";
@@ -1291,6 +1292,7 @@ document.addEventListener("DOMContentLoaded", () => {
       toursHeroTitle: document.getElementById("txtToursHeroTitle").value.trim(),
       toursHeroSubtitle: document.getElementById("txtToursHeroSubtitle").value.trim(),
       toursHeroCtaText: document.getElementById("txtToursHeroCta").value.trim(),
+      showToursHeroCta: document.getElementById("txtShowToursHeroCta").checked,
       toursSecEyebrow: document.getElementById("txtToursSecEyebrow").value.trim(),
       toursSecTitle: document.getElementById("txtToursSecTitle").value.trim(),
       toursSecSubtitle: document.getElementById("txtToursSecSubtitle").value.trim(),

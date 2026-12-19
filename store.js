@@ -144,6 +144,7 @@ const DEFAULT_SITE_DATA = {
     toursHeroTitle: "Explore the Spiritual Heritage of Kanchipuram",
     toursHeroSubtitle: "A sacred city. A thousand stories. Discover timeless temples with thoughtfully planned tours and a welcoming stay.",
     toursHeroCtaText: "Explore Packages",
+    showToursHeroCta: true,
     toursSecEyebrow: "KANCHI TOURS & TRAVELS",
     toursSecTitle: "Plan your tailored temple tour.",
     toursSecSubtitle: "Select the temples you wish to visit and choose your preferred transport on the left.",

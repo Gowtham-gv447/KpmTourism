@@ -64,6 +64,8 @@ public class SiteApiController {
     private final TransactionTemplate txTemplate;
     private final Object siteWriteLock = new Object();
     private volatile Map<String, Object> cachedSiteData = null;
+    private volatile String activeResetOtp = null;
+    private volatile long activeResetOtpExpiryMs = 0L;
 
     private record CachedMedia(byte[] data, MediaType mediaType) {}
     private final Map<Long, CachedMedia> mediaCache = Collections.synchronizedMap(
@@ -510,6 +512,106 @@ public class SiteApiController {
                 }
             });
         }
+        invalidateSiteDataCache();
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    private String resolveAdminResetEmail() {
+        SiteSettings s = settingsRepo.findById(1L).orElse(null);
+        if (s != null) {
+            Map<String, Object> extras = readExtrasMap(s);
+            if (extras.get("bookingAlerts") instanceof Map<?, ?> alerts
+                    && alerts.get("emailIds") instanceof List<?> emailIds) {
+                for (Object item : emailIds) {
+                    if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
+                        String em = strVal(m.get("email"));
+                        if (!em.isBlank() && em.contains("@")) return em;
+                    }
+                }
+            }
+            if (s.getContactJson() != null) {
+                try {
+                    Map<String, Object> contact = mapper.readValue(s.getContactJson(), new TypeReference<>() {});
+                    String cEmail = strVal(contact.get("email"));
+                    if (!cEmail.isBlank() && cEmail.contains("@")) return cEmail;
+                } catch (Exception ignored) {}
+            }
+        }
+        return (mailFrom != null && mailFrom.contains("@")) ? mailFrom.trim() : "";
+    }
+
+    private String maskEmail(String email) {
+        int at = email.indexOf('@');
+        if (at <= 1) return "***" + (at >= 0 ? email.substring(at) : "");
+        return email.substring(0, Math.min(2, at)) + "***" + email.substring(at);
+    }
+
+    @PostMapping("/admin/security/send-otp")
+    public ResponseEntity<?> sendPasswordResetOtp() {
+        String targetEmail = resolveAdminResetEmail();
+        if (targetEmail.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "No Admin email configured for OTP delivery."));
+        }
+        if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "SMTP mail service is not configured on the server."));
+        }
+        String otp = String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
+        activeResetOtp = otp;
+        activeResetOtpExpiryMs = System.currentTimeMillis() + 10 * 60 * 1000L;
+        try {
+            SimpleMailMessage mail = new SimpleMailMessage();
+            mail.setFrom(mailFrom);
+            mail.setTo(targetEmail);
+            mail.setSubject("Admin Password Reset OTP — Srinivasa Residency & Kanchi Tours");
+            mail.setText("Your Admin Portal password reset OTP is: " + otp
+                    + "\n\nThis OTP is valid for 10 minutes. If you did not request this, please ignore this email.");
+            mailSender.send(mail);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to send OTP email: " + e.getMessage()));
+        }
+        return ResponseEntity.ok(Map.of("ok", true, "maskedEmail", maskEmail(targetEmail)));
+    }
+
+    @PostMapping("/admin/security/reset-with-otp")
+    public ResponseEntity<?> resetPasswordWithOtp(@RequestBody Map<String, String> body) {
+        String otp = body != null ? body.getOrDefault("otp", "").trim() : "";
+        String newPass = body != null ? body.getOrDefault("newPassword", "") : "";
+        if (activeResetOtp == null || System.currentTimeMillis() > activeResetOtpExpiryMs) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "OTP has expired. Please request a new OTP."));
+        }
+        if (!activeResetOtp.equals(otp)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Invalid OTP. Please check your email and try again."));
+        }
+        if (newPass.length() < 6) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "New password must be at least 6 characters."));
+        }
+        synchronized (siteWriteLock) {
+            txTemplate.executeWithoutResult(status -> {
+                try {
+                    SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+                    s.setId(1L);
+                    Map<String, Object> extras = readExtrasMap(s);
+                    Map<String, Object> sec = new LinkedHashMap<>();
+                    if (extras.get("security") instanceof Map<?, ?> existingSec) {
+                        existingSec.forEach((k, v) -> sec.put(String.valueOf(k), v));
+                    }
+                    sec.put("adminPassword", newPass);
+                    extras.put("security", sec);
+                    s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
+                    settingsRepo.save(s);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+        activeResetOtp = null;
+        activeResetOtpExpiryMs = 0L;
         invalidateSiteDataCache();
         return ResponseEntity.ok(Map.of("ok", true));
     }

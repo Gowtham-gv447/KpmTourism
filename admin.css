@@ -2067,3 +2067,33 @@ button {
   outline: 2px solid #5c0e14;
   outline-offset: -1px;
 }
+
+
+/* Security Section Spacing, Button Padding & Email OTP Reset Box */
+.sec-security-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sec-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.sec-action-btn {
+  padding: 10px 20px !important;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sec-otp-box {
+  margin-top: 18px;
+  padding: 16px;
+  background: #fffaf2;
+  border: 1px solid #e2d1ba;
+  border-radius: 10px;
+}

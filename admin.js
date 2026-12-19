@@ -3593,6 +3593,97 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  document.getElementById("secSendOtpBtn")?.addEventListener("click", async () => {
+    const sendBtn = document.getElementById("secSendOtpBtn");
+    const msgEl = document.getElementById("secPassMsg");
+    const otpBox = document.getElementById("secOtpResetBox");
+    const otpInfo = document.getElementById("secOtpInfo");
+    if (msgEl) msgEl.hidden = true;
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Sending OTP...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/send-otp`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP.");
+      if (otpInfo) {
+        otpInfo.textContent = `A 6-digit OTP has been sent to ${data.maskedEmail || "your Admin email"} (valid for 10 minutes).`;
+      }
+      if (otpBox) otpBox.hidden = false;
+      showToast("OTP sent to Admin email!", "success");
+    } catch (err) {
+      if (msgEl) {
+        msgEl.textContent = err?.message || "Failed to send OTP.";
+        msgEl.hidden = false;
+      }
+    } finally {
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Reset via Email OTP";
+      }
+    }
+  });
+
+  document.getElementById("secVerifyOtpBtn")?.addEventListener("click", async () => {
+    const otpEl = document.getElementById("secOtpCode");
+    const newEl = document.getElementById("secOtpNewPass");
+    const confEl = document.getElementById("secOtpConfirmPass");
+    const msgEl = document.getElementById("secOtpMsg");
+    const verifyBtn = document.getElementById("secVerifyOtpBtn");
+    if (!otpEl || !newEl || !confEl || !msgEl) return;
+    msgEl.hidden = true;
+
+    const otp = otpEl.value.trim();
+    const newPass = newEl.value;
+    const confPass = confEl.value;
+    if (!/^\d{6}$/.test(otp)) {
+      msgEl.textContent = "Please enter the 6-digit OTP sent to your email.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPass.length < 6) {
+      msgEl.textContent = "New password must be at least 6 characters.";
+      msgEl.hidden = false;
+      return;
+    }
+    if (newPass !== confPass) {
+      msgEl.textContent = "New password and confirm password do not match.";
+      msgEl.hidden = false;
+      return;
+    }
+
+    if (verifyBtn) {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = "Resetting...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/reset-with-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp, newPassword: newPass }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to reset password.");
+      const user = (sessionStorage.getItem(AUTH_SESSION_KEY) && atob(sessionStorage.getItem(AUTH_HEADER_KEY)?.replace("Basic ", "") || "").split(":")[0]) || "admin";
+      sessionStorage.setItem(AUTH_HEADER_KEY, `Basic ${btoa(`${user}:${newPass}`)}`);
+      otpEl.value = "";
+      newEl.value = "";
+      confEl.value = "";
+      const otpBox = document.getElementById("secOtpResetBox");
+      if (otpBox) otpBox.hidden = true;
+      showToast("Admin password reset successfully!", "success");
+    } catch (err) {
+      msgEl.textContent = err?.message || "Failed to reset password.";
+      msgEl.hidden = false;
+    } finally {
+      if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = "Verify OTP & Reset Password";
+      }
+    }
+  });
+
   document.getElementById("secUpdatePassBtn")?.addEventListener("click", async () => {
     const curEl = document.getElementById("secCurrentPass");
     const newEl = document.getElementById("secNewPass");

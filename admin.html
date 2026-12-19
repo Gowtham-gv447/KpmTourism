@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261220p63" />
+  <link rel="stylesheet" href="admin.css?v=20261220p64" />
 </head>
 <body>
   <!-- Login View -->
@@ -109,17 +109,17 @@
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-contact">Contact &amp; Google Map</button>
             <button type="button" class="sidebar-item" data-section="sec-backup">Data Backup &amp; Reset</button>
-            <button type="button" class="sidebar-item" data-section="sec-security">Security &amp; Access</button>
           </div>
         </div>
 
         <div class="nav-group">
           <button type="button" class="nav-group-toggle" aria-expanded="false">
-            <span>Payments</span>
+            <span>Security</span>
             <span class="nav-group-chevron">▾</span>
           </button>
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-payment">Payment Gateway &amp; Types</button>
+            <button type="button" class="sidebar-item" data-section="sec-security">Password &amp; PIN Reset</button>
           </div>
         </div>
 
@@ -540,50 +540,75 @@
           </div>
         </section>
 
-        <!-- Security & Access -->
-        <section id="sec-security" class="admin-section-pane" hidden>
-          <div class="panel-card">
-            <h2>Change Admin Login Password</h2>
-            <p class="helper-text">Update the password used to sign in to the Admin Portal.</p>
-            <div class="form-grid" style="max-width:460px;">
-              <label class="field">
-                <span>Current Password</span>
-                <input type="password" id="secCurrentPass" autocomplete="current-password" placeholder="Enter current password" />
-              </label>
-              <label class="field">
-                <span>New Password</span>
-                <input type="password" id="secNewPass" autocomplete="new-password" placeholder="Minimum 6 characters" />
-              </label>
-              <label class="field">
-                <span>Confirm New Password</span>
-                <input type="password" id="secConfirmPass" autocomplete="new-password" placeholder="Re-enter new password" />
-              </label>
-              <p id="secPassMsg" class="error-text" hidden></p>
-              <div>
-                <button type="button" id="secUpdatePassBtn" class="btn btn-primary">Update Password</button>
+        <!-- Security: Password & PIN Reset -->
+        <section id="sec-security" class="admin-section-pane sec-security-pane" hidden>
+          <div class="sec-security-stack">
+            <div class="panel-card">
+              <h2>Change Admin Login Password</h2>
+              <p class="helper-text">Update your Admin Portal password or reset it using a 6-digit OTP sent to your Admin email.</p>
+              <div class="form-grid" style="max-width:480px; margin-top:12px;">
+                <label class="field">
+                  <span>Current Password</span>
+                  <input type="password" id="secCurrentPass" autocomplete="current-password" placeholder="Enter current password" />
+                </label>
+                <label class="field">
+                  <span>New Password</span>
+                  <input type="password" id="secNewPass" autocomplete="new-password" placeholder="Minimum 6 characters" />
+                </label>
+                <label class="field">
+                  <span>Confirm New Password</span>
+                  <input type="password" id="secConfirmPass" autocomplete="new-password" placeholder="Re-enter new password" />
+                </label>
+                <p id="secPassMsg" class="error-text" hidden></p>
+                <div class="sec-btn-row">
+                  <button type="button" id="secUpdatePassBtn" class="btn btn-primary sec-action-btn">Update Password</button>
+                  <button type="button" id="secSendOtpBtn" class="btn btn-outline sec-action-btn">Reset via Email OTP</button>
+                </div>
+              </div>
+
+              <div id="secOtpResetBox" class="sec-otp-box" hidden>
+                <p id="secOtpInfo" class="helper-text" style="margin:0 0 10px; font-weight:600; color:#5c0e14;"></p>
+                <div class="form-grid" style="max-width:480px;">
+                  <label class="field">
+                    <span>6-Digit Email OTP</span>
+                    <input type="text" id="secOtpCode" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" />
+                  </label>
+                  <label class="field">
+                    <span>New Password</span>
+                    <input type="password" id="secOtpNewPass" autocomplete="new-password" placeholder="Minimum 6 characters" />
+                  </label>
+                  <label class="field">
+                    <span>Confirm New Password</span>
+                    <input type="password" id="secOtpConfirmPass" autocomplete="new-password" placeholder="Re-enter new password" />
+                  </label>
+                  <p id="secOtpMsg" class="error-text" hidden></p>
+                  <div class="sec-btn-row">
+                    <button type="button" id="secVerifyOtpBtn" class="btn btn-primary sec-action-btn">Verify OTP &amp; Reset Password</button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="panel-card">
-            <h2>Change Field Lock PIN</h2>
-            <p class="helper-text">Update the PIN required to unlock locked room fields and calendar controls.</p>
-            <div class="form-grid" style="max-width:460px;">
-              <label class="field">
-                <span>Current PIN</span>
-                <input type="password" id="secCurrentPin" inputmode="numeric" placeholder="Enter current PIN" />
-              </label>
-              <label class="field">
-                <span>New PIN</span>
-                <input type="password" id="secNewPin" inputmode="numeric" placeholder="Minimum 4 characters" />
-              </label>
-              <label class="field">
-                <span>Confirm New PIN</span>
-                <input type="password" id="secConfirmPin" inputmode="numeric" placeholder="Re-enter new PIN" />
-              </label>
-              <p id="secPinMsg" class="error-text" hidden></p>
-              <div>
-                <button type="button" id="secUpdatePinBtn" class="btn btn-primary">Update Field Lock PIN</button>
+            <div class="panel-card">
+              <h2>Change Field Lock PIN</h2>
+              <p class="helper-text">Update the PIN required to unlock locked room fields and calendar controls.</p>
+              <div class="form-grid" style="max-width:480px; margin-top:12px;">
+                <label class="field">
+                  <span>Current PIN</span>
+                  <input type="password" id="secCurrentPin" inputmode="numeric" placeholder="Enter current PIN" />
+                </label>
+                <label class="field">
+                  <span>New PIN</span>
+                  <input type="password" id="secNewPin" inputmode="numeric" placeholder="Minimum 4 characters" />
+                </label>
+                <label class="field">
+                  <span>Confirm New PIN</span>
+                  <input type="password" id="secConfirmPin" inputmode="numeric" placeholder="Re-enter new PIN" />
+                </label>
+                <p id="secPinMsg" class="error-text" hidden></p>
+                <div class="sec-btn-row">
+                  <button type="button" id="secUpdatePinBtn" class="btn btn-primary sec-action-btn">Update Field Lock PIN</button>
+                </div>
               </div>
             </div>
           </div>

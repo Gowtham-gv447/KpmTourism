@@ -26,13 +26,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function spawnFogBurst() {
       if (!fogCanvas || !ctx) return;
-      fogCanvas.width = window.innerWidth;
-      fogCanvas.height = window.innerHeight;
+      const canvasRect = fogCanvas.getBoundingClientRect();
+      fogCanvas.width = canvasRect.width || window.innerWidth;
+      fogCanvas.height = canvasRect.height || window.innerHeight;
 
       const isMobile = window.innerWidth <= 768;
       const logoRect = introLogo.getBoundingClientRect();
-      const cx = logoRect.left + logoRect.width / 2;
-      const cy = logoRect.top + logoRect.height / 2;
+      const cx = (logoRect.left + logoRect.width / 2) - canvasRect.left;
+      const cy = (logoRect.top + logoRect.height / 2) - canvasRect.top;
       const rx = Math.max(logoRect.width * 0.42, isMobile ? 90 : 160);
       const ry = Math.max(logoRect.height * 0.38, isMobile ? 60 : 100);
 

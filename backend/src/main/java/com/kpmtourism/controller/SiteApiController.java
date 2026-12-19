@@ -1171,7 +1171,8 @@ public class SiteApiController {
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append("Serial Number,Booking ID,Created,Booking Type,Primary Guest Name,Primary Guest Phone Number,Check-in,Check-out,Amount,Mail ID,Aadhar Card,Number of Guests,Status,Additional Guest Details,Preference,Address,Experience / Room,Room Count,Add-ons,Age,Gender,Aadhaar Photo,Guest #,Guest Role\n");
         int sNo = list.size();
-        DateTimeFormatter istFmt = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(ZoneId.of("Asia/Kolkata"));
+        DateTimeFormatter istFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
+        DateTimeFormatter csvDateOutFmt = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
         Pattern emailPat = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern checkOutPat = Pattern.compile("(?:^|\\|\\s*)(?:Check-out|To):\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
@@ -1242,14 +1243,17 @@ public class SiteApiController {
                 String additionalGuestInfo = !isPrim
                         ? (g[5] != null && !g[5].isBlank() ? g[0] + " (" + g[5] + ")" : g[0])
                         : "";
+                String checkInDisplay = formatCsvDateText(b.getPreferredDate(), csvDateOutFmt);
+                String checkOutDisplay = formatCsvDateText(checkOutDate, csvDateOutFmt);
+                String createdDisplay = bookedOn.isEmpty() ? "" : "\u200B" + bookedOn;
                 sb.append(csvCell(first ? currentSno : "")).append(',')
                   .append(csvCell(b.getId())).append(',')
-                  .append(csvCell(first ? bookedOn : "")).append(',')
+                  .append(csvCell(first ? createdDisplay : "")).append(',')
                   .append(csvCell(first ? bookingTypeLabel : "")).append(',')
                   .append(csvCell(first ? primaryName : "")).append(',')
                   .append(csvCell(first ? primaryPhone : "")).append(',')
-                  .append(csvCell(first ? b.getPreferredDate() : "")).append(',')
-                  .append(csvCell(first ? checkOutDate : "")).append(',')
+                  .append(csvCell(first ? checkInDisplay : "")).append(',')
+                  .append(csvCell(first ? checkOutDisplay : "")).append(',')
                   .append(csvCell(first ? b.getEstimatedTotal() : "")).append(',')
                   .append(csvCell(isPrim ? email : "")).append(',')
                   .append(csvCell(formattedAadhaar)).append(',')
@@ -1271,6 +1275,17 @@ public class SiteApiController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"kpmtourism-bookings.csv\"")
                 .body(sb.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String formatCsvDateText(String rawDate, DateTimeFormatter outFmt) {
+        if (rawDate == null || rawDate.isBlank()) return "";
+        String trimmed = rawDate.trim();
+        try {
+            java.time.LocalDate d = java.time.LocalDate.parse(trimmed);
+            return "\u200B" + outFmt.format(d);
+        } catch (Exception ignored) {
+            return "\u200B" + trimmed;
+        }
     }
 
     private String csvCell(Object val) {

@@ -3076,8 +3076,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.addEventListener("click", () => {
         const isHeader = btn.getAttribute("data-book-header") === "true";
         if (isHeader) {
-          const targetId = activeCategory === "tours" ? "packages" : "residency-rooms";
-          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+          const targetId = activeCategory === "tours" ? "packages" : "residencyBookingForm";
+          document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
           return;
         }
         openModal(

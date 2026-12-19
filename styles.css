@@ -1473,10 +1473,10 @@ button {
 /* Residency & Villa Section */
 .residency-section {
   background-color: var(--bg-page);
-  padding: 80px 100px;
+  padding: 28px 80px 56px;
   display: flex;
   flex-direction: column;
-  gap: 38px;
+  gap: 18px;
 }
 
 .residency-grid {
@@ -2308,7 +2308,7 @@ body.intro-running .logo-link .logo-img {
 
 .packages-section {
   background-color: var(--bg-page);
-  padding: 80px 100px;
+  padding: 28px 80px 56px;
 }
 
 .room-accordion-col {
@@ -2407,17 +2407,19 @@ body.intro-running .logo-link .logo-img {
 
 /* New Single Residency Form (Left) + Full Media Gallery (Right) */
 .residency-split-equal {
-  align-items: start;
+  align-items: stretch;
+  scroll-margin-top: 14px;
 }
 
 .residency-form-card {
   background-color: var(--bg-white);
   border: 1px solid var(--border-cream);
   border-radius: 8px;
-  padding: 24px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  height: 100%;
 }
 
 .room-tabs-bar {
@@ -2783,20 +2785,27 @@ body.intro-running .logo-link .logo-img {
   border: 1px solid var(--border-cream);
   border-radius: 8px;
   overflow: hidden;
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  height: 100%;
 }
 
 .room-media-full {
-  flex: none;
+  flex: 1 1 auto;
   width: 100%;
-  aspect-ratio: 1264 / 848;
-  height: auto;
-  min-height: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  min-height: 460px;
 }
 
 @media (max-width: 1024px) {
+  .residency-media-card {
+    height: auto;
+  }
+
   .room-media-full {
+    flex: none;
     aspect-ratio: 1264 / 848;
     height: auto;
     min-height: 0;

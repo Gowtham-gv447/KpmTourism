@@ -3850,6 +3850,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (badge) {
       badge.textContent = val >= 100 ? "Full Payment" : `${val}% Advance`;
     }
+    document.querySelectorAll("#payAdvancePresets .pay-preset-btn").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.getAttribute("data-adv")) === val);
+    });
   }
 
   function renderPaymentSettingsEditor() {
@@ -3924,6 +3927,17 @@ document.addEventListener("DOMContentLoaded", () => {
     syncAdvancePaymentUi(clamped);
     collectPaymentSettings();
     setUnsavedChanges(true);
+  });
+
+  document.querySelectorAll("#payAdvancePresets .pay-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = Number(btn.getAttribute("data-adv") || 100);
+      const numInp = document.getElementById("payAdvancePercent");
+      if (numInp) numInp.value = String(val);
+      syncAdvancePaymentUi(val);
+      collectPaymentSettings();
+      setUnsavedChanges(true);
+    });
   });
 
   ["payUpiId", "payPayeeName", "payQrUrl", "payRazorpayKeyId", "payNote"].forEach((id) => {

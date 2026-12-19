@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261220p61" />
+  <link rel="stylesheet" href="admin.css?v=20261220p62" />
 </head>
 <body>
   <!-- Login View -->
@@ -424,57 +424,52 @@
         <!-- Payments -->
         <section id="sec-payment" class="admin-section-pane" hidden>
           <div class="panel-card">
-            <h2>Payment Window &amp; Methods (Residency &amp; Tours)</h2>
-            <p class="helper-text">Control the shared payment window shown after booking details for both Room Bookings and Tour Packages. Changes here apply to both tabs automatically.</p>
-
-            <div class="form-grid" style="margin-top:12px;">
-              <label class="field-checkbox">
+            <div class="pay-admin-head">
+              <div>
+                <h2 style="margin:0;">Payment Settings</h2>
+                <p class="helper-text" style="margin:2px 0 0;">Applies to both Residency &amp; Tours bookings.</p>
+              </div>
+              <label class="pay-enable-toggle">
                 <input type="checkbox" id="payEnabled" />
-                <span><strong>Enable Payment Step</strong> (Show payment window before final booking confirmation)</span>
+                <span>Enable Payment Window</span>
               </label>
+            </div>
 
-              <div class="panel-card" style="background:#fffaf2; border:1px solid #e2d1ba; padding:14px; margin:4px 0;">
-                <p style="margin:0 0 10px; font-weight:700; color:var(--bg-maroon); font-size:13px;">Accepted Payment Types</p>
-                <div class="grid-2" style="gap:10px;">
-                  <label class="field-checkbox">
+            <div class="pay-admin-grid">
+              <div class="pay-methods-card">
+                <span class="pay-card-label">Payment Methods</span>
+                <div class="pay-methods-row">
+                  <label class="pay-method-chip">
                     <input type="checkbox" id="payUpiEnabled" />
-                    <span>UPI / QR Code (GPay, PhonePe, Paytm)</span>
+                    <span>UPI / QR Code</span>
                   </label>
-                  <label class="field-checkbox">
+                  <label class="pay-method-chip">
                     <input type="checkbox" id="payCardEnabled" />
-                    <span>Credit / Debit Card</span>
+                    <span>Card</span>
                   </label>
-                  <label class="field-checkbox">
+                  <label class="pay-method-chip">
                     <input type="checkbox" id="payNetbankingEnabled" />
                     <span>NetBanking</span>
                   </label>
-                  <label class="field-checkbox">
+                  <label class="pay-method-chip">
                     <input type="checkbox" id="payAtPropertyEnabled" />
-                    <span>Pay at Property / Cash on Arrival</span>
+                    <span>Pay at Property</span>
                   </label>
                 </div>
               </div>
 
-              <div class="grid-2">
-                <label class="field">
-                  <span>UPI ID (VPA)</span>
-                  <input type="text" id="payUpiId" placeholder="e.g. srinivasaresidency@upi" />
-                </label>
-                <label class="field">
-                  <span>Payee / Business Name</span>
-                  <input type="text" id="payPayeeName" placeholder="e.g. Srinivasa Residency & Kanchi Tours" />
-                </label>
-              </div>
-
-              <div class="field">
-                <span>Advance Payment Required (%)</span>
-                <div class="pay-advance-split">
-                  <div class="pay-advance-slider-col">
-                    <input type="range" id="payAdvanceSlider" class="pay-advance-slider" min="1" max="100" step="1" value="100" aria-label="Advance payment percentage slider" />
-                    <div class="pay-advance-ticks" aria-hidden="true">
-                      <span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span><span>100%</span>
-                    </div>
+              <div class="pay-advance-card">
+                <div class="pay-advance-top">
+                  <span class="pay-card-label">Advance Payment</span>
+                  <div class="pay-preset-pills" id="payAdvancePresets">
+                    <button type="button" class="pay-preset-btn" data-adv="25">25%</button>
+                    <button type="button" class="pay-preset-btn" data-adv="50">50%</button>
+                    <button type="button" class="pay-preset-btn" data-adv="75">75%</button>
+                    <button type="button" class="pay-preset-btn" data-adv="100">100%</button>
                   </div>
+                </div>
+                <div class="pay-advance-split">
+                  <input type="range" id="payAdvanceSlider" class="pay-advance-slider" min="1" max="100" step="1" value="100" aria-label="Advance payment percentage slider" />
                   <div class="pay-advance-input-col">
                     <div class="pay-advance-num-wrap">
                       <input type="number" id="payAdvancePercent" min="1" max="100" value="100" aria-label="Advance payment percentage" />
@@ -485,23 +480,33 @@
                 </div>
               </div>
 
+              <label class="field">
+                <span>UPI ID</span>
+                <input type="text" id="payUpiId" placeholder="srinivasaresidency@upi" />
+              </label>
+
+              <label class="field">
+                <span>Payee Name</span>
+                <input type="text" id="payPayeeName" placeholder="Srinivasa Residency & Kanchi Tours" />
+              </label>
+
+              <label class="field">
+                <span>Razorpay Key ID</span>
+                <input type="text" id="payRazorpayKeyId" placeholder="rzp_live_xxxxxxxxxxxx" />
+              </label>
+
               <div class="field">
-                <span>QR Code Image (Optional — auto-generated from UPI ID if blank)</span>
+                <span>QR Code Image</span>
                 <div style="display:flex; gap:8px; align-items:center;">
-                  <input type="text" id="payQrUrl" placeholder="Paste QR image URL or upload" style="flex:1;" />
+                  <input type="text" id="payQrUrl" placeholder="Image URL or upload" style="flex:1;" />
                   <input type="file" id="payQrFileInput" accept="image/*" hidden />
-                  <button type="button" id="payQrUploadBtn" class="btn btn-outline btn-sm">Upload QR</button>
+                  <button type="button" id="payQrUploadBtn" class="btn btn-outline btn-sm">Upload</button>
                 </div>
               </div>
 
-              <div class="field">
-                <span>Razorpay Key ID (Optional — enables automatic QR / UPI / Card payment detection)</span>
-                <input type="text" id="payRazorpayKeyId" placeholder="e.g. rzp_live_xxxxxxxxxxxx (leave blank for manual UTR verification)" />
-              </div>
-
-              <label class="field">
-                <span>Payment Instructions / Note</span>
-                <textarea id="payNote" rows="2" placeholder="Select your preferred payment method below to complete your booking."></textarea>
+              <label class="field pay-note-full">
+                <span>Payment Note</span>
+                <input type="text" id="payNote" placeholder="Select your preferred payment method to confirm your booking." />
               </label>
             </div>
           </div>

@@ -2774,6 +2774,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   saveAllBtn?.addEventListener("click", () => persistAllToServer());
 
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if (!dashboardView || dashboardView.hidden) return;
+      e.preventDefault();
+      persistAllToServer();
+    }
+  });
+
   let cachedBookings = [];
 
   const expandedBookingIds = new Set();

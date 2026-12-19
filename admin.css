@@ -2374,6 +2374,22 @@ button {
   color: #ffffff;
 }
 
+.ana-month-col {
+  cursor: pointer;
+}
+
+.ana-month-col:hover .ana-bar-fill {
+  opacity: 0.85;
+  transform: scaleY(1.03);
+  transform-origin: bottom;
+}
+
+.ana-month-col:hover .ana-bar-label,
+.ana-bar-label.ana-month-col:hover {
+  color: #5c0e14 !important;
+  font-weight: 700;
+}
+
 .ana-visitor-table-wrap {
   max-height: 280px;
   overflow-y: auto;

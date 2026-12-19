@@ -3546,7 +3546,7 @@ document.addEventListener("DOMContentLoaded", () => {
     wrap.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div style="font-size:12px; font-weight:600; color:var(--gold-muted);">
-          ${analyticsMode === "24h" ? `Hourly Visitors on ${escapeAttr(selDate)} (24 Hours)` : `Daily Visitors in ${escapeAttr(selMonth)}`}
+          ${analyticsMode === "24h" ? `Hourly Visitors on ${escapeAttr(selDate)} (24 Hours)` : `Daily Visitors in ${escapeAttr(selMonth)} (Click any date for 24h view)`}
         </div>
         ${hlSummary}
       </div>
@@ -3555,8 +3555,10 @@ document.addEventListener("DOMContentLoaded", () => {
           .map((b) => {
             const pct = Math.round((b.count / maxVal) * 100);
             const isHl = targetCount !== null && b.count === targetCount;
+            const monthAttrs = analyticsMode === "month" ? ` data-ana-month-day="${escapeAttr(b.fullLabel)}"` : "";
+            const colCls = analyticsMode === "month" ? "ana-month-col" : "";
             return `
-              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;" title="${escapeAttr(b.fullLabel)}: ${b.count} views">
+              <div class="${colCls}"${monthAttrs} style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;" title="${escapeAttr(b.fullLabel)}: ${b.count} views${analyticsMode === "month" ? " (Click for 24h graph)" : ""}">
                 <span class="ana-bar-count${isHl ? " is-highlight" : ""}" style="font-size:10px; font-weight:700; color:var(--bg-maroon); margin-bottom:2px;">${b.count > 0 ? b.count : ""}</span>
                 <div class="ana-bar-fill${isHl ? " is-highlight" : ""}" style="width:100%; max-width:22px; height:${b.count > 0 ? Math.max(6, pct) : 2}%; background:${b.count > 0 ? "var(--bg-maroon)" : "#efe6dc"}; border-radius:3px 3px 0 0; transition:height 0.25s ease, background 0.2s ease;"></div>
               </div>
@@ -3567,10 +3569,28 @@ document.addEventListener("DOMContentLoaded", () => {
       <div style="display:flex; gap:4px; margin-top:4px;">
         ${buckets.map((b) => {
           const isHl = targetCount !== null && b.count === targetCount;
-          return `<div class="ana-bar-label${isHl ? " is-highlight" : ""}" style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`;
+          const monthAttrs = analyticsMode === "month" ? ` data-ana-month-day="${escapeAttr(b.fullLabel)}"` : "";
+          const lblCls = `ana-bar-label${isHl ? " is-highlight" : ""}${analyticsMode === "month" ? " ana-month-col" : ""}`;
+          return `<div class="${lblCls}"${monthAttrs} style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`;
         }).join("")}
       </div>
     `;
+
+    if (analyticsMode === "month") {
+      wrap.querySelectorAll("[data-ana-month-day]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const dayIso = el.getAttribute("data-ana-month-day");
+          if (!dayIso) return;
+          dateInp.value = dayIso;
+          visitorLogDate = dayIso;
+          analyticsMode = "24h";
+          document.querySelectorAll("[data-ana-mode]").forEach((b) => {
+            b.classList.toggle("active", b.dataset.anaMode === "24h");
+          });
+          renderAnalyticsChart();
+        });
+      });
+    }
 
     renderVisitorLog();
   }

@@ -975,8 +975,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (m.type === "video") {
           const autoAttrs = isFirst ? "autoplay" : "";
           const loopAttr = items.length === 1 ? "loop" : "";
-          const preloadAttr = isFirst ? "auto" : "metadata";
-          return `<video src="${escapeHtml(m.url)}" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="${preloadAttr}"></video>`;
+          return `<video src="${escapeHtml(m.url)}" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="auto"></video>`;
         }
         return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
       })

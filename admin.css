@@ -2069,11 +2069,18 @@ button {
 }
 
 
-/* Security Section Spacing, Button Padding & Email OTP Reset Box */
+/* Security Section Side-by-Side Grid, Button Padding & Email OTP Reset Box */
 .sec-security-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .sec-security-stack {
+    grid-template-columns: 1fr;
+  }
 }
 
 .sec-btn-row {

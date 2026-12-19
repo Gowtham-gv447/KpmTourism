@@ -3478,6 +3478,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const selDate = dateInp.value;
     const selMonth = selDate.slice(0, 7);
+    const dateTextEl = document.getElementById("analyticsDateText");
+    if (dateTextEl) {
+      const [y, m, d] = selDate.split("-").map(Number);
+      dateTextEl.textContent = new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    }
 
     document.getElementById("statTotalViews").textContent = String(cachedAnalytics.totalViews || 0);
     document.getElementById("statUniqueVisitors").textContent = String(cachedAnalytics.uniqueVisitors || 0);
@@ -3485,6 +3490,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const views = cachedAnalytics.views || [];
     const buckets = [];
     let selectedCount = 0;
+    const filteredEvents = [];
 
     if (analyticsMode === "24h") {
       const counts = new Array(24).fill(0);
@@ -3495,6 +3501,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (iso === selDate) {
           counts[d.getHours()] += 1;
           selectedCount += 1;
+          filteredEvents.push(v);
         }
       });
       for (let h = 0; h < 24; h++) {
@@ -3511,6 +3518,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (ym === selMonth) {
           counts[d.getDate() - 1] += 1;
           selectedCount += 1;
+          filteredEvents.push(v);
         }
       });
       for (let day = 1; day <= daysInMonth; day++) {
@@ -3542,7 +3550,133 @@ document.addEventListener("DOMContentLoaded", () => {
         ${buckets.map((b) => `<div style="flex:1; text-align:center; font-size:9px; color:var(--gold-muted);">${escapeAttr(b.label)}</div>`).join("")}
       </div>
     `;
+
+    const listWrap = document.getElementById("analyticsVisitorListWrap");
+    if (listWrap) {
+      filteredEvents.sort((a, b) => String(b.viewedAt || "").localeCompare(String(a.viewedAt || "")));
+      listWrap.innerHTML = `
+        <div class="ana-visitor-head">
+          <strong style="font-size:13.5px; color:var(--bg-maroon);">Visitor Log (${analyticsMode === "24h" ? escapeAttr(selDate) : escapeAttr(selMonth)})</strong>
+          <span class="helper-text" style="margin:0;">${filteredEvents.length} ${filteredEvents.length === 1 ? "visit" : "visits"} · IP masked for privacy</span>
+        </div>
+        ${filteredEvents.length ? `
+          <div class="ana-visitor-table-wrap">
+            <table class="ana-visitor-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time (IST)</th>
+                  <th>Device / Browser</th>
+                  <th>Masked IP Address</th>
+                  <th>Visitor ID</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredEvents.map((ev, i) => {
+                  const dt = ev.viewedAt ? new Date(ev.viewedAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) : "—";
+                  const shortVid = String(ev.visitorId || "").slice(0, 12) || "—";
+                  return `
+                    <tr>
+                      <td>${i + 1}</td>
+                      <td>${escapeAttr(dt)}</td>
+                      <td>${escapeAttr(ev.deviceInfo || "Unknown Device")}</td>
+                      <td><span class="ana-ip-pill">${escapeAttr(ev.ipAddress || "—")}</span></td>
+                      <td style="color:var(--gold-muted); font-size:11.5px;">${escapeAttr(shortVid)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : `<p class="helper-text" style="margin:4px 0 0;">No user page visits recorded for this period.</p>`}
+      `;
+    }
   }
+
+  let anaCalView = null;
+  function renderAnalyticsCalendar() {
+    const pop = document.getElementById("analyticsCalPopover");
+    const dateInp = document.getElementById("analyticsDateInput");
+    if (!pop || !dateInp) return;
+    const sel = dateInp.value || (() => {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    })();
+    if (!anaCalView) {
+      const [y, m] = sel.split("-").map(Number);
+      anaCalView = { year: y, month: m - 1 };
+    }
+    const { year, month } = anaCalView;
+    const monthLabel = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const firstDow = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const activeDays = new Set();
+    (cachedAnalytics.views || []).forEach((v) => {
+      if (!v.viewedAt) return;
+      const d = new Date(v.viewedAt);
+      activeDays.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+    });
+
+    const cells = [];
+    for (let e = 0; e < firstDow; e++) cells.push(`<span></span>`);
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const cls = ["ana-cal-day", iso === sel ? "is-selected" : "", activeDays.has(iso) ? "has-views" : ""].filter(Boolean).join(" ");
+      cells.push(`<button type="button" class="${cls}" data-ana-day="${iso}">${day}</button>`);
+    }
+
+    pop.innerHTML = `
+      <div class="ana-cal-head">
+        <button type="button" class="btn btn-outline btn-sm" id="anaCalPrev" style="padding:2px 8px;">‹</button>
+        <span>${escapeAttr(monthLabel)}</span>
+        <button type="button" class="btn btn-outline btn-sm" id="anaCalNext" style="padding:2px 8px;">›</button>
+      </div>
+      <div class="ana-cal-grid">
+        <span class="ana-cal-dow">S</span><span class="ana-cal-dow">M</span><span class="ana-cal-dow">T</span>
+        <span class="ana-cal-dow">W</span><span class="ana-cal-dow">T</span><span class="ana-cal-dow">F</span><span class="ana-cal-dow">S</span>
+        ${cells.join("")}
+      </div>
+    `;
+
+    pop.querySelector("#anaCalPrev")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      anaCalView.month -= 1;
+      if (anaCalView.month < 0) { anaCalView.month = 11; anaCalView.year -= 1; }
+      renderAnalyticsCalendar();
+    });
+    pop.querySelector("#anaCalNext")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      anaCalView.month += 1;
+      if (anaCalView.month > 11) { anaCalView.month = 0; anaCalView.year += 1; }
+      renderAnalyticsCalendar();
+    });
+    pop.querySelectorAll("[data-ana-day]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dateInp.value = btn.getAttribute("data-ana-day");
+        pop.hidden = true;
+        renderAnalyticsChart();
+      });
+    });
+  }
+
+  document.getElementById("analyticsDateBtn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pop = document.getElementById("analyticsCalPopover");
+    if (!pop) return;
+    const willOpen = pop.hidden;
+    if (willOpen) {
+      anaCalView = null;
+      renderAnalyticsCalendar();
+    }
+    pop.hidden = !willOpen;
+  });
+
+  document.addEventListener("click", (e) => {
+    const wrap = document.querySelector(".ana-date-picker-wrap");
+    const pop = document.getElementById("analyticsCalPopover");
+    if (pop && wrap && !wrap.contains(e.target)) pop.hidden = true;
+  });
 
   async function loadAnalytics() {
     try {

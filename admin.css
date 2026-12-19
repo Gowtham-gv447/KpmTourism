@@ -2232,3 +2232,149 @@ button {
     opacity: 0.12;
   }
 }
+
+
+/* Site Analytics Calendar Popover & Visitor Device/IP List */
+.ana-date-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ana-date-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1.5px solid #d5bfa6;
+  border-radius: 6px;
+  background: #fffaf2;
+  color: #5c0e14;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ana-cal-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 280px;
+  background: #fffdf9;
+  border: 1px solid #d8bc94;
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 12px 28px rgba(43, 6, 8, 0.18);
+}
+
+.ana-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #5c0e14;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.ana-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+
+.ana-cal-dow {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7c5819;
+  padding-bottom: 3px;
+}
+
+.ana-cal-day {
+  padding: 6px 2px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2b1810;
+  cursor: pointer;
+  position: relative;
+}
+
+.ana-cal-day:hover {
+  background: #f5e6cf;
+}
+
+.ana-cal-day.is-selected {
+  background: #5c0e14;
+  color: #ffffff;
+}
+
+.ana-cal-day.has-views::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e2b94b;
+  margin: 1px auto 0;
+}
+
+.ana-visitor-list-wrap {
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid var(--border-cream);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.ana-visitor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ana-visitor-table-wrap {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid #efe4d6;
+  border-radius: 6px;
+}
+
+.ana-visitor-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.ana-visitor-table th,
+.ana-visitor-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid #f2e8da;
+}
+
+.ana-visitor-table th {
+  background: #fffaf2;
+  color: #5c0e14;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+}
+
+.ana-ip-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  background: #f5e6cf;
+  color: #5c0e14;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+}

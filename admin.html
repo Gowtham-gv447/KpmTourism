@@ -13,7 +13,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="admin.css?v=20261220p71" />
+  <link rel="stylesheet" href="admin.css?v=20261220p72" />
 </head>
 <body>
   <!-- Login View -->
@@ -834,12 +834,18 @@
                 <button type="button" class="admin-room-tab active" data-ana-mode="24h">24-Hour Graph</button>
                 <button type="button" class="admin-room-tab" data-ana-mode="month">Monthly Graph</button>
               </div>
-              <label class="inline-row" style="align-items:center; gap:8px;">
+              <div class="ana-date-picker-wrap">
                 <span style="font-size:12px; font-weight:600; color:var(--bg-maroon);">Select Date:</span>
-                <input type="date" id="analyticsDateInput" style="padding:6px 10px; border:1px solid var(--border-cream); border-radius:4px; font-size:13px;" />
-              </label>
+                <input type="hidden" id="analyticsDateInput" />
+                <button type="button" id="analyticsDateBtn" class="ana-date-btn" title="Select Date">
+                  <span id="analyticsDateText">—</span>
+                  <span aria-hidden="true">📅</span>
+                </button>
+                <div id="analyticsCalPopover" class="ana-cal-popover" hidden></div>
+              </div>
             </div>
             <div id="analyticsChartWrap" style="background:#fff; border:1px solid var(--border-cream); border-radius:8px; padding:16px; min-height:240px;"></div>
+            <div id="analyticsVisitorListWrap" class="ana-visitor-list-wrap"></div>
           </div>
         </section>
       </main>

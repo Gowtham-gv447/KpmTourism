@@ -949,11 +949,60 @@ public class SiteApiController {
         }
     }
 
+    private String extractClientIp(HttpServletRequest request) {
+        if (request == null) return "";
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) return realIp.trim();
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "";
+    }
+
+    private String maskIpForPrivacy(String ip) {
+        if (ip == null || ip.isBlank()) return "Unknown";
+        String clean = ip.trim();
+        if (clean.contains(".")) {
+            int lastDot = clean.lastIndexOf('.');
+            if (lastDot > 0) return clean.substring(0, lastDot + 1) + "xxx";
+        }
+        if (clean.contains(":")) {
+            int lastColon = clean.lastIndexOf(':');
+            if (lastColon > 0) return clean.substring(0, lastColon + 1) + "xxxx";
+        }
+        return clean;
+    }
+
+    private String parseDeviceSummary(String ua) {
+        if (ua == null || ua.isBlank()) return "Unknown Device";
+        String low = ua.toLowerCase(Locale.ENGLISH);
+        String form = (low.contains("ipad") || low.contains("tablet")) ? "Tablet"
+                : (low.contains("mobile") || low.contains("android") || low.contains("iphone")) ? "Mobile"
+                : "Desktop";
+        String os = low.contains("android") ? "Android"
+                : (low.contains("iphone") || low.contains("ipad") || low.contains("ios")) ? "iOS"
+                : low.contains("windows") ? "Windows"
+                : low.contains("mac os") || low.contains("macintosh") ? "macOS"
+                : low.contains("linux") ? "Linux"
+                : "Other OS";
+        String browser = low.contains("edg/") ? "Edge"
+                : low.contains("chrome/") ? "Chrome"
+                : low.contains("safari/") && !low.contains("chrome") ? "Safari"
+                : low.contains("firefox/") ? "Firefox"
+                : "Browser";
+        return form + " · " + os + " · " + browser;
+    }
+
     @PostMapping("/analytics/track")
-    public ResponseEntity<?> trackPageView(@RequestBody(required = false) Map<String, String> body) {
+    public ResponseEntity<?> trackPageView(
+            @RequestBody(required = false) Map<String, String> body,
+            HttpServletRequest request) {
         PageView pv = new PageView();
         String vid = body != null ? strVal(body.get("visitorId")) : "";
         pv.setVisitorId(vid.isBlank() ? UUID.randomUUID().toString() : vid);
+        pv.setIpAddress(maskIpForPrivacy(extractClientIp(request)));
+        pv.setDeviceInfo(parseDeviceSummary(request != null ? request.getHeader("User-Agent") : ""));
         pv.setViewedAt(java.time.Instant.now());
         pageViewRepo.save(pv);
         invalidateSiteDataCache();
@@ -975,6 +1024,8 @@ public class SiteApiController {
         List<Map<String, Object>> events = all.stream().map(pv -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("visitorId", pv.getVisitorId());
+            m.put("ipAddress", pv.getIpAddress() != null ? pv.getIpAddress() : "");
+            m.put("deviceInfo", pv.getDeviceInfo() != null ? pv.getDeviceInfo() : "");
             m.put("viewedAt", pv.getViewedAt() != null ? pv.getViewedAt().toString() : "");
             return m;
         }).toList();

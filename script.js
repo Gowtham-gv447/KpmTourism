@@ -900,6 +900,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   let heroSlideTimer = null;
+  const heroTabLayers = {};
   function switchCategory(category, scrollTargetId) {
     activeCategory = category;
 
@@ -938,12 +939,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   applySiteTexts();
 
   // Hero Background Auto-Swipe (Right -> Left, supports Images & Videos, per active tab)
-  let lastRenderedHeroSig = "";
-  function initHeroSlideshow(force = false) {
-    const slidesWrap = document.getElementById("heroBgSlides");
-    if (!slidesWrap) return;
+  function getHeroItemsForTab(tabName) {
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
-    const tabRaw = category === "tours" ? st.heroToursImages : st.heroImages;
+    const tabRaw = tabName === "tours" ? st.heroToursImages : st.heroImages;
     const rawItems = Array.isArray(tabRaw) && tabRaw.length
       ? tabRaw
       : (Array.isArray(st.heroImages) && st.heroImages.length ? st.heroImages : ["assets/acea1.png"]);
@@ -957,37 +955,93 @@ document.addEventListener("DOMContentLoaded", async () => {
       })
       .filter((m) => m.url);
     if (!items.length) items.push({ url: "assets/acea1.png", type: "image" });
-    const intervalMs = Math.max(1, Number(st.heroSlideSeconds || 3)) * 1000;
-    const nextRenderSig = JSON.stringify({ items, intervalMs });
-    if (!force && nextRenderSig === lastRenderedHeroSig && slidesWrap.children.length) {
-      return;
+    return { items, intervalMs: Math.max(1, Number(st.heroSlideSeconds || 3)) * 1000 };
+  }
+
+  function ensureHeroTabLayer(tabName, { isActiveTab, force = false } = {}) {
+    const slidesWrap = document.getElementById("heroBgSlides");
+    if (!slidesWrap) return null;
+    const { items, intervalMs } = getHeroItemsForTab(tabName);
+    const sig = JSON.stringify({ items, intervalMs });
+    let layer = heroTabLayers[tabName];
+
+    if (!layer || force || layer.sig !== sig || !layer.el.isConnected) {
+      if (layer?.el) {
+        layer.el.querySelectorAll("video").forEach((v) => { try { v.pause(); } catch {} });
+        layer.el.remove();
+      }
+      const layerEl = document.createElement("div");
+      layerEl.className = "hero-tab-layer";
+      layerEl.style.cssText = "position:absolute;inset:0;";
+
+      // Reuse initial <video> from index.html if it already matches residency's single video
+      const preExisting = tabName === "residency" && items.length === 1 && items[0].type === "video"
+        ? Array.from(slidesWrap.children).find((el) => el.tagName === "VIDEO" && (el.getAttribute("src") || "") === items[0].url)
+        : null;
+
+      if (preExisting) {
+        preExisting.className = "hero-bg-slide is-active";
+        layerEl.appendChild(preExisting);
+      } else {
+        layerEl.innerHTML = items
+          .map((m, idx) => {
+            const isFirst = idx === 0;
+            const cls = `hero-bg-slide ${isFirst ? "is-active" : ""}`;
+            if (m.type === "video") {
+              const autoAttrs = isActiveTab && isFirst ? "autoplay" : "";
+              const loopAttr = items.length === 1 ? "loop" : "";
+              return `<video src="${escapeHtml(m.url)}" poster="assets/acea1.png" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="auto"></video>`;
+            }
+            return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
+          })
+          .join("");
+      }
+
+      slidesWrap.appendChild(layerEl);
+      layer = {
+        el: layerEl,
+        sig,
+        intervalMs,
+        slideEls: Array.from(layerEl.querySelectorAll(".hero-bg-slide")),
+        activeIdx: 0,
+      };
+      heroTabLayers[tabName] = layer;
     }
-    lastRenderedHeroSig = nextRenderSig;
+    return layer;
+  }
 
-    slidesWrap.querySelectorAll("video").forEach((v) => {
-      try { v.pause(); } catch {}
-    });
-
-    slidesWrap.innerHTML = items
-      .map((m, idx) => {
-        const isFirst = idx === 0;
-        const cls = `hero-bg-slide ${isFirst ? "is-active" : ""}`;
-        if (m.type === "video") {
-          const autoAttrs = isFirst ? "autoplay" : "";
-          const loopAttr = items.length === 1 ? "loop" : "";
-          return `<video src="${escapeHtml(m.url)}" poster="assets/acea1.png" class="${cls}" ${autoAttrs} muted ${loopAttr} playsinline preload="auto"></video>`;
-        }
-        return `<img src="${escapeHtml(m.url)}" alt="" class="${cls}" />`;
-      })
-      .join("");
+  function initHeroSlideshow(force = false) {
+    const slidesWrap = document.getElementById("heroBgSlides");
+    if (!slidesWrap) return;
 
     if (heroSlideTimer) {
       clearTimeout(heroSlideTimer);
       heroSlideTimer = null;
     }
 
-    const slideEls = Array.from(slidesWrap.querySelectorAll(".hero-bg-slide"));
-    let activeIdx = 0;
+    // Pause and hide the inactive tab's layer without destroying its buffered video
+    const otherTab = category === "tours" ? "residency" : "tours";
+    const otherLayer = heroTabLayers[otherTab];
+    if (otherLayer?.el) {
+      otherLayer.el.style.display = "none";
+      otherLayer.el.querySelectorAll("video").forEach((v) => { try { v.pause(); } catch {} });
+    }
+
+    const layer = ensureHeroTabLayer(category, { isActiveTab: true, force });
+    if (!layer) return;
+    layer.el.style.display = "";
+
+    // Pre-warm the other tab's layer in the background so switching tabs is instant
+    if (!heroTabLayers[otherTab]) {
+      setTimeout(() => {
+        if (activeCategory !== otherTab && !heroTabLayers[otherTab]) {
+          const bgLayer = ensureHeroTabLayer(otherTab, { isActiveTab: false });
+          if (bgLayer?.el) bgLayer.el.style.display = "none";
+        }
+      }, 1200);
+    }
+
+    const slideEls = layer.slideEls;
 
     const prevBtn = document.getElementById("heroPrevBtn");
     const nextBtn = document.getElementById("heroNextBtn");
@@ -996,10 +1050,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function goToHeroSlide(delta) {
       if (slideEls.length <= 1) return;
-      const prevIdx = activeIdx;
-      activeIdx = (activeIdx + delta + slideEls.length) % slideEls.length;
+      const prevIdx = layer.activeIdx;
+      layer.activeIdx = (layer.activeIdx + delta + slideEls.length) % slideEls.length;
       const prevEl = slideEls[prevIdx];
-      const nextEl = slideEls[activeIdx];
+      const nextEl = slideEls[layer.activeIdx];
 
       slideEls.forEach((el) => el.classList.remove("is-exit"));
       nextEl.style.transition = "none";
@@ -1028,7 +1082,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         clearTimeout(heroSlideTimer);
         heroSlideTimer = null;
       }
-      const currentEl = slideEls[activeIdx];
+      const currentEl = slideEls[layer.activeIdx];
       if (!currentEl) return;
 
       if (currentEl.tagName === "VIDEO") {
@@ -1042,7 +1096,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           currentEl.addEventListener("canplay", tryPlay, { once: true });
         }
       } else if (slideEls.length > 1) {
-        heroSlideTimer = setTimeout(advanceHeroSlide, intervalMs);
+        heroSlideTimer = setTimeout(advanceHeroSlide, layer.intervalMs);
       }
     }
 

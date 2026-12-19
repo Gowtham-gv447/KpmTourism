@@ -909,10 +909,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.setAttribute("aria-selected", String(isMatch));
     });
 
-    document.querySelectorAll(".nav-link[data-nav-tab]").forEach((link) => {
-      link.classList.toggle("active", link.dataset.navTab === category);
-    });
-
   function applySiteTexts() {
     const st = { ...(DEFAULT_SITE_DATA.siteTexts || {}), ...(siteData.siteTexts || {}) };
     const setTxt = (id, val) => {

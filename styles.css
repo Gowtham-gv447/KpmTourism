@@ -2301,8 +2301,8 @@ body.intro-running .logo-link .logo-img {
   background-color: #fbf3e2;
   border: 1px solid var(--border-cream);
   border-radius: 12px;
-  padding: 26px;
-  min-height: 780px;
+  padding: 24px;
+  min-height: 0;
   box-shadow: 0 8px 28px rgba(101, 20, 20, 0.05);
   scroll-margin-top: 14px;
 }

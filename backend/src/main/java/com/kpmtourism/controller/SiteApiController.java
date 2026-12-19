@@ -1169,14 +1169,15 @@ public class SiteApiController {
             return b.getCreatedAt().compareTo(a.getCreatedAt());
         });
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("Serial Number,Booking ID,Created At,Guest Name,Phone Number,Mail ID,Aadhaar Card Number,Check-in Date,Check-out Date,Number of Guests,Age,Amount,Aadhaar Photo,Status,Type,Experience / Room,Room Count,Preference,Add-ons,Address,Guest #,Guest Role\n");
+        sb.append("Serial Number,Booking ID,Created,Booking Type,Primary Guest Name,Primary Guest Phone Number,Check-in,Check-out,Amount,Mail ID,Aadhar Card,Number of Guests,Status,Additional Guest Details,Preference,Address,Experience / Room,Room Count,Add-ons,Age,Gender,Aadhaar Photo,Guest #,Guest Role\n");
         int sNo = list.size();
         DateTimeFormatter istFmt = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm").withZone(ZoneId.of("Asia/Kolkata"));
         Pattern emailPat = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern addrPat = Pattern.compile("(?:^|\\|\\s*)Address:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
-        Pattern checkOutPat = Pattern.compile("(?:^|\\|\\s*)Check-out:\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
+        Pattern checkOutPat = Pattern.compile("(?:^|\\|\\s*)(?:Check-out|To):\\s*([^|]+)", Pattern.CASE_INSENSITIVE);
         Pattern guestsPat = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
         Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*Aadhaar\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+        Pattern tourGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*([^,]+),\\s*Ph\\s*([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
 
         for (BookingRequest b : list) {
             int currentSno = sNo--;
@@ -1190,20 +1191,41 @@ public class SiteApiController {
             String roomOrExp = (b.getRoomName() != null && !b.getRoomName().isBlank())
                     ? b.getRoomName()
                     : (b.getExperience() != null ? b.getExperience() : "");
+            String bookingTypeLabel = "RESIDENCY".equalsIgnoreCase(b.getBookingType())
+                    ? "Room Booking"
+                    : "Tour Package Booking";
             String bookedOn = b.getCreatedAt() != null ? istFmt.format(b.getCreatedAt()) : "";
             Matcher gm = guestsPat.matcher(rawNotes);
+            // Each entry: [name, age, aadhaar, role, gender, phone]
             List<String[]> guestRows = new ArrayList<>();
             if (gm.find()) {
                 for (String part : gm.group(1).split("\\s*;\\s*")) {
-                    Matcher sg = singleGuestPat.matcher(part.trim());
+                    String trimmed = part.trim();
+                    Matcher sg = singleGuestPat.matcher(trimmed);
                     if (sg.matches()) {
                         boolean isPrim = sg.group(4) != null && !sg.group(4).isBlank();
-                        guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest" });
+                        guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest", "", isPrim && b.getPhone() != null ? b.getPhone() : "" });
+                        continue;
+                    }
+                    Matcher tg = tourGuestPat.matcher(trimmed);
+                    if (tg.matches()) {
+                        boolean isPrim = tg.group(5) != null && !tg.group(5).isBlank();
+                        guestRows.add(new String[] { tg.group(1).trim(), tg.group(2).trim(), "", isPrim ? "Primary" : "Guest", tg.group(3).trim(), tg.group(4).trim() });
                     }
                 }
             }
             if (guestRows.isEmpty()) {
-                guestRows.add(new String[] { b.getCustomerName() != null ? b.getCustomerName() : "", "", "", "Primary" });
+                guestRows.add(new String[] { b.getCustomerName() != null ? b.getCustomerName() : "", "", "", "Primary", "", b.getPhone() != null ? b.getPhone() : "" });
+            }
+
+            String primaryName = b.getCustomerName() != null ? b.getCustomerName() : "";
+            String primaryPhone = b.getPhone() != null ? b.getPhone() : "";
+            for (String[] gr : guestRows) {
+                if ("Primary".equals(gr[3])) {
+                    if (primaryName.isBlank() && !gr[0].isBlank()) primaryName = gr[0];
+                    if (primaryPhone.isBlank() && !gr[5].isBlank()) primaryPhone = gr[5];
+                    break;
+                }
             }
 
             for (int idx = 0; idx < guestRows.size(); idx++) {
@@ -1217,26 +1239,31 @@ public class SiteApiController {
                 String formattedAadhaar = aadhaarDigits.length() == 12
                         ? aadhaarDigits.substring(0, 4) + "-" + aadhaarDigits.substring(4, 8) + "-" + aadhaarDigits.substring(8, 12)
                         : g[2];
+                String additionalGuestInfo = !isPrim
+                        ? (g[5] != null && !g[5].isBlank() ? g[0] + " (" + g[5] + ")" : g[0])
+                        : "";
                 sb.append(csvCell(first ? currentSno : "")).append(',')
                   .append(csvCell(b.getId())).append(',')
                   .append(csvCell(first ? bookedOn : "")).append(',')
-                  .append(csvCell(g[0])).append(',')
-                  .append(csvCell(isPrim ? b.getPhone() : "")).append(',')
-                  .append(csvCell(isPrim ? email : "")).append(',')
-                  .append(csvCell(formattedAadhaar)).append(',')
+                  .append(csvCell(first ? bookingTypeLabel : "")).append(',')
+                  .append(csvCell(first ? primaryName : "")).append(',')
+                  .append(csvCell(first ? primaryPhone : "")).append(',')
                   .append(csvCell(first ? b.getPreferredDate() : "")).append(',')
                   .append(csvCell(first ? checkOutDate : "")).append(',')
-                  .append(csvCell(first ? b.getGuestCount() : "")).append(',')
-                  .append(csvCell(g[1])).append(',')
                   .append(csvCell(first ? b.getEstimatedTotal() : "")).append(',')
-                  .append(csvCell(isPrim ? fullPhotoUrl : "")).append(',')
+                  .append(csvCell(isPrim ? email : "")).append(',')
+                  .append(csvCell(formattedAadhaar)).append(',')
+                  .append(csvCell(first ? b.getGuestCount() : "")).append(',')
                   .append(csvCell(first ? b.getStatus() : "")).append(',')
-                  .append(csvCell(first ? b.getBookingType() : "")).append(',')
+                  .append(csvCell(additionalGuestInfo)).append(',')
+                  .append(csvCell(first ? b.getAcMode() : "")).append(',')
+                  .append(csvCell(isPrim ? address : "")).append(',')
                   .append(csvCell(first ? roomOrExp : "")).append(',')
                   .append(csvCell(first ? b.getRoomCount() : "")).append(',')
-                  .append(csvCell(first ? b.getAcMode() : "")).append(',')
                   .append(csvCell(first ? b.getAddons() : "")).append(',')
-                  .append(csvCell(isPrim ? address : "")).append(',')
+                  .append(csvCell(g[1])).append(',')
+                  .append(csvCell(g[4])).append(',')
+                  .append(csvCell(isPrim ? fullPhotoUrl : "")).append(',')
                   .append(csvCell("Guest " + (idx + 1))).append(',')
                   .append(csvCell(g[3])).append('\n');
             }

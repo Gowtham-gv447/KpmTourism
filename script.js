@@ -568,7 +568,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               </label>
               <label class="form-field">
                 <span>Phone Number <span style="color:#b91c1c;">*</span></span>
-                <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="Enter Phone Number" required />
+                <input type="tel" data-g-phone inputmode="numeric" maxlength="10" pattern="\\d{10}" title="Enter 10-digit Indian phone number" value="${escapeHtml(g.phone || "")}" placeholder="Enter Phone Number" required />
               </label>
             </div>
           </div>
@@ -601,7 +601,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="guest-contact-grid">
             <label class="form-field">
               <span>Phone / WhatsApp <span style="color:#b91c1c;">*</span></span>
-              <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="Enter Phone Number" required />
+              <input type="tel" data-g-phone inputmode="numeric" maxlength="10" pattern="\\d{10}" title="Enter 10-digit Indian phone number" value="${escapeHtml(g.phone || "")}" placeholder="Enter Phone Number" required />
             </label>
             <label class="form-field">
               <span>Email ID</span>
@@ -666,7 +666,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     listEl.querySelectorAll("[data-g-phone]").forEach((inp) => {
-      const cleanPhone = (raw) => String(raw || "").replace(/\D/g, "").slice(0, 12);
+      const cleanPhone = (raw) => String(raw || "").replace(/\D/g, "").slice(0, 10);
       inp.value = cleanPhone(inp.value);
       inp.addEventListener("input", () => {
         const cleaned = cleanPhone(inp.value);

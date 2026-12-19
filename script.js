@@ -551,11 +551,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="tour-guest-card-grid">
               <label class="form-field">
                 <span>Full Name <span style="color:#b91c1c;">*</span></span>
-                <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter name" required />
+                <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter Name" required />
               </label>
               <label class="form-field">
                 <span>Age <span style="color:#b91c1c;">*</span></span>
-                <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="1 - 99" required />
+                <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="Enter Age" required />
               </label>
               <label class="form-field">
                 <span>Gender <span style="color:#b91c1c;">*</span></span>
@@ -568,7 +568,7 @@ document.addEventListener("DOMContentLoaded", async () => {
               </label>
               <label class="form-field">
                 <span>Phone Number <span style="color:#b91c1c;">*</span></span>
-                <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="9876543210" required />
+                <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="Enter Phone Number" required />
               </label>
             </div>
           </div>
@@ -601,7 +601,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="guest-contact-grid">
             <label class="form-field">
               <span>Phone / WhatsApp <span style="color:#b91c1c;">*</span></span>
-              <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="9876543210" required />
+              <input type="tel" data-g-phone inputmode="numeric" maxlength="12" pattern="\\d{10,12}" title="Enter 10 to 12 digit phone number" value="${escapeHtml(g.phone || "")}" placeholder="Enter Phone Number" required />
             </label>
             <label class="form-field">
               <span>Email ID</span>
@@ -877,8 +877,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         ].filter(Boolean)
       : [
           ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
-          meta?.duration ? ["Duration", meta.duration] : null,
-          meta?.temples ? ["Temples", meta.temples] : null,
+          meta?.duration ? ["Duration", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
+          !meta?.duration && meta?.temples ? ["Temples", meta.temples] : null,
           meta?.transport ? ["Transport Mode", meta.transport] : null,
           allowedText ? ["Guest Limit", allowedText] : null,
           meta?.silkSaree ? ["Silk Saree", meta.silkSaree] : null,
@@ -888,7 +888,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         ].filter(Boolean);
 
     summaryEl.innerHTML = rows
-      .map(([k, v]) => `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`)
+      .map(([k, v, places]) => {
+        if (Array.isArray(places) && places.length) {
+          return `<div class="confirm-row" style="align-items:flex-start;">
+            <strong>${escapeHtml(k)}</strong>
+            <details class="confirm-places-details">
+              <summary>${escapeHtml(v)}</summary>
+              <ol class="confirm-places-list">${places.map((pl) => `<li>${escapeHtml(pl)}</li>`).join("")}</ol>
+            </details>
+          </div>`;
+        }
+        return `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`;
+      })
       .join("");
   }
 
@@ -2786,6 +2797,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     return 30;
   }
 
+  function formatModalTransportLabel(tr) {
+    if (!tr) return "";
+    const raw = String(tr.label || tr.id || "").trim();
+    const lower = raw.toLowerCase();
+    let shortName = raw.replace(/\s*\([^)]*\)/g, "").trim();
+    if (/\bauto\b/.test(lower)) shortName = "Auto";
+    else if (/7[\s-]*seater/.test(lower)) shortName = "7 Seater";
+    else if (/4[\s-]*seater/.test(lower)) shortName = "4 Seater";
+    else if (/\bvan\b/.test(lower)) shortName = "Van";
+    return tr.price ? `${shortName} (${tr.price})` : shortName;
+  }
+
   bookTourBtn?.addEventListener("click", () => {
     const pkgs = getTempleTourPackages();
     if (selectedTourIndex < 0 || selectedTourIndex >= pkgs.length || !pkgs[selectedTourIndex]) {
@@ -2799,15 +2822,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     const p = pkgs[selectedTourIndex];
     const selectedTr = enabledTransports.find((t) => t.id === selectedTransport) || null;
-    const transportText = selectedTr
-      ? `${selectedTr.label}${selectedTr.price ? ` (${selectedTr.price})` : ""}`
-      : "";
+    const transportText = formatModalTransportLabel(selectedTr);
     const maxGuests = getTransportGuestLimit(selectedTr?.label || selectedTr?.id || "");
     const durText = tourDurationBadgeEl?.textContent || p.duration || "";
     const priceText = tourSelectedPriceEl?.textContent || p.price || "";
     const saree = getSilkSareeConfig();
     const sareeSuffix = saree.enabled && selectedSilkSaree ? ` + ${saree.title}` : "";
-    const templesText = Array.isArray(p.temples) ? p.temples.join(", ") : (p.temples || "");
+    const selectedPlaces = getSelectedTemplesForPkg(p).map((t) => t.name).filter(Boolean);
+    const templesText = selectedPlaces.join(", ");
     openModal(
       `${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`,
       "TOUR",
@@ -2816,6 +2838,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       {
         packageName: p.name,
         duration: durText,
+        placesList: selectedPlaces,
         temples: templesText,
         transport: transportText,
         silkSaree: saree.enabled && selectedSilkSaree ? saree.title : "",

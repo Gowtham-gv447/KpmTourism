@@ -1058,6 +1058,16 @@ body.site-hydrated .category-bar {
   white-space: pre-wrap;
 }
 
+.footer-contact-key {
+  color: var(--gold);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.footer-contact-val {
+  color: var(--text-warm);
+}
+
 .footer-social {
   display: flex;
   flex-direction: column;

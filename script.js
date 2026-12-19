@@ -3016,11 +3016,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const singleAddr = [c.addressLine1, c.addressLine2].filter((s) => s && !s.includes("[Street address]")).join(", ");
     footerContactEl.innerHTML = `
       <h3 class="footer-col-title">Let’s plan your visit</h3>
-      <p class="footer-contact-line">Phone   ${escapeHtml(c.phone)}</p>
-      <p class="footer-contact-line">WhatsApp   ${escapeHtml(c.whatsapp)}</p>
-      <p class="footer-contact-line">Email   ${escapeHtml(c.email)}</p>
+      <p class="footer-contact-line"><span class="footer-contact-key">Phone</span> <span class="footer-contact-val">${escapeHtml(c.phone)}</span></p>
+      <p class="footer-contact-line"><span class="footer-contact-key">WhatsApp</span> <span class="footer-contact-val">${escapeHtml(c.whatsapp)}</span></p>
+      <p class="footer-contact-line"><span class="footer-contact-key">Email</span> <span class="footer-contact-val">${escapeHtml(c.email)}</span></p>
       <div class="footer-address">
-        <p>Address   ${escapeHtml(singleAddr || c.addressLine1 || "")}</p>
+        <p><span class="footer-contact-key">Address</span> <span class="footer-contact-val">${escapeHtml(singleAddr || c.addressLine1 || "")}</span></p>
       </div>
     `;
 

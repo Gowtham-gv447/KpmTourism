@@ -885,50 +885,66 @@ document.addEventListener("DOMContentLoaded", async () => {
           : formatRupees(templesTotal))
       : null;
 
-    const rows = pendingBookingType === "RESIDENCY"
-      ? [
-          meta?.roomName ? ["Room", meta.roomName] : null,
-          meta?.acMode ? ["Preference", meta.acMode] : null,
-          ["Check-in / Out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
-          ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
-          allowedText ? ["Allowed Guests", allowedText] : null,
-          meta?.addons ? ["Add-ons", meta.addons] : null,
-          meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
-        ].filter(Boolean)
-      : [
-          ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
-          meta?.duration ? ["Temple Visits", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
-          !meta?.duration && meta?.temples ? ["Temples", meta.temples] : null,
-          transportRowValue ? ["Transport Mode", transportRowValue] : null,
-          allowedText ? ["Guest Limit", allowedText] : null,
-          templesPriceRowValue ? ["Temple Price", templesPriceRowValue] : null,
-          meta?.silkSaree ? ["Silk Saree", sareeOnce > 0 ? `${meta.silkSaree} (${formatRupees(sareeOnce)})` : meta.silkSaree] : null,
-          ["From – To", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
-          ["Trip Days", `${days} ${days === 1 ? "Day" : "Days"}`],
-          tourPriceDisplay ? ["Total Price", tourPriceDisplay] : null,
-        ].filter(Boolean);
+    const renderRow = ([k, v, places]) => {
+      if (Array.isArray(places) && places.length) {
+        return `<div class="confirm-row confirm-places-row">
+          <div class="confirm-places-head">
+            <strong>${escapeHtml(k)}</strong>
+            <button type="button" class="confirm-places-toggle" aria-expanded="false">
+              <span>${escapeHtml(v)}</span>
+              <span class="confirm-places-toggle-arrow" aria-hidden="true">▾</span>
+            </button>
+          </div>
+          <div class="confirm-places-collapse">
+            <div class="confirm-places-collapse-inner">
+              <ol class="confirm-places-list">${places.map((pl) => `<li>${escapeHtml(pl)}</li>`).join("")}</ol>
+            </div>
+          </div>
+        </div>`;
+      }
+      return `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`;
+    };
 
-    summaryEl.innerHTML = rows
-      .map(([k, v, places]) => {
-        if (Array.isArray(places) && places.length) {
-          return `<div class="confirm-row confirm-places-row">
-            <div class="confirm-places-head">
-              <strong>${escapeHtml(k)}</strong>
-              <button type="button" class="confirm-places-toggle" aria-expanded="false">
-                <span>${escapeHtml(v)}</span>
-                <span class="confirm-places-toggle-arrow" aria-hidden="true">▾</span>
-              </button>
-            </div>
-            <div class="confirm-places-collapse">
-              <div class="confirm-places-collapse-inner">
-                <ol class="confirm-places-list">${places.map((pl) => `<li>${escapeHtml(pl)}</li>`).join("")}</ol>
-              </div>
-            </div>
-          </div>`;
-        }
-        return `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`;
-      })
-      .join("");
+    if (pendingBookingType === "RESIDENCY") {
+      const rows = [
+        meta?.roomName ? ["Room", meta.roomName] : null,
+        meta?.acMode ? ["Preference", meta.acMode] : null,
+        ["Check-in / Out", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
+        ["Stay Duration", `${days} ${days === 1 ? "Day" : "Days"} / ${nights} ${nights === 1 ? "Night" : "Nights"}`],
+        allowedText ? ["Allowed Guests", allowedText] : null,
+        meta?.addons ? ["Add-ons", meta.addons] : null,
+        meta?.estimatedTotal ? ["Estimated Total", meta.estimatedTotal] : null,
+      ].filter(Boolean);
+      summaryEl.innerHTML = rows.map(renderRow).join("");
+      return;
+    }
+
+    const batch1 = [
+      ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
+      meta?.duration ? ["Temple Visits", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
+      !meta?.duration && meta?.temples ? ["Temples", meta.temples] : null,
+      meta?.silkSaree ? ["Silk Saree", sareeOnce > 0 ? `${meta.silkSaree} (${formatRupees(sareeOnce)})` : meta.silkSaree] : null,
+      templesPriceRowValue ? ["Temple Price", templesPriceRowValue] : null,
+    ].filter(Boolean);
+
+    const batch2 = [
+      transportRowValue ? ["Transport Mode", transportRowValue] : null,
+      allowedText ? ["Guest Limit", allowedText] : null,
+      ["From – To", `${formatDisplayDate(inD)} → ${formatDisplayDate(outD)}`],
+      ["Trip Days", `${days} ${days === 1 ? "Day" : "Days"}`],
+    ].filter(Boolean);
+
+    const batch3 = [
+      tourPriceDisplay ? ["Total Price", tourPriceDisplay] : null,
+    ].filter(Boolean);
+
+    const batches = [
+      batch1.length ? `<div class="confirm-batch">${batch1.map(renderRow).join("")}</div>` : "",
+      batch2.length ? `<div class="confirm-batch">${batch2.map(renderRow).join("")}</div>` : "",
+      batch3.length ? `<div class="confirm-batch confirm-batch-total">${batch3.map(renderRow).join("")}</div>` : "",
+    ].filter(Boolean);
+
+    summaryEl.innerHTML = batches.join("");
 
     summaryEl.querySelectorAll(".confirm-places-toggle").forEach((btn) => {
       btn.addEventListener("click", () => {

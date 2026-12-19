@@ -3089,6 +3089,30 @@ body.intro-running .logo-link .logo-img {
   text-align: right;
 }
 
+.confirm-batch {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2d1ba;
+}
+
+.confirm-batch:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.confirm-batch .confirm-row {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.confirm-batch-total .confirm-row {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bg-maroon);
+}
+
 .guest-card input.is-invalid-field {
   border-color: #b91c1c !important;
   box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.12);

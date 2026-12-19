@@ -5287,8 +5287,8 @@ body.intro-running .logo-link .logo-img {
   #bookingModal .modal-split-body {
     display: grid !important;
     grid-template-columns: minmax(0, 3fr) minmax(0, 7fr) !important;
-    grid-template-rows: auto auto 1fr auto auto !important;
-    gap: 6px !important;
+    grid-template-rows: auto !important;
+    gap: 8px 6px !important;
     align-items: start;
     flex: 1 1 auto !important;
     min-height: 0 !important;
@@ -5415,12 +5415,9 @@ body.intro-running .logo-link .logo-img {
   .booking-consent-label {
     grid-column: 1 / -1;
     grid-row: 4;
-    position: sticky;
-    bottom: 40px;
-    z-index: 6;
-    background-color: var(--bg-page);
+    position: static;
     border-top: 1px solid #e5d5c1;
-    padding: 6px 0 4px;
+    padding: 6px 0 2px;
     margin: 0 !important;
     font-size: clamp(5.8px, 1.55vw, 7.8px) !important;
     line-height: 1.2 !important;
@@ -5450,16 +5447,13 @@ body.intro-running .logo-link .logo-img {
   .modal-guest-count-bar {
     grid-column: 1 !important;
     grid-row: 5 !important;
-    position: sticky;
-    bottom: 0;
-    z-index: 6;
+    position: static;
     height: 40px;
     box-sizing: border-box;
     padding: 3px 6px;
     gap: 2px;
     justify-content: center;
     min-width: 0;
-    box-shadow: 6px 0 0 var(--bg-page);
   }
 
   .modal-inline-field {
@@ -5482,9 +5476,7 @@ body.intro-running .logo-link .logo-img {
   #bookingModal .modal-submit {
     grid-column: 2 !important;
     grid-row: 5 !important;
-    position: sticky;
-    bottom: 0;
-    z-index: 6;
+    position: static;
     width: 100%;
     height: 40px;
     box-sizing: border-box;

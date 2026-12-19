@@ -897,7 +897,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ].filter(Boolean)
       : [
           ["Package", meta?.packageName || meta.experience || "Temple Tour Package"],
-          meta?.duration ? ["Duration", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
+          meta?.duration ? ["Trip Duration", meta.duration, Array.isArray(meta?.placesList) && meta.placesList.length ? meta.placesList : null] : null,
           !meta?.duration && meta?.temples ? ["Temples", meta.temples] : null,
           transportRowValue ? ["Transport Mode", transportRowValue] : null,
           allowedText ? ["Guest Limit", allowedText] : null,
@@ -911,17 +911,34 @@ document.addEventListener("DOMContentLoaded", async () => {
     summaryEl.innerHTML = rows
       .map(([k, v, places]) => {
         if (Array.isArray(places) && places.length) {
-          return `<div class="confirm-row" style="align-items:flex-start;">
-            <strong>${escapeHtml(k)}</strong>
-            <details class="confirm-places-details">
-              <summary>${escapeHtml(v)}</summary>
-              <ol class="confirm-places-list">${places.map((pl) => `<li>${escapeHtml(pl)}</li>`).join("")}</ol>
-            </details>
+          return `<div class="confirm-row confirm-places-row">
+            <div class="confirm-places-head">
+              <strong>${escapeHtml(k)}</strong>
+              <button type="button" class="confirm-places-toggle" aria-expanded="false">
+                <span>${escapeHtml(v)}</span>
+                <span class="confirm-places-toggle-arrow" aria-hidden="true">▾</span>
+              </button>
+            </div>
+            <div class="confirm-places-collapse">
+              <div class="confirm-places-collapse-inner">
+                <ol class="confirm-places-list">${places.map((pl) => `<li>${escapeHtml(pl)}</li>`).join("")}</ol>
+              </div>
+            </div>
           </div>`;
         }
         return `<div class="confirm-row"><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></div>`;
       })
       .join("");
+
+    summaryEl.querySelectorAll(".confirm-places-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const expanded = btn.getAttribute("aria-expanded") === "true";
+        const next = !expanded;
+        btn.setAttribute("aria-expanded", String(next));
+        const collapse = btn.closest(".confirm-places-row")?.querySelector(".confirm-places-collapse");
+        collapse?.classList.toggle("is-open", next);
+      });
+    });
   }
 
   function openModal(experienceLabel, bookingType = "TOUR", roomCount = 1, roomId = "", meta = {}) {

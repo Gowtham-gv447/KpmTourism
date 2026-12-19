@@ -2083,6 +2083,11 @@ button {
   flex-direction: column;
 }
 
+.sec-security-stack > .panel-card > .helper-text {
+  min-height: 2.9em;
+  line-height: 1.45;
+}
+
 .sec-security-stack > .panel-card > .form-grid {
   flex: 1;
   display: flex;
@@ -2093,6 +2098,9 @@ button {
 @media (max-width: 900px) {
   .sec-security-stack {
     grid-template-columns: 1fr;
+  }
+  .sec-security-stack > .panel-card > .helper-text {
+    min-height: 0;
   }
 }
 

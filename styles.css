@@ -5259,26 +5259,29 @@ body.intro-running .logo-link .logo-img {
   }
 
   .modal-frozen-header {
-    padding-bottom: 6px;
+    padding-bottom: 4px;
     gap: 6px;
   }
 
   .modal-title {
-    font-size: 17px !important;
+    font-size: 15px !important;
     line-height: 1.15;
   }
 
   .modal-subtitle {
-    font-size: 9.5px !important;
-    line-height: 1.3;
+    font-size: clamp(6.8px, 2vw, 8.8px) !important;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .modal-close {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .modal-split-form {
-    margin-top: 6px;
+    margin-top: 3px !important;
   }
 
   .modal-split-body {
@@ -5309,9 +5312,29 @@ body.intro-running .logo-link .logo-img {
   .booking-consent-label {
     grid-column: 1 / -1;
     grid-row: 3;
-    font-size: 9px !important;
-    line-height: 1.25;
-    gap: 6px;
+    font-size: clamp(5.8px, 1.55vw, 7.8px) !important;
+    line-height: 1.2 !important;
+    gap: 4px !important;
+    align-items: center !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+  }
+
+  .booking-consent-label input[type="checkbox"] {
+    width: 11px !important;
+    height: 11px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .booking-consent-label span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .consent-inline-link {
+    font-size: inherit !important;
   }
 
   .modal-guest-count-bar {

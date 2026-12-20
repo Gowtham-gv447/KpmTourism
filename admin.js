@@ -169,7 +169,8 @@ document.addEventListener("DOMContentLoaded", () => {
         await new Promise((resolve) => {
           const stepTo100 = () => {
             if (currentRingPct < 100) {
-              const nextPct = currentRingPct + 1;
+              const step = Math.max(5, Math.ceil((100 - currentRingPct) / 6));
+              const nextPct = Math.min(100, currentRingPct + step);
               setAdminRingProgress(
                 nextPct,
                 nextPct >= 100 ? "Loaded 100%" : "Loading Admin Data...",
@@ -177,7 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
               );
               requestAnimationFrame(stepTo100);
             } else {
-              setTimeout(resolve, 260);
+              setTimeout(resolve, 80);
             }
           };
           requestAnimationFrame(stepTo100);

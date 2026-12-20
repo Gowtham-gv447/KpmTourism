@@ -198,22 +198,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function applyMemberRoleVisibility() {
-    const isMember = sessionStorage.getItem(AUTH_ROLE_KEY) === "MEMBER";
+    const uname = getLoggedInUsername().trim().toLowerCase();
+    const storedRole = sessionStorage.getItem(AUTH_ROLE_KEY);
+    const isPrimaryAdmin =
+      storedRole !== "MEMBER" &&
+      (uname === "gowthamvenkatgvplays447@gmail.com" || uname === "admin");
     const membersNavBtn = document.querySelector('.sidebar-item[data-section="sec-members"]');
     const membersSection = document.getElementById("sec-members");
     if (membersNavBtn) {
-      membersNavBtn.hidden = isMember;
-      membersNavBtn.style.display = isMember ? "none" : "";
+      membersNavBtn.hidden = !isPrimaryAdmin;
+      membersNavBtn.style.display = isPrimaryAdmin ? "" : "none";
+      if (!isPrimaryAdmin) membersNavBtn.classList.remove("active");
     }
-    if (membersSection && isMember) {
+    if (membersSection && !isPrimaryAdmin) {
       membersSection.hidden = true;
     }
     const badgeEl = document.getElementById("loggedInUserBadge");
-    const uname = getLoggedInUsername();
+    const rawName = getLoggedInUsername();
     if (badgeEl) {
-      if (uname) {
-        badgeEl.textContent = `👤 ${uname}`;
-        badgeEl.title = uname;
+      if (rawName) {
+        badgeEl.textContent = `👤 ${rawName}`;
+        badgeEl.title = rawName;
         badgeEl.hidden = false;
       } else {
         badgeEl.hidden = true;
@@ -4064,6 +4069,11 @@ document.addEventListener("DOMContentLoaded", () => {
         cache: "no-store",
         headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
       });
+      if (res.status === 403) {
+        sessionStorage.setItem(AUTH_ROLE_KEY, "MEMBER");
+        applyMemberRoleVisibility();
+        return;
+      }
       if (!res.ok) return;
       cachedAnalytics = await res.json();
       renderAnalyticsChart();
@@ -4449,6 +4459,11 @@ document.addEventListener("DOMContentLoaded", () => {
         cache: "no-store",
         headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
       });
+      if (res.status === 403) {
+        sessionStorage.setItem(AUTH_ROLE_KEY, "MEMBER");
+        applyMemberRoleVisibility();
+        return;
+      }
       if (!res.ok) return;
       const list = await res.json();
       if (Array.isArray(list)) {

@@ -3861,18 +3861,23 @@ document.addEventListener("DOMContentLoaded", () => {
     URL.revokeObjectURL(url);
   });
 
-  function updateSyncDefaultStatus() {
-    const el = document.getElementById("syncDefaultStatusText");
-    if (!el) return;
+  function getSyncBtnIdleText() {
     if (siteData?.syncedDefaultAt) {
       const dt = new Date(siteData.syncedDefaultAt);
       const formatted = Number.isNaN(dt.getTime())
         ? siteData.syncedDefaultAt
         : dt.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
-      el.textContent = `Last synced default: ${formatted} — Clicking "Reset to Default Data" will restore all photos, videos, texts, rooms, prices, contact & packages from this snapshot.`;
-    } else {
-      el.textContent = "Sync all current Admin data (photos, videos, texts, rooms, prices, contact & packages) as your Default snapshot. Clicking Reset to Default Data will restore the last synced snapshot.";
+      return `Sync Data (${formatted})`;
     }
+    return "Sync Data";
+  }
+
+  function updateSyncDefaultStatus() {
+    const syncBtn = document.getElementById("syncDefaultBtn");
+    const labelEl = document.getElementById("syncProgressLabel");
+    if (!labelEl) return;
+    if (syncBtn && (syncBtn.classList.contains("is-syncing") || syncBtn.classList.contains("is-synced"))) return;
+    labelEl.textContent = getSyncBtnIdleText();
   }
 
   document.getElementById("syncDefaultBtn")?.addEventListener("click", async () => {
@@ -3930,7 +3935,7 @@ document.addEventListener("DOMContentLoaded", () => {
       await new Promise((resolve) => {
         const finishTimer = setInterval(() => {
           const next = Math.min(100, pct + 4);
-          setProgress(next, next >= 100 ? "Synced 100% ✓" : `Syncing... ${next}%`);
+          setProgress(next, next >= 100 ? "Sync Successfully" : `Syncing... ${next}%`);
           if (next >= 100) {
             clearInterval(finishTimer);
             resolve();
@@ -3940,6 +3945,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       syncBtn.classList.remove("is-syncing");
       syncBtn.classList.add("is-synced");
+      if (labelEl) labelEl.textContent = "Sync Successfully";
 
       if (apiData.data && typeof apiData.data === "object" && apiData.data.residency) {
         siteData = apiData.data;
@@ -3948,13 +3954,11 @@ document.addEventListener("DOMContentLoaded", () => {
         siteData.syncedDefaultAt = apiData.syncedAt;
       }
       setUnsavedChanges(false);
-      updateSyncDefaultStatus();
-      showToast("All current Admin data synced as your Default snapshot!", "success", 4000);
 
       setTimeout(() => {
         syncBtn.classList.remove("is-synced", "is-fill-high");
         if (fillEl) fillEl.style.width = "0%";
-        if (labelEl) labelEl.textContent = "Sync Data (Save as Default)";
+        if (labelEl) labelEl.textContent = getSyncBtnIdleText();
         syncBtn.disabled = false;
       }, 2000);
     } catch (err) {
@@ -3962,7 +3966,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearInterval(timer);
       syncBtn.classList.remove("is-syncing", "is-synced", "is-fill-high");
       if (fillEl) fillEl.style.width = "0%";
-      if (labelEl) labelEl.textContent = "Sync Data (Save as Default)";
+      if (labelEl) labelEl.textContent = getSyncBtnIdleText();
       syncBtn.disabled = false;
       showToast(apiError?.message || "Failed to sync default snapshot.", "error", 5000);
     }

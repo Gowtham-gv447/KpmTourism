@@ -63,6 +63,7 @@ public class SiteApiController {
     private final BookingRequestRepository bookingRepo;
     private final MediaAssetRepository mediaRepo;
     private final PageViewRepository pageViewRepo;
+    private final AdminMemberRepository memberRepo;
     private final ObjectMapper mapper;
     private final TransactionTemplate txTemplate;
     private final Object siteWriteLock = new Object();
@@ -118,6 +119,7 @@ public class SiteApiController {
             BookingRequestRepository bookingRepo,
             MediaAssetRepository mediaRepo,
             PageViewRepository pageViewRepo,
+            AdminMemberRepository memberRepo,
             ObjectMapper mapper,
             PlatformTransactionManager txManager) {
         this.settingsRepo = settingsRepo;
@@ -129,6 +131,7 @@ public class SiteApiController {
         this.bookingRepo = bookingRepo;
         this.mediaRepo = mediaRepo;
         this.pageViewRepo = pageViewRepo;
+        this.memberRepo = memberRepo;
         this.mapper = mapper;
         this.txTemplate = new TransactionTemplate(txManager);
     }
@@ -665,12 +668,143 @@ public class SiteApiController {
 
     @PostMapping("/admin/login")
     public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody Map<String, String> creds) {
-        String u = creds.getOrDefault("username", "");
+        String u = creds.getOrDefault("username", "").trim();
         String p = creds.getOrDefault("password", "");
         if (isValidAdminUsername(u) && getEffectiveAdminPassword().equals(p)) {
-            return ResponseEntity.ok(Map.of("authenticated", true));
+            return ResponseEntity.ok(Map.of("authenticated", true, "role", "ADMIN"));
+        }
+        Optional<AdminMember> memberOpt = u.isBlank() ? Optional.empty() : memberRepo.findByMemberIdIgnoreCase(u);
+        if (memberOpt.isPresent()) {
+            AdminMember m = memberOpt.get();
+            if (m.isActive() && p.equals(m.getPassword())) {
+                m.setLastLoginAt(java.time.Instant.now());
+                memberRepo.save(m);
+                return ResponseEntity.ok(Map.of(
+                        "authenticated", true,
+                        "role", "MEMBER",
+                        "memberId", m.getMemberId(),
+                        "name", m.getName() != null ? m.getName() : ""
+                ));
+            }
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("authenticated", false));
+    }
+
+    private String generateDefaultMemberPassword() {
+        String chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        java.security.SecureRandom rnd = new java.security.SecureRandom();
+        StringBuilder sb = new StringBuilder("Kpm@");
+        for (int i = 0; i < 4; i++) {
+            sb.append(chars.charAt(rnd.nextInt(chars.length())));
+        }
+        return sb.toString();
+    }
+
+    private Map<String, Object> toMemberSummary(AdminMember m) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", m.getId());
+        map.put("memberId", m.getMemberId());
+        map.put("name", m.getName() != null ? m.getName() : "");
+        map.put("active", m.isActive());
+        map.put("createdAt", m.getCreatedAt() != null ? m.getCreatedAt().toString() : null);
+        map.put("lastLoginAt", m.getLastLoginAt() != null ? m.getLastLoginAt().toString() : null);
+        return map;
+    }
+
+    @GetMapping("/admin/members")
+    public ResponseEntity<?> listAdminMembers(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        List<Map<String, Object>> list = memberRepo.findAllByOrderByCreatedAtDesc().stream()
+                .map(this::toMemberSummary)
+                .toList();
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/admin/members")
+    public ResponseEntity<?> createAdminMember(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody(required = false) Map<String, String> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        String rawId = body != null ? strVal(body.get("memberId")) : "";
+        String name = body != null ? strVal(body.get("name")) : "";
+        String rawPass = body != null && body.get("password") != null ? body.get("password") : "";
+
+        if (rawId.isBlank()) {
+            long count = memberRepo.count() + 1;
+            String candidate = String.format("member%02d", count);
+            while (memberRepo.findByMemberIdIgnoreCase(candidate).isPresent()) {
+                count++;
+                candidate = String.format("member%02d", count);
+            }
+            rawId = candidate;
+        }
+        if (isValidAdminUsername(rawId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "This ID is reserved for primary Admin."));
+        }
+        if (memberRepo.findByMemberIdIgnoreCase(rawId).isPresent()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "Member ID already exists. Please use a different ID."));
+        }
+        String password = rawPass.isBlank() ? generateDefaultMemberPassword() : rawPass;
+        if (password.length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Password must be at least 6 characters."));
+        }
+
+        AdminMember m = new AdminMember();
+        m.setMemberId(rawId);
+        m.setName(name);
+        m.setPassword(password);
+        m.setActive(true);
+        m.setCreatedAt(java.time.Instant.now());
+        AdminMember saved = memberRepo.save(m);
+
+        Map<String, Object> out = toMemberSummary(saved);
+        out.put("password", password);
+        return ResponseEntity.status(HttpStatus.CREATED).body(out);
+    }
+
+    @PostMapping("/admin/members/{id}/reset-password")
+    public ResponseEntity<?> resetAdminMemberPassword(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        Optional<AdminMember> opt = memberRepo.findById(id);
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        String newPass = body != null && body.get("newPassword") != null ? body.get("newPassword") : "";
+        if (newPass.isBlank()) {
+            newPass = generateDefaultMemberPassword();
+        }
+        if (newPass.length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("error", "New password must be at least 6 characters."));
+        }
+        AdminMember m = opt.get();
+        m.setPassword(newPass);
+        memberRepo.save(m);
+        return ResponseEntity.ok(Map.of("ok", true, "memberId", m.getMemberId(), "password", newPass));
+    }
+
+    @DeleteMapping("/admin/members/{id}")
+    public ResponseEntity<?> deleteAdminMember(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @PathVariable Long id) {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        if (!memberRepo.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        memberRepo.deleteById(id);
+        return ResponseEntity.ok(Map.of("ok", true));
     }
 
     @PostMapping("/admin/security/password")
@@ -2437,7 +2571,13 @@ public class SiteApiController {
             String base64 = authHeader.substring(6).trim();
             String decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
             String[] parts = decoded.split(":", 2);
-            return parts.length == 2 && isValidAdminUsername(parts[0]) && getEffectiveAdminPassword().equals(parts[1]);
+            if (parts.length != 2) return false;
+            if (isValidAdminUsername(parts[0]) && getEffectiveAdminPassword().equals(parts[1])) {
+                return true;
+            }
+            return memberRepo.findByMemberIdIgnoreCase(parts[0].trim())
+                    .map(m -> m.isActive() && parts[1].equals(m.getPassword()))
+                    .orElse(false);
         } catch (IllegalArgumentException ignored) {
             return false;
         }

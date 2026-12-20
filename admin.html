@@ -24,11 +24,11 @@
       <img src="assets/a34bb.png" alt="Srinivasa Residency Logo" class="login-logo" />
       <p class="eyebrow">ADMIN CONTROL PANEL</p>
       <h1 class="login-title">Sign In</h1>
-      <p class="login-subtitle">Enter your Admin Email ID and Password to manage rooms, packages, temples, map location, and bookings.</p>
+      <p class="login-subtitle">Enter your Admin Email or Member ID and Password to manage rooms, packages, temples, map location, and bookings.</p>
       <form id="loginForm" class="login-form" autocomplete="off">
         <label class="field">
-          <span>Admin Email ID</span>
-          <input type="email" id="loginUser" placeholder="Enter Admin Email ID" required autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" />
+          <span>Admin Email / Member ID</span>
+          <input type="text" id="loginUser" placeholder="Enter Admin Email or Member ID" required autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" />
         </label>
         <label class="field">
           <span>Password</span>
@@ -171,6 +171,7 @@
           <div class="nav-group-items">
             <button type="button" class="sidebar-item" data-section="sec-payment">Payment Gateway &amp; Types</button>
             <button type="button" class="sidebar-item" data-section="sec-security">Password &amp; PIN Reset</button>
+            <button type="button" class="sidebar-item" data-section="sec-members">Admin Members</button>
           </div>
         </div>
 
@@ -759,6 +760,20 @@
           </div>
         </section>
 
+        <!-- Admin Members -->
+        <section id="sec-members" class="admin-section-pane" hidden>
+          <div class="panel-card">
+            <div class="panel-head">
+              <div>
+                <h2 style="margin:0;">Admin Members</h2>
+                <p class="helper-text" style="margin:4px 0 0;">Create staff/member logins with their own Member ID &amp; Password and track their last login time.</p>
+              </div>
+              <button type="button" id="addAdminMemberBtn" class="btn btn-maroon btn-sm">+ Add Member</button>
+            </div>
+            <div id="adminMembersList" style="margin-top:14px;"></div>
+          </div>
+        </section>
+
         <!-- 14. Bookings -->
         <section id="sec-bookings" class="admin-section-pane" hidden>
           <div class="panel-card">
@@ -1210,6 +1225,67 @@
       <div class="eb-modal-actions">
         <button type="button" id="adminEditBookingCancelBtn" class="btn btn-outline btn-sm">Cancel</button>
         <button type="button" id="adminEditBookingSaveBtn" class="btn btn-maroon btn-sm">Save Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Admin Member Modal -->
+  <div id="addMemberModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:420px;" role="dialog" aria-modal="true" aria-labelledby="addMemberModalTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">STAFF ACCESS</p>
+          <h2 id="addMemberModalTitle">Add Admin Member</h2>
+        </div>
+      </div>
+      <div class="login-form" style="gap:10px; margin-top:8px;">
+        <label class="field">
+          <span>Member ID (Login ID)</span>
+          <input type="text" id="newMemberIdInput" placeholder="e.g. member01" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Member Name (Optional)</span>
+          <input type="text" id="newMemberNameInput" placeholder="e.g. Front Desk Staff" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Default Password</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="newMemberPassInput" placeholder="Minimum 6 characters" autocomplete="off" style="flex:1;" />
+            <button type="button" id="regenMemberPassBtn" class="btn btn-outline btn-sm" title="Generate new password">↻ Reset</button>
+          </div>
+        </label>
+        <p id="addMemberMsg" class="login-error" hidden></p>
+      </div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="addMemberCancelBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="addMemberSaveBtn" class="btn btn-maroon">Create Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Admin Member Password Modal -->
+  <div id="resetMemberPassModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:380px;" role="dialog" aria-modal="true" aria-labelledby="resetMemberPassTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">MEMBER CREDENTIALS</p>
+          <h2 id="resetMemberPassTitle">Reset Member Password</h2>
+        </div>
+      </div>
+      <p id="resetMemberPassSub" class="helper-text" style="margin:0 0 10px;"></p>
+      <div class="login-form" style="gap:10px;">
+        <label class="field">
+          <span>New Password</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="resetMemberPassInput" placeholder="Minimum 6 characters" autocomplete="off" style="flex:1;" />
+            <button type="button" id="regenResetMemberPassBtn" class="btn btn-outline btn-sm">↻ Generate</button>
+          </div>
+        </label>
+        <p id="resetMemberPassMsg" class="login-error" hidden></p>
+      </div>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="resetMemberPassCancelBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="resetMemberPassSaveBtn" class="btn btn-maroon">Update Password</button>
       </div>
     </div>
   </div>

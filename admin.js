@@ -390,6 +390,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (targetId === "sec-analytics" && typeof loadAnalytics === "function") {
         loadAnalytics();
       }
+      if (targetId === "sec-members" && typeof loadAdminMembers === "function") {
+        loadAdminMembers();
+      }
       document.querySelector(".admin-main-pane")?.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
@@ -4267,6 +4270,228 @@ document.addEventListener("DOMContentLoaded", () => {
         resetBtn.disabled = false;
         resetBtn.textContent = "Reset to Default Data";
       }
+    }
+  });
+
+  // Admin Members Management
+  let cachedAdminMembers = [];
+  let resettingMemberDbId = null;
+
+  function generateMemberPassClient() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "Kpm@";
+    for (let i = 0; i < 4; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  }
+
+  function suggestNextMemberId() {
+    const existing = new Set((cachedAdminMembers || []).map((m) => String(m.memberId || "").toLowerCase()));
+    let n = (cachedAdminMembers?.length || 0) + 1;
+    let candidate = `member${String(n).padStart(2, "0")}`;
+    while (existing.has(candidate)) {
+      n += 1;
+      candidate = `member${String(n).padStart(2, "0")}`;
+    }
+    return candidate;
+  }
+
+  function renderAdminMembers() {
+    const wrap = document.getElementById("adminMembersList");
+    if (!wrap) return;
+    if (!cachedAdminMembers.length) {
+      wrap.innerHTML = `<p class="helper-text" style="margin:6px 0;">No admin members added yet. Click <strong>+ Add Member</strong> to create a staff login.</p>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="ana-visitor-table-wrap">
+        <table class="ana-visitor-table">
+          <thead>
+            <tr>
+              <th>Member ID</th>
+              <th>Name</th>
+              <th>Last Login</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${cachedAdminMembers.map((m) => {
+              const lastLoginText = m.lastLoginAt
+                ? new Date(m.lastLoginAt).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true })
+                : "Never logged in";
+              return `
+                <tr>
+                  <td><strong>${escapeAttr(m.memberId)}</strong></td>
+                  <td>${escapeAttr(m.name || "—")}</td>
+                  <td>${escapeAttr(lastLoginText)}</td>
+                  <td style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" data-reset-member-id="${m.id}" data-reset-member-code="${escapeAttr(m.memberId)}">Reset Password</button>
+                    <button type="button" class="btn btn-danger btn-sm" data-del-member-id="${m.id}" data-del-member-code="${escapeAttr(m.memberId)}">Remove</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    wrap.querySelectorAll("[data-reset-member-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        resettingMemberDbId = Number(btn.dataset.resetMemberId);
+        const code = btn.dataset.resetMemberCode || "";
+        const modalEl = document.getElementById("resetMemberPassModal");
+        const subEl = document.getElementById("resetMemberPassSub");
+        const inpEl = document.getElementById("resetMemberPassInput");
+        const msgEl = document.getElementById("resetMemberPassMsg");
+        if (subEl) subEl.textContent = `Set a new password for Member ID: ${code}`;
+        if (inpEl) inpEl.value = generateMemberPassClient();
+        if (msgEl) msgEl.hidden = true;
+        if (modalEl) modalEl.hidden = false;
+        setTimeout(() => inpEl?.focus(), 50);
+      });
+    });
+
+    wrap.querySelectorAll("[data-del-member-id]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = Number(btn.dataset.delMemberId);
+        const code = btn.dataset.delMemberCode || "this member";
+        if (!confirm(`Remove member "${code}"? They will no longer be able to log in.`)) return;
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/admin/members/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+          });
+          if (!res.ok) throw new Error("Delete failed");
+          showToast(`Removed member ${code}.`, "success");
+          loadAdminMembers();
+        } catch {
+          showToast("Failed to remove member.", "error");
+        }
+      });
+    });
+  }
+
+  async function loadAdminMembers() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/members?_=${Date.now()}`, {
+        cache: "no-store",
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+      });
+      if (!res.ok) return;
+      const list = await res.json();
+      if (Array.isArray(list)) {
+        cachedAdminMembers = list;
+        renderAdminMembers();
+      }
+    } catch {}
+  }
+
+  document.getElementById("addAdminMemberBtn")?.addEventListener("click", async () => {
+    await loadAdminMembers();
+    const modalEl = document.getElementById("addMemberModal");
+    const idInp = document.getElementById("newMemberIdInput");
+    const nameInp = document.getElementById("newMemberNameInput");
+    const passInp = document.getElementById("newMemberPassInput");
+    const msgEl = document.getElementById("addMemberMsg");
+    if (idInp) idInp.value = suggestNextMemberId();
+    if (nameInp) nameInp.value = "";
+    if (passInp) passInp.value = generateMemberPassClient();
+    if (msgEl) msgEl.hidden = true;
+    if (modalEl) modalEl.hidden = false;
+    setTimeout(() => idInp?.focus(), 50);
+  });
+
+  document.getElementById("regenMemberPassBtn")?.addEventListener("click", () => {
+    const passInp = document.getElementById("newMemberPassInput");
+    if (passInp) passInp.value = generateMemberPassClient();
+  });
+
+  document.getElementById("addMemberCancelBtn")?.addEventListener("click", () => {
+    const modalEl = document.getElementById("addMemberModal");
+    if (modalEl) modalEl.hidden = true;
+  });
+
+  document.getElementById("addMemberSaveBtn")?.addEventListener("click", async () => {
+    const memberId = document.getElementById("newMemberIdInput")?.value.trim() || "";
+    const name = document.getElementById("newMemberNameInput")?.value.trim() || "";
+    const password = document.getElementById("newMemberPassInput")?.value || "";
+    const msgEl = document.getElementById("addMemberMsg");
+    const saveBtn = document.getElementById("addMemberSaveBtn");
+    if (msgEl) msgEl.hidden = true;
+    if (!memberId) {
+      if (msgEl) { msgEl.textContent = "Please enter a Member ID."; msgEl.hidden = false; }
+      return;
+    }
+    if (password.length < 6) {
+      if (msgEl) { msgEl.textContent = "Password must be at least 6 characters."; msgEl.hidden = false; }
+      return;
+    }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Creating..."; }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/members`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify({ memberId, name, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to create member.");
+      const modalEl = document.getElementById("addMemberModal");
+      if (modalEl) modalEl.hidden = true;
+      showToast(`Member "${data.memberId}" created! Password: ${data.password}`, "success", 6000);
+      loadAdminMembers();
+    } catch (err) {
+      if (msgEl) { msgEl.textContent = err?.message || "Failed to create member."; msgEl.hidden = false; }
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Create Member"; }
+    }
+  });
+
+  document.getElementById("regenResetMemberPassBtn")?.addEventListener("click", () => {
+    const inpEl = document.getElementById("resetMemberPassInput");
+    if (inpEl) inpEl.value = generateMemberPassClient();
+  });
+
+  document.getElementById("resetMemberPassCancelBtn")?.addEventListener("click", () => {
+    const modalEl = document.getElementById("resetMemberPassModal");
+    if (modalEl) modalEl.hidden = true;
+    resettingMemberDbId = null;
+  });
+
+  document.getElementById("resetMemberPassSaveBtn")?.addEventListener("click", async () => {
+    if (!resettingMemberDbId) return;
+    const newPassword = document.getElementById("resetMemberPassInput")?.value || "";
+    const msgEl = document.getElementById("resetMemberPassMsg");
+    const saveBtn = document.getElementById("resetMemberPassSaveBtn");
+    if (msgEl) msgEl.hidden = true;
+    if (newPassword.length < 6) {
+      if (msgEl) { msgEl.textContent = "Password must be at least 6 characters."; msgEl.hidden = false; }
+      return;
+    }
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Updating..."; }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/members/${resettingMemberDbId}/reset-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify({ newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to reset password.");
+      const modalEl = document.getElementById("resetMemberPassModal");
+      if (modalEl) modalEl.hidden = true;
+      resettingMemberDbId = null;
+      showToast(`Password updated for ${data.memberId}! New Password: ${data.password}`, "success", 6000);
+    } catch (err) {
+      if (msgEl) { msgEl.textContent = err?.message || "Failed to reset password."; msgEl.hidden = false; }
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "Update Password"; }
     }
   });
 

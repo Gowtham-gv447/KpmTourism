@@ -3557,7 +3557,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let cachedAnalytics = { totalViews: 0, uniqueVisitors: 0, views: [] };
   let analyticsMode = "24h";
-  let analyticsHighlight = null;
+  let analyticsHighlight = "most";
   let analyticsUniqueOnly = true;
 
   function getAnalyticsUniqueKey(ev) {

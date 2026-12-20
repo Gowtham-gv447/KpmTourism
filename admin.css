@@ -2371,12 +2371,18 @@ button {
 
 .admin-watermark-left {
   clip-path: inset(0 50% 0 0);
-  animation: watermarkMergeLeft 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+  animation: watermarkMergeLeft 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
 .admin-watermark-right {
   clip-path: inset(0 0 0 50%);
-  animation: watermarkMergeRight 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+  animation: watermarkMergeRight 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+
+#dashboardView.is-loading-blur .admin-watermark-left,
+#dashboardView.is-loading-blur .admin-watermark-right {
+  animation: none;
+  opacity: 0;
 }
 
 @keyframes watermarkMergeLeft {

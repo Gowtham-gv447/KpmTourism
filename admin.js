@@ -233,9 +233,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Login screen Forgot / Reset Password via Email OTP
+  // Login screen Forgot / Reset Password via Email OTP (separate modal window)
   const loginForgotPassBtn = document.getElementById("loginForgotPassBtn");
-  const loginOtpResetBox = document.getElementById("loginOtpResetBox");
+  const loginOtpModal = document.getElementById("loginOtpModal");
   const loginOtpInfo = document.getElementById("loginOtpInfo");
   const loginOtpMsg = document.getElementById("loginOtpMsg");
   const loginResetSuccess = document.getElementById("loginResetSuccess");
@@ -253,9 +253,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (loginOtpInfo) {
         loginOtpInfo.textContent = `A 6-digit OTP has been sent to ${data.maskedEmail || "your Admin email"} (valid for 10 minutes).`;
       }
-      if (loginForm) loginForm.hidden = true;
-      if (loginOtpResetBox) loginOtpResetBox.hidden = false;
-      document.getElementById("loginOtpInput")?.focus();
+      if (loginOtpModal) loginOtpModal.hidden = false;
+      setTimeout(() => document.getElementById("loginOtpInput")?.focus(), 50);
     } catch (err) {
       if (loginError) {
         loginError.textContent = err?.message || "Failed to send OTP email.";
@@ -263,13 +262,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } finally {
       loginForgotPassBtn.disabled = false;
-      loginForgotPassBtn.textContent = "Forgot / Reset Password via Email OTP";
+      loginForgotPassBtn.textContent = "Forgot / Reset Password?";
     }
   });
 
   document.getElementById("loginOtpCancelBtn")?.addEventListener("click", () => {
-    if (loginOtpResetBox) loginOtpResetBox.hidden = true;
-    if (loginForm) loginForm.hidden = false;
+    if (loginOtpModal) loginOtpModal.hidden = true;
     if (loginOtpMsg) loginOtpMsg.hidden = true;
   });
 
@@ -291,7 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const verifyBtn = document.getElementById("loginOtpVerifyBtn");
     if (verifyBtn) {
       verifyBtn.disabled = true;
-      verifyBtn.textContent = "Resetting Password...";
+      verifyBtn.textContent = "Resetting...";
     }
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/security/reset-with-otp`, {
@@ -301,8 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Invalid or expired OTP.");
-      if (loginOtpResetBox) loginOtpResetBox.hidden = true;
-      if (loginForm) loginForm.hidden = false;
+      if (loginOtpModal) loginOtpModal.hidden = true;
       ["loginOtpInput", "loginOtpNewPass", "loginOtpConfirmPass"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = "";
@@ -316,7 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       if (verifyBtn) {
         verifyBtn.disabled = false;
-        verifyBtn.textContent = "Verify OTP & Reset Password";
+        verifyBtn.textContent = "Submit & Reset Password";
       }
     }
   });

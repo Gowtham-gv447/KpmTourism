@@ -37,10 +37,25 @@
         <p id="loginError" class="login-error" hidden>Invalid Email ID or Password. Please try again.</p>
         <p id="loginResetSuccess" class="helper-text" style="color:#166534; background:#dcfce7; border:1px solid #86efac; border-radius:6px; padding:8px 10px; margin:0;" hidden></p>
         <button type="submit" class="btn btn-maroon full-width">Login to Dashboard ↗</button>
-        <button type="button" id="loginForgotPassBtn" class="btn btn-outline full-width">Forgot / Reset Password via Email OTP</button>
+        <div style="text-align:center; margin-top:4px;">
+          <button type="button" id="loginForgotPassBtn" class="back-link" style="background:none; border:none; padding:4px 8px; cursor:pointer; font-size:13px; text-decoration:underline;">Forgot / Reset Password?</button>
+        </div>
       </form>
-      <div id="loginOtpResetBox" class="login-form" hidden>
-        <p id="loginOtpInfo" class="helper-text" style="margin:0; color:#3b1316;"></p>
+      <a href="index.html" class="back-link">← Back to Website</a>
+    </div>
+  </div>
+
+  <!-- Separate Modal Window for Admin Login Password Reset via Email OTP -->
+  <div id="loginOtpModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:400px;" role="dialog" aria-modal="true" aria-labelledby="loginOtpModalTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">EMAIL OTP VERIFICATION</p>
+          <h2 id="loginOtpModalTitle">Reset Admin Password</h2>
+        </div>
+      </div>
+      <p id="loginOtpInfo" class="helper-text" style="margin:0 0 12px; color:#3b1316;"></p>
+      <div class="login-form" style="gap:10px;">
         <label class="field">
           <span>6-Digit OTP</span>
           <input type="text" id="loginOtpInput" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" autocomplete="off" />
@@ -54,10 +69,11 @@
           <input type="password" id="loginOtpConfirmPass" placeholder="Re-enter new password" autocomplete="new-password" />
         </label>
         <p id="loginOtpMsg" class="login-error" hidden></p>
-        <button type="button" id="loginOtpVerifyBtn" class="btn btn-maroon full-width">Verify OTP &amp; Reset Password</button>
-        <button type="button" id="loginOtpCancelBtn" class="btn btn-outline full-width">← Back to Sign In</button>
       </div>
-      <a href="index.html" class="back-link">← Back to Website</a>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="loginOtpCancelBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="loginOtpVerifyBtn" class="btn btn-maroon">Submit &amp; Reset Password</button>
+      </div>
     </div>
   </div>
 

@@ -1,11 +1,14 @@
 package com.kpmtourism.config;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kpmtourism.model.*;
 import com.kpmtourism.repository.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +22,15 @@ public class DataSeeder implements CommandLineRunner {
     private final TourPackageRepository packageRepo;
     private final CustomTempleRepository templeRepo;
     private final ObjectMapper mapper;
+
+    @Value("${app.admin.username:admin}")
+    private String defaultAdminUsername;
+
+    @Value("${app.admin.password:srinivasa2026}")
+    private String defaultAdminPassword;
+
+    @Value("${spring.mail.username:}")
+    private String defaultAdminEmail;
 
     public DataSeeder(
             SiteSettingsRepository settingsRepo,
@@ -37,11 +49,48 @@ public class DataSeeder implements CommandLineRunner {
         this.mapper = mapper;
     }
 
+    private void ensureSecuritySnapshotInDb() {
+        try {
+            SiteSettings existing = settingsRepo.findById(1L).orElse(null);
+            if (existing == null) return;
+            Map<String, Object> extras = new LinkedHashMap<>();
+            if (existing.getResidencyExtrasJson() != null && !existing.getResidencyExtrasJson().isBlank()) {
+                extras = mapper.readValue(existing.getResidencyExtrasJson(), new TypeReference<>() {});
+            }
+            Map<String, Object> sec = new LinkedHashMap<>();
+            if (extras.get("security") instanceof Map<?, ?> existingSec) {
+                existingSec.forEach((k, v) -> sec.put(String.valueOf(k), v));
+            }
+            boolean changed = false;
+            if (!sec.containsKey("adminUsername") || String.valueOf(sec.get("adminUsername")).isBlank()) {
+                sec.put("adminUsername", defaultAdminUsername);
+                changed = true;
+            }
+            if (!sec.containsKey("adminEmail") || String.valueOf(sec.get("adminEmail")).isBlank()) {
+                if (defaultAdminEmail != null && !defaultAdminEmail.isBlank()) {
+                    sec.put("adminEmail", defaultAdminEmail.trim());
+                    changed = true;
+                }
+            }
+            if (!sec.containsKey("adminPassword") || String.valueOf(sec.get("adminPassword")).isBlank()) {
+                sec.put("adminPassword", defaultAdminPassword);
+                changed = true;
+            }
+            if (changed) {
+                extras.put("security", sec);
+                existing.setResidencyExtrasJson(mapper.writeValueAsString(extras));
+                settingsRepo.save(existing);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     public void run(String... args) throws Exception {
         // Seed initial data ONLY on a brand-new empty database.
         // Once SiteSettings exists, never re-seed or overwrite Admin-managed tables on restart/deploy.
         if (settingsRepo.count() > 0) {
+            ensureSecuritySnapshotInDb();
             return;
         }
 
@@ -75,6 +124,7 @@ public class DataSeeder implements CommandLineRunner {
                 "addressLine2", "Kanchipuram, Tamil Nadu [PIN]"
         )));
         settingsRepo.save(s);
+        ensureSecuritySnapshotInDb();
 
         if (roomRepo.count() == 0) {
             roomRepo.saveAll(List.of(

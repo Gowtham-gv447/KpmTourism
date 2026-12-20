@@ -284,7 +284,7 @@ public class SiteApiController {
                     String key = String.valueOf(k);
                     if ("adminPassword".equals(key)) {
                         secOut.put("hasCustomPassword", v != null && !String.valueOf(v).isBlank());
-                    } else {
+                    } else if (!"adminUsername".equals(key) && !"adminEmail".equals(key)) {
                         secOut.put(key, v);
                     }
                 });
@@ -1096,7 +1096,7 @@ public class SiteApiController {
                         }
                         incomingSec.forEach((k, v) -> {
                             String key = String.valueOf(k);
-                            if (!"adminPassword".equals(key)) {
+                            if (!"adminPassword".equals(key) && !"adminUsername".equals(key) && !"adminEmail".equals(key)) {
                                 mergedSec.put(key, v);
                             }
                         });

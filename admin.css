@@ -481,7 +481,7 @@ button {
   stroke-linecap: round;
   stroke-dasharray: 314.16;
   stroke-dashoffset: 314.16;
-  transition: stroke-dashoffset 0.1s linear, stroke 0.25s ease;
+  transition: stroke-dashoffset 0.05s linear, stroke 0.25s ease;
 }
 
 .admin-loading-overlay.is-complete .admin-ring-progress {

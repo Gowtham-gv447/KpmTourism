@@ -1161,20 +1161,6 @@ public class SiteApiController {
         return request.getRemoteAddr() != null ? request.getRemoteAddr() : "";
     }
 
-    private String maskIpForPrivacy(String ip) {
-        if (ip == null || ip.isBlank()) return "Unknown";
-        String clean = ip.trim();
-        if (clean.contains(".")) {
-            int lastDot = clean.lastIndexOf('.');
-            if (lastDot > 0) return clean.substring(0, lastDot + 1) + "xxx";
-        }
-        if (clean.contains(":")) {
-            int lastColon = clean.lastIndexOf(':');
-            if (lastColon > 0) return clean.substring(0, lastColon + 1) + "xxxx";
-        }
-        return clean;
-    }
-
     private String parseDeviceSummary(String ua) {
         if (ua == null || ua.isBlank()) return "Unknown Device";
         String low = ua.toLowerCase(Locale.ENGLISH);
@@ -1202,7 +1188,8 @@ public class SiteApiController {
         PageView pv = new PageView();
         String vid = body != null ? strVal(body.get("visitorId")) : "";
         pv.setVisitorId(vid.isBlank() ? UUID.randomUUID().toString() : vid);
-        pv.setIpAddress(maskIpForPrivacy(extractClientIp(request)));
+        String clientIp = extractClientIp(request);
+        pv.setIpAddress(clientIp.isBlank() ? "Unknown" : clientIp);
         pv.setDeviceInfo(parseDeviceSummary(request != null ? request.getHeader("User-Agent") : ""));
         pv.setViewedAt(java.time.Instant.now());
         pageViewRepo.save(pv);

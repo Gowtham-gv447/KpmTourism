@@ -3668,7 +3668,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <button type="button" id="anaLogPrevBtn" class="ana-log-nav-btn" title="Previous Day" aria-label="Previous Day">‹</button>
         <div class="ana-visitor-head-center">
           <strong style="font-size:13.5px; color:var(--bg-maroon);">Visitor Log (${escapeAttr(formattedLogDate)})</strong>
-          <span class="helper-text" style="margin:0;">${totalCount} ${totalCount === 1 ? "visit" : "visits"} · IP masked for privacy</span>
+          <span class="helper-text" style="margin:0;">${totalCount} ${totalCount === 1 ? "visit" : "visits"}</span>
         </div>
         <button type="button" id="anaLogNextBtn" class="ana-log-nav-btn" title="Next Day" aria-label="Next Day">›</button>
       </div>
@@ -3680,7 +3680,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <th>#</th>
                 <th>Time (IST)</th>
                 <th>Device / Browser</th>
-                <th>Masked IP Address</th>
+                <th>IP Address</th>
                 <th>Visitor ID</th>
               </tr>
             </thead>

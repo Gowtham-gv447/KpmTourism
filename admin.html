@@ -43,6 +43,19 @@
 
   <!-- Dashboard View (Split Left Section List + Right Scrollable Content Pane) -->
   <div id="dashboardView" class="admin-shell" hidden>
+    <div id="adminLoadingOverlay" class="admin-loading-overlay" hidden aria-live="polite" aria-busy="true">
+      <div class="admin-loading-card">
+        <div class="admin-ring-wrap">
+          <svg class="admin-ring-svg" viewBox="0 0 120 120">
+            <circle class="admin-ring-track" cx="60" cy="60" r="50" />
+            <circle class="admin-ring-progress" id="adminRingProgress" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="admin-ring-pct" id="adminRingPct">0%</div>
+        </div>
+        <p class="admin-loading-title" id="adminLoadingTitle">Loading Admin Data...</p>
+        <p class="admin-loading-sub">Fetching rooms, bookings &amp; settings</p>
+      </div>
+    </div>
     <header class="admin-header">
       <div class="admin-brand">
         <img src="assets/a34bb.png" alt="Logo" class="admin-logo" />

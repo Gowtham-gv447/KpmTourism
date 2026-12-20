@@ -419,6 +419,103 @@ button {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
+/* Admin Full-Screen Blurred 0-100% Loading Overlay */
+#dashboardView.is-loading-blur .admin-header,
+#dashboardView.is-loading-blur .admin-layout {
+  filter: blur(4px);
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.25s ease;
+}
+
+.admin-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 243, 226, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: all;
+}
+
+.admin-loading-overlay[hidden] {
+  display: none !important;
+}
+
+.admin-loading-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #e7d9bf;
+  border-radius: 16px;
+  padding: 28px 38px;
+  box-shadow: 0 20px 50px rgba(92, 14, 20, 0.18);
+  text-align: center;
+  min-width: 240px;
+}
+
+.admin-ring-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 14px;
+}
+
+.admin-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.admin-ring-track {
+  fill: none;
+  stroke: #efe5d2;
+  stroke-width: 9;
+}
+
+.admin-ring-progress {
+  fill: none;
+  stroke: #5c0e14;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 314.16;
+  stroke-dashoffset: 314.16;
+  transition: stroke-dashoffset 0.1s linear, stroke 0.25s ease;
+}
+
+.admin-loading-overlay.is-complete .admin-ring-progress {
+  stroke: #16a34a;
+}
+
+.admin-ring-pct {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: #5c0e14;
+}
+
+.admin-loading-overlay.is-complete .admin-ring-pct {
+  color: #16a34a;
+}
+
+.admin-loading-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #3b1316;
+}
+
+.admin-loading-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6b5248;
+}
+
 @media (max-width: 768px) {
   .admin-header,
   .admin-tabs {

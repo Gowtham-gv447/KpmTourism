@@ -62,6 +62,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  const adminLoadingOverlay = document.getElementById("adminLoadingOverlay");
+  const adminRingProgress = document.getElementById("adminRingProgress");
+  const adminRingPct = document.getElementById("adminRingPct");
+  const adminLoadingTitle = document.getElementById("adminLoadingTitle");
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 50; // ~314.16
+
+  function setAdminRingProgress(pctVal, titleText) {
+    const p = Math.max(0, Math.min(100, Math.round(pctVal)));
+    if (adminRingProgress) {
+      adminRingProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - p / 100));
+    }
+    if (adminRingPct) adminRingPct.textContent = `${p}%`;
+    if (titleText && adminLoadingTitle) adminLoadingTitle.textContent = titleText;
+    adminLoadingOverlay?.classList.toggle("is-complete", p >= 100);
+  }
+
+  function hideAdminLoadingOverlay() {
+    dashboardView?.classList.remove("is-loading-blur");
+    dashboardView?.querySelector(".admin-header")?.removeAttribute("inert");
+    dashboardView?.querySelector(".admin-layout")?.removeAttribute("inert");
+    if (adminLoadingOverlay) {
+      adminLoadingOverlay.hidden = true;
+      adminLoadingOverlay.classList.remove("is-complete");
+    }
+  }
+
   async function loadDashboardDataFromServer({ isAutoRetry = false } = {}) {
     if (isFetchingServerData) return false;
     isFetchingServerData = true;
@@ -69,6 +95,8 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(autoRetryTimer);
       autoRetryTimer = null;
     }
+    let loadPct = 0;
+    let loadTimer = null;
     if (!isAutoRetry) {
       serverDataLoaded = false;
       setUnsavedChanges(false);
@@ -76,13 +104,31 @@ document.addEventListener("DOMContentLoaded", () => {
         saveAllBtn.disabled = true;
         saveAllBtn.textContent = "Loading...";
       }
+      if (adminLoadingOverlay && dashboardView) {
+        dashboardView.classList.add("is-loading-blur");
+        dashboardView.querySelector(".admin-header")?.setAttribute("inert", "");
+        dashboardView.querySelector(".admin-layout")?.setAttribute("inert", "");
+        adminLoadingOverlay.hidden = false;
+        setAdminRingProgress(0, "Loading Admin Data...");
+        loadTimer = setInterval(() => {
+          if (loadPct < 85) {
+            loadPct = Math.min(85, loadPct + 4);
+            setAdminRingProgress(loadPct);
+          }
+        }, 55);
+      }
     }
     try {
       const [res] = await Promise.all([
         fetchSiteDataStrict({ retries: isAutoRetry ? 1 : 5, retryDelayMs: 500 }),
         isAutoRetry ? Promise.resolve() : loadBookings(),
       ]);
+      if (loadTimer) {
+        clearInterval(loadTimer);
+        loadTimer = null;
+      }
       if (!res.ok) {
+        hideAdminLoadingOverlay();
         if (loadErrorBanner) loadErrorBanner.hidden = false;
         if (loadErrorText) {
           loadErrorText.textContent = `Connecting to server (${res.error})… Retrying automatically in the background.`;
@@ -102,8 +148,23 @@ document.addEventListener("DOMContentLoaded", () => {
       setUnsavedChanges(false);
       populateForm();
       if (isAutoRetry) loadBookings();
+
+      if (!isAutoRetry && adminLoadingOverlay && !adminLoadingOverlay.hidden) {
+        await new Promise((resolve) => {
+          const finishRing = setInterval(() => {
+            loadPct = Math.min(100, loadPct + 6);
+            setAdminRingProgress(loadPct, loadPct >= 100 ? "Loaded 100%" : "Loading Admin Data...");
+            if (loadPct >= 100) {
+              clearInterval(finishRing);
+              setTimeout(resolve, 260);
+            }
+          }, 35);
+        });
+        hideAdminLoadingOverlay();
+      }
       return true;
     } finally {
+      if (loadTimer) clearInterval(loadTimer);
       isFetchingServerData = false;
     }
   }

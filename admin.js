@@ -3860,7 +3860,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadAnalytics() {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/analytics?_=${Date.now()}`, {
+        cache: "no-store",
         headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
       });
       if (!res.ok) return;
@@ -3897,7 +3898,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const secAnalytics = document.getElementById("sec-analytics");
     if (secAnalytics && !secAnalytics.hidden && !dashboardView?.hidden) {
       const now = Date.now();
-      if (now - lastAnalyticsAutoRefresh >= 10000) {
+      if (now - lastAnalyticsAutoRefresh >= 5000) {
         lastAnalyticsAutoRefresh = now;
         loadAnalytics();
       }

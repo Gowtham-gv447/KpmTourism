@@ -3776,7 +3776,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   switchCategory("residency");
   document.body.classList.add("site-hydrated");
 
-  // Track page view silently (on initial open, tab return after 5m, or active session every 15m / day rollover)
+  // Track page view silently (on initial open, every tab return/focus after 5s, or active session every 15m / day rollover)
   try {
     let vid = localStorage.getItem("kpm_visitor_id");
     if (!vid) {
@@ -3785,9 +3785,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     let lastTrackedAt = 0;
     let lastTrackedDay = "";
-    const sendAnalyticsTrack = () => {
-      lastTrackedAt = Date.now();
-      lastTrackedDay = getTodayIso();
+    const sendAnalyticsTrack = (minGapMs = 5000) => {
+      const now = Date.now();
+      const today = getTodayIso();
+      if (today === lastTrackedDay && now - lastTrackedAt < minGapMs) return;
+      lastTrackedAt = now;
+      lastTrackedDay = today;
       fetch(`${API_BASE_URL}/api/analytics/track`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -3795,24 +3798,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       }).catch(() => {});
     };
 
-    sendAnalyticsTrack();
+    sendAnalyticsTrack(0);
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible") return;
-      const now = Date.now();
-      const today = getTodayIso();
-      if (today !== lastTrackedDay || now - lastTrackedAt >= 5 * 60 * 1000) {
-        sendAnalyticsTrack();
+      if (document.visibilityState === "visible") {
+        sendAnalyticsTrack(5000);
       }
+    });
+
+    window.addEventListener("focus", () => {
+      sendAnalyticsTrack(5000);
     });
 
     setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      const now = Date.now();
-      const today = getTodayIso();
-      if (today !== lastTrackedDay || now - lastTrackedAt >= 15 * 60 * 1000) {
-        sendAnalyticsTrack();
-      }
+      sendAnalyticsTrack(15 * 60 * 1000);
     }, 60 * 1000);
   } catch {}
 

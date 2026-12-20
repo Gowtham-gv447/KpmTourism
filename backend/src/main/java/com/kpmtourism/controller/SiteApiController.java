@@ -713,8 +713,8 @@ public class SiteApiController {
 
     @GetMapping("/admin/members")
     public ResponseEntity<?> listAdminMembers(@RequestHeader(value = "Authorization", required = false) String authHeader) {
-        if (!isAuthorized(authHeader)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        if (!isPrimaryAdminAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Only primary Admin can manage members."));
         }
         List<Map<String, Object>> list = memberRepo.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::toMemberSummary)
@@ -726,8 +726,8 @@ public class SiteApiController {
     public ResponseEntity<?> createAdminMember(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody(required = false) Map<String, String> body) {
-        if (!isAuthorized(authHeader)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        if (!isPrimaryAdminAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Only primary Admin can manage members."));
         }
         String rawId = body != null ? strVal(body.get("memberId")) : "";
         String name = body != null ? strVal(body.get("name")) : "";
@@ -773,8 +773,8 @@ public class SiteApiController {
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body) {
-        if (!isAuthorized(authHeader)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        if (!isPrimaryAdminAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Only primary Admin can manage members."));
         }
         Optional<AdminMember> opt = memberRepo.findById(id);
         if (opt.isEmpty()) {
@@ -797,8 +797,8 @@ public class SiteApiController {
     public ResponseEntity<?> deleteAdminMember(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @PathVariable Long id) {
-        if (!isAuthorized(authHeader)) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        if (!isPrimaryAdminAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Only primary Admin can manage members."));
         }
         if (!memberRepo.existsById(id)) {
             return ResponseEntity.notFound().build();
@@ -2563,6 +2563,18 @@ public class SiteApiController {
         String clean = u.trim();
         if (adminUsername.equalsIgnoreCase(clean)) return true;
         return mailFrom != null && !mailFrom.isBlank() && mailFrom.trim().equalsIgnoreCase(clean);
+    }
+
+    private boolean isPrimaryAdminAuthorized(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Basic ")) return false;
+        try {
+            String base64 = authHeader.substring(6).trim();
+            String decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
+            String[] parts = decoded.split(":", 2);
+            return parts.length == 2 && isValidAdminUsername(parts[0]) && getEffectiveAdminPassword().equals(parts[1]);
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
     private boolean isAuthorized(String authHeader) {

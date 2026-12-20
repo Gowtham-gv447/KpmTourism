@@ -1,6 +1,7 @@
 const ADMIN_USER = "admin";
 const AUTH_SESSION_KEY = "srinivasa_admin_auth";
 const AUTH_HEADER_KEY = "srinivasa_admin_basic";
+const AUTH_ROLE_KEY = "srinivasa_admin_role";
 
 document.addEventListener("DOMContentLoaded", () => {
   const loginView = document.getElementById("loginView");
@@ -169,9 +170,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function applyMemberRoleVisibility() {
+    const isMember = sessionStorage.getItem(AUTH_ROLE_KEY) === "MEMBER";
+    const membersNavBtn = document.querySelector('.sidebar-item[data-section="sec-members"]');
+    const membersSection = document.getElementById("sec-members");
+    if (membersNavBtn) membersNavBtn.hidden = isMember;
+    if (membersSection && isMember) membersSection.hidden = true;
+  }
+
   async function showDashboard() {
     loginView.hidden = true;
     dashboardView.hidden = false;
+    applyMemberRoleVisibility();
     await loadDashboardDataFromServer();
   }
 
@@ -208,6 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const user = document.getElementById("loginUser").value.trim();
     const pass = document.getElementById("loginPass").value;
     let ok = false;
+    let loginRole = "ADMIN";
     let serverUnreachable = false;
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/login`, {
@@ -215,7 +226,11 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: user, password: pass }),
       });
-      ok = res.ok;
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        loginRole = data.role || "ADMIN";
+        ok = true;
+      }
     } catch {
       serverUnreachable = true;
     }
@@ -223,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (ok) {
       sessionStorage.setItem(AUTH_SESSION_KEY, "1");
       sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${user}:${pass}`));
+      sessionStorage.setItem(AUTH_ROLE_KEY, loginRole);
       if (loginError) loginError.hidden = true;
       showDashboard();
     } else if (loginError) {
@@ -327,6 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
   logoutBtn?.addEventListener("click", () => {
     sessionStorage.removeItem(AUTH_SESSION_KEY);
     sessionStorage.removeItem(AUTH_HEADER_KEY);
+    sessionStorage.removeItem(AUTH_ROLE_KEY);
     showLogin();
   });
 
@@ -397,6 +414,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadAnalytics();
       }
       if (targetId === "sec-members" && typeof loadAdminMembers === "function") {
+        if (sessionStorage.getItem(AUTH_ROLE_KEY) === "MEMBER") return;
         loadAdminMembers();
       }
       document.querySelector(".admin-main-pane")?.scrollTo({ top: 0, behavior: "smooth" });

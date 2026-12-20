@@ -3558,6 +3558,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let cachedAnalytics = { totalViews: 0, uniqueVisitors: 0, views: [] };
   let analyticsMode = "24h";
   let analyticsHighlight = null;
+  let analyticsUniqueOnly = false;
+
+  function getAnalyticsUniqueKey(ev) {
+    return String(ev?.visitorId || "").trim() || String(ev?.ipAddress || "").trim() || String(ev?.viewedAt || "");
+  }
   let visitorLogDate = "";
 
   function renderAnalyticsChart() {
@@ -3578,26 +3583,39 @@ document.addEventListener("DOMContentLoaded", () => {
       dateTextEl.textContent = new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     }
 
-    document.getElementById("statTotalViews").textContent = String(cachedAnalytics.totalViews || 0);
+    document.getElementById("statTotalViews").textContent = String(
+      analyticsUniqueOnly ? (cachedAnalytics.uniqueVisitors || 0) : (cachedAnalytics.totalViews || 0)
+    );
     document.getElementById("statUniqueVisitors").textContent = String(cachedAnalytics.uniqueVisitors || 0);
 
     const views = cachedAnalytics.views || [];
     const buckets = [];
     let selectedCount = 0;
-    const filteredEvents = [];
 
     if (analyticsMode === "24h") {
       const counts = new Array(24).fill(0);
+      const hourSets = Array.from({ length: 24 }, () => new Set());
+      const dayUniqueSet = new Set();
       views.forEach((v) => {
         if (!v.viewedAt) return;
         const d = new Date(v.viewedAt);
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         if (iso === selDate) {
-          counts[d.getHours()] += 1;
-          selectedCount += 1;
-          filteredEvents.push(v);
+          const h = d.getHours();
+          if (analyticsUniqueOnly) {
+            const key = getAnalyticsUniqueKey(v);
+            hourSets[h].add(key);
+            dayUniqueSet.add(key);
+          } else {
+            counts[h] += 1;
+            selectedCount += 1;
+          }
         }
       });
+      if (analyticsUniqueOnly) {
+        for (let h = 0; h < 24; h++) counts[h] = hourSets[h].size;
+        selectedCount = dayUniqueSet.size;
+      }
       for (let h = 0; h < 24; h++) {
         buckets.push({ label: `${String(h).padStart(2, "0")}`, fullLabel: `${String(h).padStart(2, "0")}:00`, count: counts[h] });
       }
@@ -3605,16 +3623,28 @@ document.addEventListener("DOMContentLoaded", () => {
       const [yr, mo] = selMonth.split("-").map(Number);
       const daysInMonth = new Date(yr, mo, 0).getDate();
       const counts = new Array(daysInMonth).fill(0);
+      const daySets = Array.from({ length: daysInMonth }, () => new Set());
+      const monthUniqueSet = new Set();
       views.forEach((v) => {
         if (!v.viewedAt) return;
         const d = new Date(v.viewedAt);
         const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         if (ym === selMonth) {
-          counts[d.getDate() - 1] += 1;
-          selectedCount += 1;
-          filteredEvents.push(v);
+          const idx = d.getDate() - 1;
+          if (analyticsUniqueOnly) {
+            const key = getAnalyticsUniqueKey(v);
+            daySets[idx].add(key);
+            monthUniqueSet.add(key);
+          } else {
+            counts[idx] += 1;
+            selectedCount += 1;
+          }
         }
       });
+      if (analyticsUniqueOnly) {
+        for (let d = 0; d < daysInMonth; d++) counts[d] = daySets[d].size;
+        selectedCount = monthUniqueSet.size;
+      }
       for (let day = 1; day <= daysInMonth; day++) {
         buckets.push({ label: `${day}`, fullLabel: `${selMonth}-${String(day).padStart(2, "0")}`, count: counts[day - 1] });
       }
@@ -3714,24 +3744,36 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const dayEvents = (cachedAnalytics.views || []).filter((v) => {
+    let dayEvents = (cachedAnalytics.views || []).filter((v) => {
       if (!v.viewedAt) return false;
       const d = new Date(v.viewedAt);
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       return iso === visitorLogDate;
     });
     dayEvents.sort((a, b) => String(b.viewedAt || "").localeCompare(String(a.viewedAt || "")));
+    if (analyticsUniqueOnly) {
+      const seen = new Set();
+      dayEvents = dayEvents.filter((ev) => {
+        const key = getAnalyticsUniqueKey(ev);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
 
     const [vy, vm, vd] = visitorLogDate.split("-").map(Number);
     const formattedLogDate = new Date(vy, vm - 1, vd).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     const totalCount = dayEvents.length;
+    const countWord = analyticsUniqueOnly
+      ? (totalCount === 1 ? "unique visitor" : "unique visitors")
+      : (totalCount === 1 ? "visit" : "visits");
 
     listWrap.innerHTML = `
       <div class="ana-visitor-head">
         <button type="button" id="anaLogPrevBtn" class="ana-log-nav-btn" title="Previous Day" aria-label="Previous Day">‹</button>
         <div class="ana-visitor-head-center">
           <strong style="font-size:13.5px; color:var(--bg-maroon);">Visitor Log (${escapeAttr(formattedLogDate)})</strong>
-          <span class="helper-text" style="margin:0;">${totalCount} ${totalCount === 1 ? "visit" : "visits"}</span>
+          <span class="helper-text" style="margin:0;">${totalCount} ${countWord}</span>
         </div>
         <button type="button" id="anaLogNextBtn" class="ana-log-nav-btn" title="Next Day" aria-label="Next Day">›</button>
       </div>
@@ -3876,6 +3918,11 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll("[data-ana-mode]").forEach((b) => b.classList.toggle("active", b === btn));
       renderAnalyticsChart();
     });
+  });
+  document.getElementById("anaUniqueOnlyBtn")?.addEventListener("click", (e) => {
+    analyticsUniqueOnly = !analyticsUniqueOnly;
+    e.currentTarget.classList.toggle("active", analyticsUniqueOnly);
+    renderAnalyticsChart();
   });
   document.querySelectorAll("[data-ana-hl]").forEach((btn) => {
     btn.addEventListener("click", () => {

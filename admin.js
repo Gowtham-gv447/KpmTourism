@@ -228,8 +228,96 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (loginError) {
       loginError.textContent = serverUnreachable
         ? "Server is unreachable (possibly restarting). Please wait a few seconds and try again."
-        : "Invalid User ID or Password. Please try again.";
+        : "Invalid Email ID or Password. Please try again.";
       loginError.hidden = false;
+    }
+  });
+
+  // Login screen Forgot / Reset Password via Email OTP
+  const loginForgotPassBtn = document.getElementById("loginForgotPassBtn");
+  const loginOtpResetBox = document.getElementById("loginOtpResetBox");
+  const loginOtpInfo = document.getElementById("loginOtpInfo");
+  const loginOtpMsg = document.getElementById("loginOtpMsg");
+  const loginResetSuccess = document.getElementById("loginResetSuccess");
+
+  loginForgotPassBtn?.addEventListener("click", async () => {
+    if (loginError) loginError.hidden = true;
+    if (loginResetSuccess) loginResetSuccess.hidden = true;
+    if (loginOtpMsg) loginOtpMsg.hidden = true;
+    loginForgotPassBtn.disabled = true;
+    loginForgotPassBtn.textContent = "Sending OTP to Admin Email...";
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/send-otp`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP.");
+      if (loginOtpInfo) {
+        loginOtpInfo.textContent = `A 6-digit OTP has been sent to ${data.maskedEmail || "your Admin email"} (valid for 10 minutes).`;
+      }
+      if (loginForm) loginForm.hidden = true;
+      if (loginOtpResetBox) loginOtpResetBox.hidden = false;
+      document.getElementById("loginOtpInput")?.focus();
+    } catch (err) {
+      if (loginError) {
+        loginError.textContent = err?.message || "Failed to send OTP email.";
+        loginError.hidden = false;
+      }
+    } finally {
+      loginForgotPassBtn.disabled = false;
+      loginForgotPassBtn.textContent = "Forgot / Reset Password via Email OTP";
+    }
+  });
+
+  document.getElementById("loginOtpCancelBtn")?.addEventListener("click", () => {
+    if (loginOtpResetBox) loginOtpResetBox.hidden = true;
+    if (loginForm) loginForm.hidden = false;
+    if (loginOtpMsg) loginOtpMsg.hidden = true;
+  });
+
+  document.getElementById("loginOtpVerifyBtn")?.addEventListener("click", async () => {
+    const otp = document.getElementById("loginOtpInput")?.value.trim() || "";
+    const newPass = document.getElementById("loginOtpNewPass")?.value || "";
+    const confirmPass = document.getElementById("loginOtpConfirmPass")?.value || "";
+    const showOtpErr = (msg) => {
+      if (loginOtpMsg) {
+        loginOtpMsg.textContent = msg;
+        loginOtpMsg.hidden = false;
+      }
+    };
+    if (loginOtpMsg) loginOtpMsg.hidden = true;
+    if (!otp || otp.length < 4) return showOtpErr("Please enter the 6-digit OTP sent to your Admin email.");
+    if (newPass.length < 6) return showOtpErr("New password must be at least 6 characters.");
+    if (newPass !== confirmPass) return showOtpErr("New password and confirmation do not match.");
+
+    const verifyBtn = document.getElementById("loginOtpVerifyBtn");
+    if (verifyBtn) {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = "Resetting Password...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/security/reset-with-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp, newPassword: newPass }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Invalid or expired OTP.");
+      if (loginOtpResetBox) loginOtpResetBox.hidden = true;
+      if (loginForm) loginForm.hidden = false;
+      ["loginOtpInput", "loginOtpNewPass", "loginOtpConfirmPass"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      if (loginResetSuccess) {
+        loginResetSuccess.textContent = "Password reset successfully! Please sign in with your new password.";
+        loginResetSuccess.hidden = false;
+      }
+    } catch (err) {
+      showOtpErr(err?.message || "Failed to reset password.");
+    } finally {
+      if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = "Verify OTP & Reset Password";
+      }
     }
   });
 

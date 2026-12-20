@@ -667,7 +667,7 @@ public class SiteApiController {
     public ResponseEntity<Map<String, Object>> adminLogin(@RequestBody Map<String, String> creds) {
         String u = creds.getOrDefault("username", "");
         String p = creds.getOrDefault("password", "");
-        if (adminUsername.equals(u) && getEffectiveAdminPassword().equals(p)) {
+        if (isValidAdminUsername(u) && getEffectiveAdminPassword().equals(p)) {
             return ResponseEntity.ok(Map.of("authenticated", true));
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("authenticated", false));
@@ -2424,13 +2424,20 @@ public class SiteApiController {
         }
     }
 
+    private boolean isValidAdminUsername(String u) {
+        if (u == null || u.isBlank()) return false;
+        String clean = u.trim();
+        if (adminUsername.equalsIgnoreCase(clean)) return true;
+        return mailFrom != null && !mailFrom.isBlank() && mailFrom.trim().equalsIgnoreCase(clean);
+    }
+
     private boolean isAuthorized(String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Basic ")) return false;
         try {
             String base64 = authHeader.substring(6).trim();
             String decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
             String[] parts = decoded.split(":", 2);
-            return parts.length == 2 && adminUsername.equals(parts[0]) && getEffectiveAdminPassword().equals(parts[1]);
+            return parts.length == 2 && isValidAdminUsername(parts[0]) && getEffectiveAdminPassword().equals(parts[1]);
         } catch (IllegalArgumentException ignored) {
             return false;
         }

@@ -1291,6 +1291,23 @@
     </div>
   </div>
 
+  <!-- Remove Admin Member Confirmation Modal -->
+  <div id="removeMemberModal" class="crop-backdrop" hidden>
+    <div class="crop-dialog" style="max-width:390px;" role="dialog" aria-modal="true" aria-labelledby="removeMemberTitle">
+      <div class="crop-head">
+        <div>
+          <p class="eyebrow">REMOVE STAFF ACCESS</p>
+          <h2 id="removeMemberTitle">Remove Admin Member?</h2>
+        </div>
+      </div>
+      <p id="removeMemberSub" class="helper-text" style="margin:6px 0 12px; color:#3b1316;"></p>
+      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" id="removeMemberCancelBtn" class="btn btn-outline">Cancel</button>
+        <button type="button" id="removeMemberConfirmBtn" class="btn btn-danger">Yes, Remove</button>
+      </div>
+    </div>
+  </div>
+
   <div id="adminCancelBookingModal" class="crop-backdrop" hidden>
     <div class="crop-dialog" style="max-width:380px;" role="dialog" aria-modal="true" aria-labelledby="adminCancelBookingTitle">
       <div class="crop-head">

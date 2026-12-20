@@ -4440,21 +4440,43 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     wrap.querySelectorAll("[data-del-member-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         const id = Number(btn.dataset.delMemberId);
         const code = btn.dataset.delMemberCode || "this member";
-        if (!confirm(`Remove member "${code}"? They will no longer be able to log in.`)) return;
-        try {
-          const res = await fetch(`${API_BASE_URL}/api/admin/members/${id}`, {
-            method: "DELETE",
-            headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
-          });
-          if (!res.ok) throw new Error("Delete failed");
-          showToast(`Removed member ${code}.`, "success");
-          loadAdminMembers();
-        } catch {
-          showToast("Failed to remove member.", "error");
+        const modalEl = document.getElementById("removeMemberModal");
+        const subEl = document.getElementById("removeMemberSub");
+        const cancelBtn = document.getElementById("removeMemberCancelBtn");
+        const confirmBtn = document.getElementById("removeMemberConfirmBtn");
+        if (!modalEl || !cancelBtn || !confirmBtn) return;
+
+        if (subEl) {
+          subEl.innerHTML = `Are you sure you want to remove <strong>${escapeAttr(code)}</strong>? They will no longer be able to log in to the Admin Portal.`;
         }
+        modalEl.hidden = false;
+
+        cancelBtn.onclick = () => {
+          modalEl.hidden = true;
+        };
+
+        confirmBtn.onclick = async () => {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "Removing...";
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/admin/members/${id}`, {
+              method: "DELETE",
+              headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+            });
+            if (!res.ok) throw new Error("Delete failed");
+            modalEl.hidden = true;
+            showToast(`Removed member ${code}.`, "success");
+            loadAdminMembers();
+          } catch {
+            showToast("Failed to remove member.", "error");
+          } finally {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Yes, Remove";
+          }
+        };
       });
     });
   }

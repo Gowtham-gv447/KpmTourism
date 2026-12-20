@@ -593,7 +593,9 @@
         <section id="sec-backup" class="admin-section-pane" hidden>
           <div class="panel-card danger-zone">
             <h2>Data Backup &amp; Reset</h2>
+            <p class="helper-text" id="syncDefaultStatusText" style="margin-bottom:12px;">Sync all current Admin data (photos, videos, texts, rooms, prices, contact &amp; packages) as your Default snapshot. Clicking Reset to Default Data will restore the last synced snapshot.</p>
             <div class="backup-actions">
+              <button type="button" id="syncDefaultBtn" class="btn btn-primary">Sync Data (Save as Default)</button>
               <button type="button" id="exportJsonBtn" class="btn btn-outline">Export JSON</button>
               <button type="button" id="resetDataBtn" class="btn btn-danger">Reset to Default Data</button>
             </div>

@@ -29,6 +29,9 @@ public class SiteSettings {
     @Lob
     private String residencyExtrasJson;
 
+    @Lob
+    private String syncedDefaultJson;
+
     private Integer totalRooms = 3;
     private Integer offlineBookedRooms = 0;
 
@@ -48,6 +51,8 @@ public class SiteSettings {
     public void setContactJson(String contactJson) { this.contactJson = contactJson; }
     public String getResidencyExtrasJson() { return residencyExtrasJson; }
     public void setResidencyExtrasJson(String residencyExtrasJson) { this.residencyExtrasJson = residencyExtrasJson; }
+    public String getSyncedDefaultJson() { return syncedDefaultJson; }
+    public void setSyncedDefaultJson(String syncedDefaultJson) { this.syncedDefaultJson = syncedDefaultJson; }
     public Integer getTotalRooms() { return totalRooms; }
     public void setTotalRooms(Integer totalRooms) { this.totalRooms = totalRooms; }
     public Integer getOfflineBookedRooms() { return offlineBookedRooms; }

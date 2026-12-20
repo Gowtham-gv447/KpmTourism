@@ -1168,6 +1168,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAddonsMasterEditor();
     renderBookingAlertsEditor();
     renderPaymentSettingsEditor();
+    updateSyncDefaultStatus();
     // Migrate legacy package temples into masterTemples only if masterTemples was never configured yet
     if (!Array.isArray(siteData.masterTemples) && Array.isArray(siteData.packages)) {
       const migratedMap = new Map();
@@ -2405,6 +2406,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAddonsMasterEditor();
     renderBookingAlertsEditor();
     renderPaymentSettingsEditor();
+    updateSyncDefaultStatus();
     setUnsavedChanges(true);
   });
 
@@ -3859,15 +3861,105 @@ document.addEventListener("DOMContentLoaded", () => {
     URL.revokeObjectURL(url);
   });
 
-  document.getElementById("resetDataBtn")?.addEventListener("click", () => {
+  function updateSyncDefaultStatus() {
+    const el = document.getElementById("syncDefaultStatusText");
+    if (!el) return;
+    if (siteData?.syncedDefaultAt) {
+      const dt = new Date(siteData.syncedDefaultAt);
+      const formatted = Number.isNaN(dt.getTime())
+        ? siteData.syncedDefaultAt
+        : dt.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+      el.textContent = `Last synced default: ${formatted} — Clicking "Reset to Default Data" will restore all photos, videos, texts, rooms, prices, contact & packages from this snapshot.`;
+    } else {
+      el.textContent = "Sync all current Admin data (photos, videos, texts, rooms, prices, contact & packages) as your Default snapshot. Clicking Reset to Default Data will restore the last synced snapshot.";
+    }
+  }
+
+  document.getElementById("syncDefaultBtn")?.addEventListener("click", async () => {
+    if (!serverDataLoaded) {
+      showToast("Cannot sync while server data is not loaded.", "error");
+      return;
+    }
+    if (!confirm("Sync and save ALL current Admin data (photos, videos, texts, rooms, prices, contact, packages) as your Default snapshot?")) {
+      return;
+    }
+    const syncBtn = document.getElementById("syncDefaultBtn");
+    if (syncBtn) {
+      syncBtn.disabled = true;
+      syncBtn.textContent = "Syncing...";
+    }
+    collectAll();
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/site-data/sync-default`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
+        },
+        body: JSON.stringify(siteData),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Sync failed.");
+      if (data.data && typeof data.data === "object" && data.data.residency) {
+        siteData = data.data;
+        saveSiteData(siteData);
+      } else if (data.syncedAt) {
+        siteData.syncedDefaultAt = data.syncedAt;
+      }
+      setUnsavedChanges(false);
+      updateSyncDefaultStatus();
+      showToast("All current Admin data synced as your Default snapshot!", "success", 4500);
+    } catch (err) {
+      showToast(err?.message || "Failed to sync default snapshot.", "error", 5000);
+    } finally {
+      if (syncBtn) {
+        syncBtn.disabled = false;
+        syncBtn.textContent = "Sync Data (Save as Default)";
+      }
+    }
+  });
+
+  document.getElementById("resetDataBtn")?.addEventListener("click", async () => {
     if (!serverDataLoaded) {
       showToast("Cannot reset while server data is not loaded.", "error");
       return;
     }
-    if (confirm("Reset all Residency, Packages, and Temple data back to defaults? (Click Save Changes afterwards to apply permanently.)")) {
-      siteData = resetSiteData();
-      populateForm();
-      markPendingSave("Reset in editor — click Save Changes to apply permanently.");
+    const hasSynced = Boolean(siteData?.syncedDefaultAt);
+    const promptMsg = hasSynced
+      ? "Reset ALL Admin data (photos, videos, texts, rooms, prices, contact, packages) back to your last Synced Default snapshot?"
+      : "No Synced Default snapshot found yet. Reset all data back to built-in defaults?";
+    if (!confirm(promptMsg)) return;
+
+    const resetBtn = document.getElementById("resetDataBtn");
+    if (resetBtn) {
+      resetBtn.disabled = true;
+      resetBtn.textContent = "Resetting...";
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/site-data/reset-to-default`, {
+        method: "POST",
+        headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Reset failed.");
+      if (data.restoredFromSync && data.data && typeof data.data === "object" && data.data.residency) {
+        siteData = data.data;
+        saveSiteData(siteData);
+        populateForm();
+        setUnsavedChanges(false);
+        showToast("All data restored to your last Synced Default snapshot!", "success", 4500);
+      } else {
+        siteData = resetSiteData();
+        populateForm();
+        markPendingSave("Reset to built-in defaults — click Save Changes to apply permanently.");
+      }
+    } catch (err) {
+      showToast(err?.message || "Failed to reset data.", "error", 5000);
+    } finally {
+      if (resetBtn) {
+        resetBtn.disabled = false;
+        resetBtn.textContent = "Reset to Default Data";
+      }
     }
   });
 
@@ -4257,6 +4349,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         renderBookingAlertsEditor();
     renderPaymentSettingsEditor();
+    updateSyncDefaultStatus();
         setUnsavedChanges(true);
       });
     });
@@ -4267,6 +4360,7 @@ document.addEventListener("DOMContentLoaded", () => {
         items.splice(i, 1);
         renderBookingAlertsEditor();
     renderPaymentSettingsEditor();
+    updateSyncDefaultStatus();
         setUnsavedChanges(true);
       });
     });
@@ -4617,6 +4711,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (keyInp) keyInp.value = "";
     renderBookingAlertsEditor();
     renderPaymentSettingsEditor();
+    updateSyncDefaultStatus();
     setUnsavedChanges(true);
   });
 
@@ -4673,6 +4768,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (inp) inp.value = "";
     renderBookingAlertsEditor();
     renderPaymentSettingsEditor();
+    updateSyncDefaultStatus();
     setUnsavedChanges(true);
   });
 

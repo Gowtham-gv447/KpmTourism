@@ -323,6 +323,14 @@ public class SiteApiController {
         if (bookingAlerts != null) result.put("bookingAlerts", bookingAlerts);
         if (paymentSettings != null) result.put("paymentSettings", paymentSettings);
         if (safeSecurity != null && !safeSecurity.isEmpty()) result.put("security", safeSecurity);
+        if (s != null && s.getSyncedDefaultJson() != null && !s.getSyncedDefaultJson().isBlank()) {
+            try {
+                Map<String, Object> snap = mapper.readValue(s.getSyncedDefaultJson(), new TypeReference<>() {});
+                String syncedAt = strVal(snap.get("syncedAt"));
+                if (!syncedAt.isBlank()) result.put("syncedDefaultAt", syncedAt);
+            } catch (Exception ignored) {
+            }
+        }
         cachedSiteData = Collections.unmodifiableMap(result);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore().mustRevalidate())
@@ -1083,6 +1091,81 @@ public class SiteApiController {
 
         invalidateSiteDataCache();
         return getSiteData();
+    }
+
+    @PostMapping("/admin/site-data/sync-default")
+    public ResponseEntity<?> syncDefaultSnapshot(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody Map<String, Object> payload) throws Exception {
+        ResponseEntity<?> saveResp = updateSiteData(authHeader, payload);
+        if (!saveResp.getStatusCode().is2xxSuccessful()) {
+            return saveResp;
+        }
+        Object body = saveResp.getBody();
+        if (!(body instanceof Map<?, ?> savedMap)) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Could not capture site data snapshot."));
+        }
+        String syncedAt = java.time.Instant.now().toString();
+        Map<String, Object> snapshotData = new LinkedHashMap<>();
+        savedMap.forEach((k, v) -> {
+            String key = String.valueOf(k);
+            if (!"syncedDefaultAt".equals(key)) {
+                snapshotData.put(key, v);
+            }
+        });
+        Map<String, Object> snapshotWrapper = new LinkedHashMap<>();
+        snapshotWrapper.put("syncedAt", syncedAt);
+        snapshotWrapper.put("data", snapshotData);
+
+        synchronized (siteWriteLock) {
+            txTemplate.executeWithoutResult(status -> {
+                try {
+                    SiteSettings s = settingsRepo.findById(1L).orElse(new SiteSettings());
+                    s.setId(1L);
+                    s.setSyncedDefaultJson(mapper.writeValueAsString(snapshotWrapper));
+                    settingsRepo.save(s);
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+        invalidateSiteDataCache();
+        ResponseEntity<?> freshResp = getSiteData();
+        return ResponseEntity.ok(Map.of(
+                "ok", true,
+                "syncedAt", syncedAt,
+                "data", freshResp.getBody() != null ? freshResp.getBody() : snapshotData
+        ));
+    }
+
+    @PostMapping("/admin/site-data/reset-to-default")
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<?> resetToSyncedDefault(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) throws Exception {
+        if (!isAuthorized(authHeader)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
+        }
+        SiteSettings s = settingsRepo.findById(1L).orElse(null);
+        if (s == null || s.getSyncedDefaultJson() == null || s.getSyncedDefaultJson().isBlank()) {
+            return ResponseEntity.ok(Map.of("ok", true, "restoredFromSync", false));
+        }
+        Map<String, Object> wrapper = mapper.readValue(s.getSyncedDefaultJson(), new TypeReference<>() {});
+        Object rawData = wrapper.get("data");
+        if (!(rawData instanceof Map<?, ?>)) {
+            return ResponseEntity.ok(Map.of("ok", true, "restoredFromSync", false));
+        }
+        Map<String, Object> snapshotData = (Map<String, Object>) rawData;
+        ResponseEntity<?> restoreResp = updateSiteData(authHeader, snapshotData);
+        if (!restoreResp.getStatusCode().is2xxSuccessful()) {
+            return restoreResp;
+        }
+        return ResponseEntity.ok(Map.of(
+                "ok", true,
+                "restoredFromSync", true,
+                "syncedAt", strVal(wrapper.get("syncedAt")),
+                "data", restoreResp.getBody() != null ? restoreResp.getBody() : snapshotData
+        ));
     }
 
     @PatchMapping("/admin/rooms/{code}/availability")

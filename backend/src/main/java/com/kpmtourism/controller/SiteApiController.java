@@ -877,7 +877,7 @@ public class SiteApiController {
 
     @PostMapping("/admin/security/send-otp")
     public ResponseEntity<?> sendPasswordResetOtp() {
-        String targetEmail = resolveAdminResetEmail();
+        String targetEmail = (mailFrom != null && mailFrom.contains("@")) ? mailFrom.trim() : resolveAdminResetEmail();
         if (targetEmail.isBlank()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "No Admin email configured for OTP delivery."));

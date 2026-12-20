@@ -244,25 +244,31 @@ document.addEventListener("DOMContentLoaded", () => {
     if (loginError) loginError.hidden = true;
     if (loginResetSuccess) loginResetSuccess.hidden = true;
     if (loginOtpMsg) loginOtpMsg.hidden = true;
-    loginForgotPassBtn.disabled = true;
-    loginForgotPassBtn.textContent = "Sending OTP to Admin Email...";
+
+    if (loginOtpInfo) {
+      loginOtpInfo.style.color = "#6b5248";
+      loginOtpInfo.textContent = "Sending 6-digit OTP to Admin email...";
+    }
+    if (loginOtpModal) loginOtpModal.hidden = false;
+    setTimeout(() => document.getElementById("loginOtpInput")?.focus(), 50);
+
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/security/send-otp`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed to send OTP.");
       if (loginOtpInfo) {
-        loginOtpInfo.textContent = `A 6-digit OTP has been sent to ${data.maskedEmail || "your Admin email"} (valid for 10 minutes).`;
+        loginOtpInfo.style.color = "#166534";
+        loginOtpInfo.textContent = `OTP Sent ✓ — Check ${data.maskedEmail || "your Admin email"} (valid for 10 minutes).`;
       }
-      if (loginOtpModal) loginOtpModal.hidden = false;
-      setTimeout(() => document.getElementById("loginOtpInput")?.focus(), 50);
     } catch (err) {
-      if (loginError) {
-        loginError.textContent = err?.message || "Failed to send OTP email.";
-        loginError.hidden = false;
+      if (loginOtpInfo) {
+        loginOtpInfo.style.color = "#991b1b";
+        loginOtpInfo.textContent = "Could not send OTP.";
       }
-    } finally {
-      loginForgotPassBtn.disabled = false;
-      loginForgotPassBtn.textContent = "Forgot / Reset Password?";
+      if (loginOtpMsg) {
+        loginOtpMsg.textContent = err?.message || "Failed to send OTP email.";
+        loginOtpMsg.hidden = false;
+      }
     }
   });
 

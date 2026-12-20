@@ -728,10 +728,8 @@ button {
   color: var(--bg-maroon-dark);
   font-size: 12px;
   font-weight: 700;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .admin-user-badge[hidden] {

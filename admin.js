@@ -3941,6 +3941,54 @@ document.addEventListener("DOMContentLoaded", () => {
     labelEl.textContent = getSyncBtnIdleText();
   }
 
+  function verifyFieldLockPinModal(descText = "Only authorized staff can perform this action.") {
+    return new Promise((resolve) => {
+      const pinModal = document.getElementById("adminPinModal");
+      const pinInput = document.getElementById("adminPinInput");
+      const pinErr = document.getElementById("adminPinError");
+      const pinDesc = document.getElementById("adminPinDesc");
+      const cancelBtn = document.getElementById("adminPinCancelBtn");
+      const unlockBtn = document.getElementById("adminPinUnlockBtn");
+      if (!pinModal || !pinInput) {
+        resolve(true);
+        return;
+      }
+      const prevDesc = pinDesc ? pinDesc.textContent : "";
+      if (pinDesc) pinDesc.textContent = descText;
+      pinInput.value = "";
+      if (pinErr) pinErr.hidden = true;
+      pinModal.hidden = false;
+      setTimeout(() => pinInput.focus(), 50);
+
+      const activePin = siteData.residency?.fieldLockPin || CAPACITY_PIN;
+      const cleanup = () => {
+        if (pinDesc) pinDesc.textContent = prevDesc || "Only authorized staff can update Room Guest Capacity.";
+        pinInput.onkeydown = null;
+      };
+      cancelBtn.onclick = () => {
+        pinModal.hidden = true;
+        cleanup();
+        resolve(false);
+      };
+      const attemptUnlock = () => {
+        if (pinInput.value.trim() === activePin) {
+          pinModal.hidden = true;
+          cleanup();
+          resolve(true);
+        } else if (pinErr) {
+          pinErr.hidden = false;
+        }
+      };
+      unlockBtn.onclick = attemptUnlock;
+      pinInput.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          attemptUnlock();
+        }
+      };
+    });
+  }
+
   document.getElementById("syncDefaultBtn")?.addEventListener("click", async () => {
     if (!serverDataLoaded) {
       showToast("Cannot sync while server data is not loaded.", "error");
@@ -3950,6 +3998,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const fillEl = document.getElementById("syncProgressFill");
     const labelEl = document.getElementById("syncProgressLabel");
     if (!syncBtn || syncBtn.classList.contains("is-syncing")) return;
+
+    const pinOk = await verifyFieldLockPinModal("Enter your Field Lock PIN to sync all current Admin data as Default.");
+    if (!pinOk) return;
 
     let pct = 0;
     const setProgress = (val, text) => {

@@ -713,6 +713,31 @@ button {
   font-weight: 600;
 }
 
+.sidebar-item[hidden] {
+  display: none !important;
+}
+
+.admin-user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: #fbf3e2;
+  border: 1px solid #e7d9bf;
+  color: var(--bg-maroon-dark);
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-user-badge[hidden] {
+  display: none !important;
+}
+
 .admin-main-pane {
   height: 100%;
   overflow-y: auto;

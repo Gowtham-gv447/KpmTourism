@@ -175,6 +175,8 @@ document.addEventListener("DOMContentLoaded", () => {
           }, 35);
         });
         hideAdminLoadingOverlay();
+    const badgeEl = document.getElementById("loggedInUserBadge");
+    if (badgeEl) badgeEl.hidden = true;
       }
       return true;
     } finally {
@@ -183,12 +185,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function getLoggedInUsername() {
+    const rawAuth = sessionStorage.getItem(AUTH_HEADER_KEY) || "";
+    if (!rawAuth.startsWith("Basic ")) return "";
+    try {
+      const decoded = atob(rawAuth.slice(6).trim());
+      const idx = decoded.indexOf(":");
+      return idx >= 0 ? decoded.slice(0, idx) : decoded;
+    } catch {
+      return "";
+    }
+  }
+
   function applyMemberRoleVisibility() {
     const isMember = sessionStorage.getItem(AUTH_ROLE_KEY) === "MEMBER";
     const membersNavBtn = document.querySelector('.sidebar-item[data-section="sec-members"]');
     const membersSection = document.getElementById("sec-members");
-    if (membersNavBtn) membersNavBtn.hidden = isMember;
-    if (membersSection && isMember) membersSection.hidden = true;
+    if (membersNavBtn) {
+      membersNavBtn.hidden = isMember;
+      membersNavBtn.style.display = isMember ? "none" : "";
+    }
+    if (membersSection && isMember) {
+      membersSection.hidden = true;
+    }
+    const badgeEl = document.getElementById("loggedInUserBadge");
+    const uname = getLoggedInUsername();
+    if (badgeEl) {
+      if (uname) {
+        badgeEl.textContent = `👤 ${uname}`;
+        badgeEl.title = uname;
+        badgeEl.hidden = false;
+      } else {
+        badgeEl.hidden = true;
+      }
+    }
   }
 
   async function showDashboard() {
@@ -204,6 +234,8 @@ document.addEventListener("DOMContentLoaded", () => {
       autoRetryTimer = null;
     }
     hideAdminLoadingOverlay();
+    const badgeEl = document.getElementById("loggedInUserBadge");
+    if (badgeEl) badgeEl.hidden = true;
     if (loadErrorBanner) loadErrorBanner.hidden = true;
     loginView.hidden = false;
     dashboardView.hidden = true;

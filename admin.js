@@ -114,11 +114,17 @@ document.addEventListener("DOMContentLoaded", () => {
         dashboardView.querySelector(".admin-layout")?.setAttribute("inert", "");
         adminLoadingOverlay.hidden = false;
         setAdminRingProgress(0, "Loading Admin Data...", "Fetching rooms, bookings & settings");
+        let slowTick = 0;
         loadTimer = setInterval(() => {
-          if (currentRingPct < 88) {
+          if (currentRingPct < 80) {
             setAdminRingProgress(currentRingPct + 1);
+          } else if (currentRingPct < 95) {
+            slowTick += 1;
+            if (slowTick % 25 === 0) {
+              setAdminRingProgress(currentRingPct + 1);
+            }
           }
-        }, 22);
+        }, 10);
       }
     } else if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
       setAdminRingProgress(currentRingPct, "Reconnecting to Server...", "Retrying automatically...");

@@ -3776,18 +3776,44 @@ document.addEventListener("DOMContentLoaded", async () => {
   switchCategory("residency");
   document.body.classList.add("site-hydrated");
 
-  // Track page view silently
+  // Track page view silently (on initial open, tab return after 5m, or active session every 15m / day rollover)
   try {
     let vid = localStorage.getItem("kpm_visitor_id");
     if (!vid) {
       vid = (crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
       localStorage.setItem("kpm_visitor_id", vid);
     }
-    fetch(`${API_BASE_URL}/api/analytics/track`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ visitorId: vid }),
-    }).catch(() => {});
+    let lastTrackedAt = 0;
+    let lastTrackedDay = "";
+    const sendAnalyticsTrack = () => {
+      lastTrackedAt = Date.now();
+      lastTrackedDay = getTodayIso();
+      fetch(`${API_BASE_URL}/api/analytics/track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitorId: vid }),
+      }).catch(() => {});
+    };
+
+    sendAnalyticsTrack();
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      const today = getTodayIso();
+      if (today !== lastTrackedDay || now - lastTrackedAt >= 5 * 60 * 1000) {
+        sendAnalyticsTrack();
+      }
+    });
+
+    setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      const today = getTodayIso();
+      if (today !== lastTrackedDay || now - lastTrackedAt >= 15 * 60 * 1000) {
+        sendAnalyticsTrack();
+      }
+    }, 60 * 1000);
   } catch {}
 
   // Live background sync every 5 seconds (updates all Admin changes & bookings cleanly without ever reverting to defaults)

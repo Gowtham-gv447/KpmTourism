@@ -3890,9 +3890,18 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("refreshAnalyticsBtn")?.addEventListener("click", loadAnalytics);
 
-  // Auto-refresh Admin bookings & availability every 5 seconds
+  // Auto-refresh Admin bookings, availability & active Site Analytics
+  let lastAnalyticsAutoRefresh = 0;
   setInterval(() => {
     if (!sessionStorage.getItem(AUTH_HEADER_KEY)) return;
+    const secAnalytics = document.getElementById("sec-analytics");
+    if (secAnalytics && !secAnalytics.hidden && !dashboardView?.hidden) {
+      const now = Date.now();
+      if (now - lastAnalyticsAutoRefresh >= 10000) {
+        lastAnalyticsAutoRefresh = now;
+        loadAnalytics();
+      }
+    }
     const secBookings = document.getElementById("sec-bookings");
     if (secBookings && !secBookings.hidden) {
       loadBookings().then(() => markAllBookingsRead());

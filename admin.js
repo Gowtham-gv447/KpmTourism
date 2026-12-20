@@ -3880,14 +3880,36 @@ document.addEventListener("DOMContentLoaded", () => {
       showToast("Cannot sync while server data is not loaded.", "error");
       return;
     }
-    if (!confirm("Sync and save ALL current Admin data (photos, videos, texts, rooms, prices, contact, packages) as your Default snapshot?")) {
-      return;
-    }
     const syncBtn = document.getElementById("syncDefaultBtn");
-    if (syncBtn) {
-      syncBtn.disabled = true;
-      syncBtn.textContent = "Syncing...";
-    }
+    const fillEl = document.getElementById("syncProgressFill");
+    const labelEl = document.getElementById("syncProgressLabel");
+    if (!syncBtn || syncBtn.classList.contains("is-syncing")) return;
+
+    let pct = 0;
+    const setProgress = (val, text) => {
+      pct = Math.max(0, Math.min(100, Math.round(val)));
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (labelEl) labelEl.textContent = text || `Syncing... ${pct}%`;
+      syncBtn.classList.toggle("is-fill-high", pct >= 50);
+    };
+
+    syncBtn.disabled = true;
+    syncBtn.classList.remove("is-synced", "is-fill-high");
+    syncBtn.classList.add("is-syncing");
+    setProgress(0, "Syncing... 0%");
+
+    let apiDone = false;
+    let apiError = null;
+    let apiData = null;
+
+    const timer = setInterval(() => {
+      if (!apiDone) {
+        if (pct < 84) {
+          setProgress(pct + 3, `Syncing... ${Math.min(84, pct + 3)}%`);
+        }
+      }
+    }, 60);
+
     collectAll();
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/site-data/sync-default`, {
@@ -3900,22 +3922,49 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Sync failed.");
-      if (data.data && typeof data.data === "object" && data.data.residency) {
-        siteData = data.data;
+      apiData = data;
+      apiDone = true;
+      clearInterval(timer);
+
+      // Smoothly finish climbing from current pct to 100%
+      await new Promise((resolve) => {
+        const finishTimer = setInterval(() => {
+          const next = Math.min(100, pct + 4);
+          setProgress(next, next >= 100 ? "Synced 100% ✓" : `Syncing... ${next}%`);
+          if (next >= 100) {
+            clearInterval(finishTimer);
+            resolve();
+          }
+        }, 45);
+      });
+
+      syncBtn.classList.remove("is-syncing");
+      syncBtn.classList.add("is-synced");
+
+      if (apiData.data && typeof apiData.data === "object" && apiData.data.residency) {
+        siteData = apiData.data;
         saveSiteData(siteData);
-      } else if (data.syncedAt) {
-        siteData.syncedDefaultAt = data.syncedAt;
+      } else if (apiData.syncedAt) {
+        siteData.syncedDefaultAt = apiData.syncedAt;
       }
       setUnsavedChanges(false);
       updateSyncDefaultStatus();
-      showToast("All current Admin data synced as your Default snapshot!", "success", 4500);
-    } catch (err) {
-      showToast(err?.message || "Failed to sync default snapshot.", "error", 5000);
-    } finally {
-      if (syncBtn) {
+      showToast("All current Admin data synced as your Default snapshot!", "success", 4000);
+
+      setTimeout(() => {
+        syncBtn.classList.remove("is-synced", "is-fill-high");
+        if (fillEl) fillEl.style.width = "0%";
+        if (labelEl) labelEl.textContent = "Sync Data (Save as Default)";
         syncBtn.disabled = false;
-        syncBtn.textContent = "Sync Data (Save as Default)";
-      }
+      }, 2000);
+    } catch (err) {
+      apiError = err;
+      clearInterval(timer);
+      syncBtn.classList.remove("is-syncing", "is-synced", "is-fill-high");
+      if (fillEl) fillEl.style.width = "0%";
+      if (labelEl) labelEl.textContent = "Sync Data (Save as Default)";
+      syncBtn.disabled = false;
+      showToast(apiError?.message || "Failed to sync default snapshot.", "error", 5000);
     }
   });
 

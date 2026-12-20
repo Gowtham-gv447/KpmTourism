@@ -115,10 +115,10 @@ document.addEventListener("DOMContentLoaded", () => {
         adminLoadingOverlay.hidden = false;
         setAdminRingProgress(0, "Loading Admin Data...", "Fetching rooms, bookings & settings");
         loadTimer = setInterval(() => {
-          if (currentRingPct < 85) {
-            setAdminRingProgress(Math.min(85, currentRingPct + 4));
+          if (currentRingPct < 88) {
+            setAdminRingProgress(currentRingPct + 1);
           }
-        }, 55);
+        }, 22);
       }
     } else if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
       setAdminRingProgress(currentRingPct, "Reconnecting to Server...", "Retrying automatically...");
@@ -161,22 +161,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
         await new Promise((resolve) => {
-          const finishRing = setInterval(() => {
-            const nextPct = Math.min(100, currentRingPct + 6);
-            setAdminRingProgress(
-              nextPct,
-              nextPct >= 100 ? "Loaded 100%" : "Loading Admin Data...",
-              nextPct >= 100 ? "Ready!" : "Applying latest data..."
-            );
-            if (nextPct >= 100) {
-              clearInterval(finishRing);
+          const stepTo100 = () => {
+            if (currentRingPct < 100) {
+              const nextPct = currentRingPct + 1;
+              setAdminRingProgress(
+                nextPct,
+                nextPct >= 100 ? "Loaded 100%" : "Loading Admin Data...",
+                nextPct >= 100 ? "Ready!" : "Applying latest data..."
+              );
+              requestAnimationFrame(stepTo100);
+            } else {
               setTimeout(resolve, 260);
             }
-          }, 35);
+          };
+          requestAnimationFrame(stepTo100);
         });
         hideAdminLoadingOverlay();
-    const badgeEl = document.getElementById("loggedInUserBadge");
-    if (badgeEl) badgeEl.hidden = true;
       }
       return true;
     } finally {

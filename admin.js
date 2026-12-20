@@ -67,15 +67,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const adminRingProgress = document.getElementById("adminRingProgress");
   const adminRingPct = document.getElementById("adminRingPct");
   const adminLoadingTitle = document.getElementById("adminLoadingTitle");
+  const adminLoadingSub = document.getElementById("adminLoadingSub");
   const RING_CIRCUMFERENCE = 2 * Math.PI * 50; // ~314.16
+  let currentRingPct = 0;
 
-  function setAdminRingProgress(pctVal, titleText) {
+  function setAdminRingProgress(pctVal, titleText, subText) {
     const p = Math.max(0, Math.min(100, Math.round(pctVal)));
+    currentRingPct = p;
     if (adminRingProgress) {
       adminRingProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - p / 100));
     }
     if (adminRingPct) adminRingPct.textContent = `${p}%`;
     if (titleText && adminLoadingTitle) adminLoadingTitle.textContent = titleText;
+    if (subText && adminLoadingSub) adminLoadingSub.textContent = subText;
     adminLoadingOverlay?.classList.toggle("is-complete", p >= 100);
   }
 
@@ -96,7 +100,6 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(autoRetryTimer);
       autoRetryTimer = null;
     }
-    let loadPct = 0;
     let loadTimer = null;
     if (!isAutoRetry) {
       serverDataLoaded = false;
@@ -110,14 +113,15 @@ document.addEventListener("DOMContentLoaded", () => {
         dashboardView.querySelector(".admin-header")?.setAttribute("inert", "");
         dashboardView.querySelector(".admin-layout")?.setAttribute("inert", "");
         adminLoadingOverlay.hidden = false;
-        setAdminRingProgress(0, "Loading Admin Data...");
+        setAdminRingProgress(0, "Loading Admin Data...", "Fetching rooms, bookings & settings");
         loadTimer = setInterval(() => {
-          if (loadPct < 85) {
-            loadPct = Math.min(85, loadPct + 4);
-            setAdminRingProgress(loadPct);
+          if (currentRingPct < 85) {
+            setAdminRingProgress(Math.min(85, currentRingPct + 4));
           }
         }, 55);
       }
+    } else if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
+      setAdminRingProgress(currentRingPct, "Reconnecting to Server...", "Retrying automatically...");
     }
     try {
       const [res] = await Promise.all([
@@ -129,10 +133,15 @@ document.addEventListener("DOMContentLoaded", () => {
         loadTimer = null;
       }
       if (!res.ok) {
-        hideAdminLoadingOverlay();
-        if (loadErrorBanner) loadErrorBanner.hidden = false;
-        if (loadErrorText) {
-          loadErrorText.textContent = `Connecting to server (${res.error})… Retrying automatically in the background.`;
+        // Keep the blurred loading screen active until server actually responds with data
+        if (adminLoadingOverlay) {
+          dashboardView?.classList.add("is-loading-blur");
+          adminLoadingOverlay.hidden = false;
+          setAdminRingProgress(
+            Math.min(85, Math.max(15, currentRingPct)),
+            "Waiting for Server...",
+            `${res.error || "Connection failed"} — Retrying automatically...`
+          );
         }
         setUnsavedChanges(false);
         if (!dashboardView.hidden) {
@@ -150,12 +159,16 @@ document.addEventListener("DOMContentLoaded", () => {
       populateForm();
       if (isAutoRetry) loadBookings();
 
-      if (!isAutoRetry && adminLoadingOverlay && !adminLoadingOverlay.hidden) {
+      if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
         await new Promise((resolve) => {
           const finishRing = setInterval(() => {
-            loadPct = Math.min(100, loadPct + 6);
-            setAdminRingProgress(loadPct, loadPct >= 100 ? "Loaded 100%" : "Loading Admin Data...");
-            if (loadPct >= 100) {
+            const nextPct = Math.min(100, currentRingPct + 6);
+            setAdminRingProgress(
+              nextPct,
+              nextPct >= 100 ? "Loaded 100%" : "Loading Admin Data...",
+              nextPct >= 100 ? "Ready!" : "Applying latest data..."
+            );
+            if (nextPct >= 100) {
               clearInterval(finishRing);
               setTimeout(resolve, 260);
             }
@@ -190,6 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(autoRetryTimer);
       autoRetryTimer = null;
     }
+    hideAdminLoadingOverlay();
     if (loadErrorBanner) loadErrorBanner.hidden = true;
     loginView.hidden = false;
     dashboardView.hidden = true;

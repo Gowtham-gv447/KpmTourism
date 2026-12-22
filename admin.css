@@ -1581,6 +1581,13 @@ button {
   white-space: nowrap;
 }
 
+#bookingsEditor .bookings-table th:nth-child(3),
+#bookingsEditor .bookings-table td:nth-child(3) {
+  min-width: 72px;
+  white-space: nowrap;
+  word-break: normal;
+}
+
 #bookingsEditor .status-pill {
   font-size: 10.5px;
   padding: 2px 6px;

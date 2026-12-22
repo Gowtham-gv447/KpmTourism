@@ -199,8 +199,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   let activeCategory = "residency";
   let selectedRoomIndex = 0;
   let selectedRoomCount = 1;
+  let targetRoomCount = 1;
   let selectedGuestCount = 2;
   let selectedBookingRoomIds = new Set();
+  let selectedBookingRoomOrder = [];
   function getTodayIso() {
     const d = new Date();
     const y = d.getFullYear();
@@ -1522,10 +1524,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   function getSelectedBookingRooms(roomsList) {
     const rooms = roomsList || siteData.residency.roomOptions || DEFAULT_SITE_DATA.residency.roomOptions;
     const validIds = new Set(rooms.map((r) => r.id));
-    selectedBookingRoomIds = new Set(Array.from(selectedBookingRoomIds).filter((id) => validIds.has(id)));
-    if (!selectedBookingRoomIds.size && rooms[selectedRoomIndex]) {
-      selectedBookingRoomIds.add(rooms[selectedRoomIndex].id);
+    selectedBookingRoomOrder = selectedBookingRoomOrder.filter((id) => validIds.has(id));
+    if (!selectedBookingRoomOrder.length && rooms[selectedRoomIndex]) {
+      selectedBookingRoomOrder = [rooms[selectedRoomIndex].id];
     }
+    if (selectedBookingRoomOrder.length > targetRoomCount) {
+      selectedBookingRoomOrder = selectedBookingRoomOrder.slice(0, targetRoomCount);
+    }
+    selectedBookingRoomIds = new Set(selectedBookingRoomOrder);
     return rooms.filter((r) => selectedBookingRoomIds.has(r.id));
   }
 
@@ -1676,6 +1682,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const selectableRooms = rooms.filter((r) => !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
     const maxSelectableCount = Math.max(1, selectableRooms.length);
+    if (targetRoomCount > maxSelectableCount) {
+      targetRoomCount = maxSelectableCount;
+    }
 
     const multiRoomBarHtml = `
       <div class="multi-room-bar">
@@ -1683,9 +1692,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           <span class="temples-label multi-room-label">SELECT ROOMS TO BOOK</span>
           <div class="multi-room-stepper-wrap">
             <div class="multi-room-stepper" role="group" aria-label="Room count">
-              <button type="button" class="multi-room-step-btn" id="roomCountMinusBtn" aria-label="Decrease rooms" ${selectedRooms.length <= 1 ? "disabled" : ""}>−</button>
-              <span class="multi-room-step-val" id="roomCountStepperVal">${selectedRooms.length}</span>
-              <button type="button" class="multi-room-step-btn" id="roomCountPlusBtn" aria-label="Increase rooms" ${selectedRooms.length >= maxSelectableCount ? "disabled" : ""}>+</button>
+              <button type="button" class="multi-room-step-btn" id="roomCountMinusBtn" aria-label="Decrease rooms" ${targetRoomCount <= 1 ? "disabled" : ""}>−</button>
+              <span class="multi-room-step-val" id="roomCountStepperVal">${targetRoomCount}</span>
+              <button type="button" class="multi-room-step-btn" id="roomCountPlusBtn" aria-label="Increase rooms" ${targetRoomCount >= maxSelectableCount ? "disabled" : ""}>+</button>
             </div>
           </div>
         </div>
@@ -1715,20 +1724,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const bindMultiRoomControls = () => {
       document.getElementById("roomCountMinusBtn")?.addEventListener("click", () => {
-        if (selectedBookingRoomIds.size <= 1) return;
-        const arr = Array.from(selectedBookingRoomIds);
-        selectedBookingRoomIds.delete(arr[arr.length - 1]);
+        if (targetRoomCount <= 1) return;
+        targetRoomCount = Math.max(1, targetRoomCount - 1);
+        if (selectedBookingRoomOrder.length > targetRoomCount) {
+          selectedBookingRoomOrder = selectedBookingRoomOrder.slice(0, targetRoomCount);
+          selectedBookingRoomIds = new Set(selectedBookingRoomOrder);
+        }
         currentMediaIndex = 0;
         renderResidencyForm();
         updateRoomMedia();
       });
 
       document.getElementById("roomCountPlusBtn")?.addEventListener("click", () => {
-        const nextRoom = rooms.find(
-          (r) => !selectedBookingRoomIds.has(r.id) && !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights)
-        );
-        if (!nextRoom) return;
-        selectedBookingRoomIds.add(nextRoom.id);
+        if (targetRoomCount >= maxSelectableCount) return;
+        targetRoomCount += 1;
         currentMediaIndex = 0;
         renderResidencyForm();
         updateRoomMedia();
@@ -1740,13 +1749,17 @@ document.addEventListener("DOMContentLoaded", async () => {
           const idx = Number(btn.dataset.roomIdx || 0);
           if (!id) return;
           if (selectedBookingRoomIds.has(id)) {
-            if (selectedBookingRoomIds.size > 1) {
-              selectedBookingRoomIds.delete(id);
+            if (selectedBookingRoomOrder.length > 1) {
+              selectedBookingRoomOrder = selectedBookingRoomOrder.filter((x) => x !== id);
             }
           } else {
-            selectedBookingRoomIds.add(id);
+            if (selectedBookingRoomOrder.length >= targetRoomCount) {
+              selectedBookingRoomOrder.shift();
+            }
+            selectedBookingRoomOrder.push(id);
             selectedRoomIndex = idx;
           }
+          selectedBookingRoomIds = new Set(selectedBookingRoomOrder);
           currentMediaIndex = 0;
           renderResidencyForm();
           updateRoomMedia();

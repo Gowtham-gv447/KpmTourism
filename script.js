@@ -200,6 +200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let selectedRoomIndex = 0;
   let selectedRoomCount = 1;
   let selectedGuestCount = 2;
+  let selectedBookingRoomIds = new Set();
   function getTodayIso() {
     const d = new Date();
     const y = d.getFullYear();
@@ -341,6 +342,78 @@ document.addEventListener("DOMContentLoaded", async () => {
   const AADHAAR_TARGET_H = 630;
   const AADHAAR_TARGET_RATIO = AADHAAR_TARGET_W / AADHAAR_TARGET_H;
 
+  let tesseractLoadPromise = null;
+  function loadTesseractJs() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (tesseractLoadPromise) return tesseractLoadPromise;
+    tesseractLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      s.async = true;
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => reject(new Error("OCR library unavailable"));
+      document.head.appendChild(s);
+    });
+    return tesseractLoadPromise;
+  }
+
+  function matchGovtIdOcrText(rawText, idType) {
+    const t = String(rawText || "").toUpperCase().replace(/\s+/g, " ");
+    const compact = t.replace(/[^A-Z0-9]/g, "");
+    const hasAadhaar = /AADHAAR|UIDAI|UNIQUE IDENTIFICATION|MERA AADHAAR|YOUR AADHAAR|\b\d{4}\s?\d{4}\s?\d{4}\b/.test(t);
+    const hasDl = /DRIVING LICEN|INDIAN UNION DRIVING|MOTOR VEHICLE|TRANSPORT|DL\s*NO|\b[A-Z]{2}\d{2}\s?\d{4}\d{7}\b/.test(t)
+      || /[A-Z]{2}\d{13,14}/.test(compact);
+    const hasVoter = /ELECTION COMMISSION|ELECTOR|IDENTITY CARD|EPIC|\b[A-Z]{3}\d{7}\b/.test(t);
+    const hasPassport = /PASSPORT|REPUBLIC OF INDIA|MINISTRY OF EXTERNAL|P<IND|\b[A-Z]\d{7}\b/.test(t);
+
+    if (idType === "Aadhaar") {
+      if (hasAadhaar) return { valid: true };
+      if (hasDl || hasVoter || hasPassport) {
+        return { valid: false, reason: "This image looks like a different ID card, not an Aadhaar Card." };
+      }
+      return { valid: false, reason: "Could not detect Aadhaar Card text or 12-digit number in the uploaded photo." };
+    }
+    if (idType === "Driving License") {
+      if (hasDl) return { valid: true };
+      if (hasAadhaar || hasVoter || hasPassport) {
+        return { valid: false, reason: "This image looks like a different ID card, not a Driving License." };
+      }
+      return { valid: false, reason: "Could not detect Driving License text or DL number in the uploaded photo." };
+    }
+    if (idType === "Voter ID") {
+      if (hasVoter) return { valid: true };
+      if (hasAadhaar || hasDl || hasPassport) {
+        return { valid: false, reason: "This image looks like a different ID card, not a Voter ID." };
+      }
+      return { valid: false, reason: "Could not detect Voter ID / Election Commission text in the uploaded photo." };
+    }
+    if (idType === "Passport") {
+      if (hasPassport) return { valid: true };
+      if (hasAadhaar || hasDl || hasVoter) {
+        return { valid: false, reason: "This image looks like a different ID card, not a Passport." };
+      }
+      return { valid: false, reason: "Could not detect Passport text or number in the uploaded photo." };
+    }
+    return { valid: true };
+  }
+
+  async function verifyGovtIdBlob(blob, idType) {
+    try {
+      const T = await Promise.race([
+        loadTesseractJs(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("OCR timeout")), 12000)),
+      ]);
+      const result = await Promise.race([
+        T.recognize(blob, "eng"),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("OCR timeout")), 20000)),
+      ]);
+      const text = result?.data?.text || "";
+      return matchGovtIdOcrText(text, idType);
+    } catch {
+      return { valid: true, skipped: true };
+    }
+  }
+
   function isAadhaarCropGreen() {
     if (!aadhaarCropState) return false;
     const r = aadhaarCropState.w / aadhaarCropState.h;
@@ -352,7 +425,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const cropCtx = cropCanvas?.getContext("2d");
     const statusBadge = document.getElementById("aadhaarCropStatusBadge");
     if (!aadhaarCropState || !cropCtx) return;
-    const { img: im, cw: w0, ch: h0, x, y, w, h } = aadhaarCropState;
+    const { img: im, cw: w0, ch: h0, x, y, w, h, idType } = aadhaarCropState;
+    const displayIdName = idType || "Aadhaar";
     cropCtx.clearRect(0, 0, w0, h0);
     cropCtx.drawImage(im, 0, 0, w0, h0);
     cropCtx.fillStyle = "rgba(0, 0, 0, 0.55)";
@@ -368,13 +442,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     cropCtx.fillStyle = color;
     cropCtx.fillRect(x, y + h - 4, w, 5);
     if (statusBadge) {
-      statusBadge.textContent = matched ? "Perfect Aadhaar size! Ready to upload" : "Adjust crop to fit Aadhaar size";
+      statusBadge.textContent = matched
+        ? `Perfect ${displayIdName} size! Ready to upload`
+        : `Adjust crop to fit ${displayIdName} size`;
       statusBadge.classList.toggle("green", matched);
       statusBadge.classList.toggle("red", !matched);
     }
   }
 
-  function openAadhaarCropper(img, fileName, onReady) {
+  function openAadhaarCropper(img, fileName, onReady, idType = "Aadhaar") {
     const cropModal = document.getElementById("aadhaarCropModal");
     const cropCanvas = document.getElementById("aadhaarCropCanvas");
     const wSlider = document.getElementById("aadhaarCropWidthSlider");
@@ -382,7 +458,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     const snapBtn = document.getElementById("aadhaarCropSnapBtn");
     const cancelBtn = document.getElementById("aadhaarCropCancelBtn");
     const uploadBtn = document.getElementById("aadhaarCropUploadBtn");
+    const eyebrowEl = document.getElementById("aadhaarCropEyebrow");
+    const titleEl = document.getElementById("aadhaarCropTitle");
+    const helperEl = document.getElementById("aadhaarCropHelper");
     if (!cropModal || !cropCanvas) return;
+
+    const displayIdName = idType || "Aadhaar";
+    if (eyebrowEl) eyebrowEl.textContent = `${displayIdName.toUpperCase()} PHOTO FIT`;
+    if (titleEl) titleEl.textContent = `Crop ${displayIdName} Photo`;
+    if (helperEl) {
+      helperEl.innerHTML = `Drag the box or adjust Width/Height below. Border turns <strong>Green</strong> when the crop fits ${escapeHtml(displayIdName)} size (${AADHAAR_TARGET_W}×${AADHAAR_TARGET_H}).`;
+    }
+    if (snapBtn) snapBtn.textContent = `Fit ${displayIdName} Size (Green)`;
 
     const maxW = 580;
     const maxH = 340;
@@ -398,6 +485,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       img,
       fileName,
       onReady,
+      idType: displayIdName,
       cw,
       ch,
       x: Math.round((cw - initW) / 2),
@@ -675,7 +763,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                   </div>
                 ` : `
                   <button type="button" class="guest-aadhaar-pick-btn" data-g-aadhaar-pick="${idx}">
-                    + Upload Govt ID Photo (JPG / PNG)
+                    + Upload ${escapeHtml(idType)} Photo (JPG / PNG)
                   </button>
                 `}
               </div>
@@ -790,6 +878,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           return;
         }
         const idx = Number(inp.getAttribute("data-g-aadhaar-photo"));
+        const selectedIdType = modalGuestsState[idx]?.idType || "Aadhaar";
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
@@ -799,10 +888,15 @@ document.addEventListener("DOMContentLoaded", async () => {
               const submitBtn = document.getElementById("confirmFinalBtn");
               if (pickBtn) {
                 pickBtn.disabled = true;
-                pickBtn.textContent = "Uploading Aadhaar photo...";
+                pickBtn.textContent = `Verifying ${selectedIdType} photo...`;
               }
               if (submitBtn) submitBtn.disabled = true;
               try {
+                const verifyRes = await verifyGovtIdBlob(blob, selectedIdType);
+                if (!verifyRes.valid) {
+                  throw new Error(verifyRes.reason || `Uploaded photo does not match ${selectedIdType}.`);
+                }
+                if (pickBtn) pickBtn.textContent = `Uploading verified ${selectedIdType}...`;
                 const fd = new FormData();
                 fd.append("file", blob, outFileName);
                 let res = null;
@@ -826,16 +920,16 @@ document.addEventListener("DOMContentLoaded", async () => {
                 modalGuestsState[idx].aadhaarPhotoName = outFileName;
                 renderModalGuestCards();
               } catch (err) {
-                showUserCenterAlert(err?.message || "Failed to upload Aadhaar photo. Please try again.", "Upload Failed");
+                showUserCenterAlert(err?.message || `Failed to verify/upload ${selectedIdType} photo. Please try again.`, "Verification / Upload Failed");
                 if (pickBtn) {
                   pickBtn.disabled = false;
-                  pickBtn.textContent = "+ Upload Aadhaar Photo (JPG / PNG)";
+                  pickBtn.textContent = `+ Upload ${selectedIdType} Photo (JPG / PNG)`;
                 }
               } finally {
                 inp.value = "";
                 if (submitBtn) submitBtn.disabled = false;
               }
-            });
+            }, selectedIdType);
           };
           img.onerror = () => {
             showUserCenterAlert("Unable to read the selected image file.", "Invalid Image");
@@ -1425,23 +1519,71 @@ document.addEventListener("DOMContentLoaded", async () => {
     return roomAddons.filter((a) => !Array.isArray(a.roomIds) || a.roomIds.includes(room.id));
   }
 
-  function ensureValidAcMode(room) {
-    const guestsOptionEnabled = room.guestsAvailable !== false;
-    const guestLimitEnabled = room.guestLimitEnabled !== false;
-    const baseAllowedGuests = guestLimitEnabled
-      ? (() => {
-          const nums = String(room.capacity || "2").match(/\d+/g);
-          return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
-        })()
-      : 0;
-    const applicableBedAddon = getRoomAddonsFor(room).find(
-      (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
-    );
-    const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = guestLimitEnabled ? baseAllowedGuests : 30;
-    const maxModalGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
-    if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
+  function getSelectedBookingRooms(roomsList) {
+    const rooms = roomsList || siteData.residency.roomOptions || DEFAULT_SITE_DATA.residency.roomOptions;
+    const validIds = new Set(rooms.map((r) => r.id));
+    selectedBookingRoomIds = new Set(Array.from(selectedBookingRoomIds).filter((id) => validIds.has(id)));
+    if (!selectedBookingRoomIds.size && rooms[selectedRoomIndex]) {
+      selectedBookingRoomIds.add(rooms[selectedRoomIndex].id);
+    }
+    return rooms.filter((r) => selectedBookingRoomIds.has(r.id));
+  }
 
+  function isRoomBookedForStay(room, bookedDatesByRoom, checkIn, rawNights) {
+    if (!room) return true;
+    if (room.availability === "Unavailable") return true;
+    const roomBookedSet = new Set(Array.isArray(bookedDatesByRoom[room.id]) ? bookedDatesByRoom[room.id] : []);
+    for (let i = 0; i <= rawNights; i++) {
+      if (roomBookedSet.has(addDaysToIso(checkIn, i))) return true;
+    }
+    return false;
+  }
+
+  function dedupeLabels(items) {
+    const seen = new Set();
+    const out = [];
+    items.forEach((txt) => {
+      const clean = String(txt || "").trim();
+      const key = clean.toLowerCase();
+      if (clean && !seen.has(key)) {
+        seen.add(key);
+        out.push(clean);
+      }
+    });
+    return out;
+  }
+
+  function getCombinedAddons(selectedRooms) {
+    const map = new Map();
+    selectedRooms.forEach((r) => {
+      getRoomAddonsFor(r).forEach((a) => {
+        const key = String(a.id || a.label || "").trim().toLowerCase();
+        if (!key) return;
+        const unitLimit = a.limitEnabled ? getAddonMax(a) : 1;
+        if (!map.has(key)) {
+          map.set(key, {
+            ...a,
+            maxCount: unitLimit,
+            roomOccurrences: 1,
+          });
+        } else {
+          const prev = map.get(key);
+          prev.maxCount = Number(prev.maxCount || 1) + unitLimit;
+          prev.roomOccurrences = (prev.roomOccurrences || 1) + 1;
+          if (a.limitEnabled) prev.limitEnabled = true;
+        }
+      });
+    });
+    return Array.from(map.values());
+  }
+
+  function getRoomBaseGuests(room) {
+    if (!room || room.guestLimitEnabled === false) return 0;
+    const nums = String(room.capacity || "2").match(/\d+/g);
+    return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
+  }
+
+  function ensureValidAcMode(room) {
     const acOk = room.acAvailable !== false;
     const nonAcOk = room.nonAcAvailable !== false;
     if (selectedAcMode === "ac" && !acOk && nonAcOk) selectedAcMode = "non-ac";
@@ -1458,15 +1600,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function getRoomMediaList() {
     const rooms = siteData.residency.roomOptions || DEFAULT_SITE_DATA.residency.roomOptions;
-    const room = rooms[selectedRoomIndex] || rooms[0];
+    const selectedRooms = getSelectedBookingRooms(rooms);
     const byRoom = siteData.residency.roomMediaByRoom;
-    if (byRoom && typeof byRoom === "object" && room && Array.isArray(byRoom[room.id])) {
-      return byRoom[room.id];
-    }
-    if (selectedRoomIndex === 0 && Array.isArray(siteData.residency.roomMedia) && siteData.residency.roomMedia.length) {
-      return siteData.residency.roomMedia;
-    }
-    return [];
+    const combined = [];
+    const seenUrls = new Set();
+    selectedRooms.forEach((r) => {
+      const idx = rooms.indexOf(r);
+      let list = [];
+      if (byRoom && typeof byRoom === "object" && Array.isArray(byRoom[r.id])) {
+        list = byRoom[r.id];
+      } else if (idx === 0 && Array.isArray(siteData.residency.roomMedia) && siteData.residency.roomMedia.length) {
+        list = siteData.residency.roomMedia;
+      }
+      list.forEach((m) => {
+        if (m?.url && !seenUrls.has(m.url)) {
+          seenUrls.add(m.url);
+          combined.push(m);
+        }
+      });
+    });
+    return combined;
+  }
+
+  function getCombinedSelectedRoomsTitle(roomsList) {
+    const rooms = roomsList || siteData.residency.roomOptions || DEFAULT_SITE_DATA.residency.roomOptions;
+    const selectedRooms = getSelectedBookingRooms(rooms);
+    return selectedRooms.map((r) => getCleanRoomName(rooms.indexOf(r))).join(" + ") || getCleanRoomName(selectedRoomIndex);
   }
 
   // Render Residency Section (Left: Single Direct Booking Form + Price Breakdown + Estimate, Right: Full Media Gallery)
@@ -1497,20 +1656,58 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (selectedRoomIndex >= rooms.length) selectedRoomIndex = 0;
     if (selectedRoomIndex < 0) selectedRoomIndex = 0;
 
+    if (!selectedCheckOutDate || selectedCheckOutDate < selectedCheckDate) {
+      selectedCheckOutDate = selectedCheckDate;
+    }
+    const rawStayNights = diffNights(selectedCheckDate, selectedCheckOutDate);
+    const stayNights = Math.max(1, rawStayNights);
+    const stayDaysDisplay = rawStayNights + 1;
+
     const bookedDatesByRoom = siteData.residency.bookedDatesByRoom || {};
     const totalRooms = Number(siteData.residency.totalRooms ?? rooms.length ?? 3);
-    const availableRooms = rooms.filter((r) => {
-      if (r.availability === "Unavailable") return false;
-      const dates = bookedDatesByRoom[r.id] || [];
-      return !dates.includes(selectedCheckDate);
-    }).length;
+    const availableRooms = rooms.filter((r) => !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights)).length;
     const room = rooms[selectedRoomIndex] || rooms[0];
     if (!room) return;
 
-    const roomTitle = getCleanRoomName(selectedRoomIndex);
+    // Ensure selectedBookingRoomIds stays valid and never includes booked rooms when alternatives exist
+    let selectedRooms = getSelectedBookingRooms(rooms);
+    const nonBookedSelected = selectedRooms.filter((r) => !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
+    if (nonBookedSelected.length > 0 && nonBookedSelected.length < selectedRooms.length) {
+      selectedBookingRoomIds = new Set(nonBookedSelected.map((r) => r.id));
+      selectedRooms = nonBookedSelected;
+    }
+    const isMultiRoom = selectedRooms.length > 1;
+    selectedRoomCount = selectedRooms.length;
+    const roomTitle = getCombinedSelectedRoomsTitle(rooms);
+
+    const multiRoomBarHtml = `
+      <div class="multi-room-bar">
+        <span class="temples-label" style="margin:0;">SELECT ROOMS TO BOOK (${selectedRooms.length} Selected)</span>
+        <div class="multi-room-pills" role="group" aria-label="Select rooms to book">
+          ${rooms
+            .map((r, idx) => {
+              const isSel = selectedBookingRoomIds.has(r.id);
+              const rBooked = isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights);
+              return `
+                <button
+                  type="button"
+                  class="toggle-pill multi-room-pill ${isSel ? "active" : ""}"
+                  data-book-room-toggle="${escapeHtml(r.id)}"
+                  aria-pressed="${isSel}"
+                  ${rBooked ? 'disabled title="Booked for selected dates"' : ""}
+                >
+                  ${escapeHtml(getCleanRoomName(idx))}${rBooked ? " (Booked)" : ""}
+                </button>
+              `;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+
     const roomTabsHtml = `
       <div class="room-tabs-bar">
-        <div class="room-tabs-scroll" role="tablist" aria-label="Select Room">
+        <div class="room-tabs-scroll" role="tablist" aria-label="Inspect Room Details">
           ${rooms
             .map(
               (r, idx) => `
@@ -1557,43 +1754,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     `;
 
     ensureValidAcMode(room);
-    if (selectedRoomCount > availableRooms) selectedRoomCount = Math.max(1, availableRooms);
 
-    const guestsOptionEnabled = room.guestsAvailable !== false;
-    const guestLimitEnabled = room.guestLimitEnabled !== false;
+    const applicableAddons = getCombinedAddons(selectedRooms);
+    const guestsOptionEnabled = selectedRooms.some((r) => r.guestsAvailable !== false);
+    const guestLimitEnabled = selectedRooms.some((r) => r.guestLimitEnabled !== false);
     const baseAllowedGuests = guestLimitEnabled
-      ? (() => {
-          const nums = String(room.capacity || "2").match(/\d+/g);
-          return nums && nums.length ? Math.max(1, ...nums.map(Number)) : 2;
-        })()
+      ? selectedRooms.reduce((sum, r) => sum + (r.guestLimitEnabled !== false ? getRoomBaseGuests(r) : 0), 0)
       : 0;
-    const applicableBedAddon = getRoomAddonsFor(room).find(
+    const applicableBedAddon = applicableAddons.find(
       (a) => a.id === "addon-bed" || /\bbed\b/i.test(a.label || "")
     );
+    const selectedBedQty = (applicableBedAddon && selectedAddons.has(applicableBedAddon.id))
+      ? getAddonQty(applicableBedAddon)
+      : 0;
     const allowedBeds = applicableBedAddon ? (applicableBedAddon.limitEnabled ? getAddonMax(applicableBedAddon) : 1) : 0;
-    const maxGuests = guestLimitEnabled ? baseAllowedGuests : 30;
-    const maxModalGuests = guestLimitEnabled ? baseAllowedGuests + allowedBeds : 30;
+    const maxGuests = guestLimitEnabled ? (baseAllowedGuests + selectedBedQty) : 30;
+    const maxModalGuests = maxGuests;
     if (selectedGuestCount > maxGuests) selectedGuestCount = maxGuests;
 
-    if (!selectedCheckOutDate || selectedCheckOutDate < selectedCheckDate) {
-      selectedCheckOutDate = selectedCheckDate;
-    }
-    const rawStayNights = diffNights(selectedCheckDate, selectedCheckOutDate);
-    const stayNights = Math.max(1, rawStayNights);
-    const stayDaysDisplay = rawStayNights + 1;
-    const acOk = room.acAvailable !== false;
-    const nonAcOk = room.nonAcAvailable !== false;
+    const acOk = selectedRooms.every((r) => r.acAvailable !== false);
+    const nonAcOk = selectedRooms.every((r) => r.nonAcAvailable !== false);
     const hasClimate = acOk || nonAcOk;
-    const roomBookedSet = new Set(Array.isArray(bookedDatesByRoom[room.id]) ? bookedDatesByRoom[room.id] : []);
-    const isDateBooked = (() => {
-      for (let i = 0; i <= rawStayNights; i++) {
-        if (roomBookedSet.has(addDaysToIso(selectedCheckDate, i))) return true;
-      }
-      return false;
-    })();
-    const isRoomUnavailable = room.availability === "Unavailable" || isDateBooked;
-    const benefitsList = getRoomBenefits(room);
-    const compList = getRoomComplimentary(room);
+    if (selectedAcMode === "ac" && !acOk && nonAcOk) selectedAcMode = "non-ac";
+    else if (selectedAcMode === "non-ac" && !nonAcOk && acOk) selectedAcMode = "ac";
+
+    const isRoomUnavailable = selectedRooms.every((r) => isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
+    const benefitsList = dedupeLabels(selectedRooms.flatMap((r) => getRoomBenefits(r)));
+    const compList = dedupeLabels(selectedRooms.flatMap((r) => getRoomComplimentary(r)));
     const metaBoxesHtml = [
       benefitsList.length
         ? `<div class="room-meta-box">
@@ -1613,27 +1800,30 @@ document.addEventListener("DOMContentLoaded", async () => {
         : "",
     ].filter(Boolean).join("");
     const metaGridHtml = metaBoxesHtml ? `<div class="room-meta-grid">${metaBoxesHtml}</div>` : "";
-    const scheduledList = (siteData.residency.scheduledOffersByRoom || {})[room.id] || [];
-    const activeScheduledOffer = scheduledList.find((o) => {
-      if (!o || !o.label || !o.startDateTime || !o.endDateTime) return false;
-      const startD = o.startDateTime.slice(0, 10);
-      const endD = o.endDateTime.slice(0, 10);
-      if (selectedCheckDate < startD || selectedCheckDate > endD) return false;
-      const now = new Date();
-      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      if (selectedCheckDate === todayIso) {
-        const sMs = new Date(o.startDateTime).getTime();
-        const eMs = new Date(o.endDateTime).getTime();
-        if (!Number.isNaN(sMs) && !Number.isNaN(eMs)) {
-          return now.getTime() >= sMs && now.getTime() <= eMs;
+    const getOfferForRoom = (r) => {
+      const schedList = (siteData.residency.scheduledOffersByRoom || {})[r.id] || [];
+      const activeSched = schedList.find((o) => {
+        if (!o || !o.label || !o.startDateTime || !o.endDateTime) return false;
+        const startD = o.startDateTime.slice(0, 10);
+        const endD = o.endDateTime.slice(0, 10);
+        if (selectedCheckDate < startD || selectedCheckDate > endD) return false;
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        if (selectedCheckDate === todayIso) {
+          const sMs = new Date(o.startDateTime).getTime();
+          const eMs = new Date(o.endDateTime).getTime();
+          if (!Number.isNaN(sMs) && !Number.isNaN(eMs)) {
+            return now.getTime() >= sMs && now.getTime() <= eMs;
+          }
         }
-      }
-      return true;
-    });
-    const offerText = ((activeScheduledOffer ? activeScheduledOffer.label : room.offer) || "").trim();
+        return true;
+      });
+      return ((activeSched ? activeSched.label : r.offer) || "").trim();
+    };
+
+    const offerText = getOfferForRoom(room);
     const offerBadgeHtml = offerText ? `<span class="room-offer-badge">🏷️ ${escapeHtml(offerText)}</span>` : "";
 
-    const applicableAddons = getRoomAddonsFor(room);
     const modeLabel = selectedAcMode === "ac" ? "AC" : "Non-AC";
     const basePriceStr = selectedAcMode === "ac" ? room.acPrice : room.nonAcPrice;
     const baseNum = parsePriceNumber(basePriceStr);
@@ -1652,8 +1842,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       return 0;
     }
 
+    const roomPriceParts = selectedRooms.map((r) => {
+      const idx = rooms.indexOf(r);
+      const rName = getCleanRoomName(idx);
+      const rStr = selectedAcMode === "ac" ? r.acPrice : r.nonAcPrice;
+      const rBase = parsePriceNumber(rStr);
+      const rOffer = getOfferForRoom(r);
+      const rDisc = calcOfferDiscount(rBase, rOffer);
+      return { rName, rBase, rDisc, rNet: Math.max(0, rBase - rDisc) };
+    });
+    const combinedBasePerNight = roomPriceParts.reduce((s, p) => s + p.rBase, 0);
+    const totalDiscount = roomPriceParts.reduce((s, p) => s + p.rDisc, 0) * stayNights;
     const discountPerRoom = calcOfferDiscount(baseNum, offerText);
-    const totalDiscount = discountPerRoom * selectedRoomCount * stayNights;
+    const multiRoomBreakdownText = isMultiRoom
+      ? `${roomPriceParts.map((p) => `${p.rName} (${formatRupees(p.rNet)})`).join(" + ")} = ${formatRupees(roomPriceParts.reduce((s, p) => s + p.rNet, 0))}${stayNights > 1 ? ` × ${stayNights}N` : ""}`
+      : "";
 
     const wrapBooked = (innerHtml) => {
       if (!isRoomUnavailable) return `<div class="room-content-wrap">${innerHtml}</div>`;
@@ -1691,10 +1894,27 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="room-booked-stamp is-footer-stamp">BOOKED</div>
         </div>
       `;
-      residencyFormCardEl.innerHTML = `${roomTabsHtml}${stayDatesRowHtml}${wrapBooked(innerUnavailable)}`;
+      residencyFormCardEl.innerHTML = `${multiRoomBarHtml}${roomTabsHtml}${stayDatesRowHtml}${wrapBooked(innerUnavailable)}`;
+      residencyFormCardEl.querySelectorAll("[data-book-room-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.bookRoomToggle;
+          if (!id) return;
+          if (selectedBookingRoomIds.has(id)) {
+            if (selectedBookingRoomIds.size > 1) selectedBookingRoomIds.delete(id);
+          } else {
+            selectedBookingRoomIds.add(id);
+          }
+          currentMediaIndex = 0;
+          renderResidencyForm();
+          updateRoomMedia();
+        });
+      });
       residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedRoomIndex = Number(btn.dataset.roomTab);
+          if (selectedBookingRoomIds.size <= 1 && rooms[selectedRoomIndex]) {
+            selectedBookingRoomIds = new Set([rooms[selectedRoomIndex].id]);
+          }
           currentMediaIndex = 0;
           renderResidencyForm();
           updateRoomMedia();
@@ -1731,31 +1951,29 @@ document.addEventListener("DOMContentLoaded", async () => {
         const qty = getAddonQty(addon);
         if (addon.pricingType === "variable") {
           variableAddonNames.push(qty > 1 ? `${addon.label} (${qty}×)` : addon.label);
-          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)}${qty > 1 ? ` (${qty}×)` : ""}</span><span>As per order</span></div>`);
         } else {
-          const p = Number(addon.price || 0) * selectedRoomCount * qty * stayNights;
+          const mult = addon.limitEnabled ? qty : (addon.roomOccurrences || 1);
+          const p = Number(addon.price || 0) * mult * stayNights;
           fixedAddonTotal += p;
-          const multLabel = qty > 1 ? `${selectedRoomCount}×${qty}×${stayNights}N` : `${selectedRoomCount}×${stayNights}N`;
-          lines.push(`<div class="price-line muted"><span>+ ${escapeHtml(addon.label)} (${multLabel})</span><span>${formatRupees(p)}</span></div>`);
         }
       }
     });
 
-    if (compList.length) {
-      lines.push(`<div class="price-line muted"><span>Complimentary (${escapeHtml(compList.join(", "))})</span><span>Included</span></div>`);
-    }
-
-    const originalTotal = baseNum * selectedRoomCount * stayNights + fixedAddonTotal;
+    const originalTotal = combinedBasePerNight * stayNights + fixedAddonTotal;
     const grandTotal = Math.max(0, originalTotal - totalDiscount);
-    const baseTotalStr = baseNum > 0 ? formatRupees(grandTotal) : basePriceStr;
-    const origTotalStr = baseNum > 0 && totalDiscount > 0 ? `<span class="price-strike">${escapeHtml(formatRupees(originalTotal))}</span>` : "";
+    const baseTotalStr = combinedBasePerNight > 0 ? formatRupees(grandTotal) : basePriceStr;
+    const origTotalStr = combinedBasePerNight > 0 && totalDiscount > 0 ? `<span class="price-strike">${escapeHtml(formatRupees(originalTotal))}</span>` : "";
     const savingsHtml = totalDiscount > 0
       ? `<p class="offer-savings-note">Offer Applied: ${escapeHtml(offerText)} (You save ${escapeHtml(formatRupees(totalDiscount))})</p>`
       : (offerText ? `<p class="offer-savings-note">Offer Included: ${escapeHtml(offerText)}</p>` : "");
     const varSuffix = variableAddonNames.length ? ` + ${variableAddonNames.join(" & ")} (as per order)` : "";
     const totalDisplay = `${baseTotalStr}${varSuffix}`;
 
+    const acTotalPerNight = selectedRooms.reduce((s, r) => s + parsePriceNumber(r.acPrice), 0);
+    const nonAcTotalPerNight = selectedRooms.reduce((s, r) => s + parsePriceNumber(r.nonAcPrice), 0);
+
     residencyFormCardEl.innerHTML = `
+      ${multiRoomBarHtml}
       ${roomTabsHtml}
       ${stayDatesRowHtml}
       <div class="residency-form-head">
@@ -1772,13 +1990,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div class="config-block">
           <p class="temples-label">ROOM PREFERENCE</p>
           <div class="ac-toggle-group" role="group" aria-label="AC or Non-AC">
-            ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">AC (${escapeHtml(room.acPrice)})</button>` : ""}
-            ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">Non-AC (${escapeHtml(room.nonAcPrice)})</button>` : ""}
+            ${acOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "ac" ? "active" : ""}" data-ac="ac" aria-pressed="${selectedAcMode === "ac"}">AC (${escapeHtml(isMultiRoom ? formatRupees(acTotalPerNight) : room.acPrice)})</button>` : ""}
+            ${nonAcOk ? `<button type="button" class="toggle-pill ${selectedAcMode === "non-ac" ? "active" : ""}" data-ac="non-ac" aria-pressed="${selectedAcMode === "non-ac"}">Non-AC (${escapeHtml(isMultiRoom ? formatRupees(nonAcTotalPerNight) : room.nonAcPrice)})</button>` : ""}
           </div>
         </div>` : ""}
 
-        ${room.guestsAvailable !== false ? `<div class="config-block">
-          <p class="temples-label">GUESTS</p>
+        ${guestsOptionEnabled ? `<div class="config-block">
+          <p class="temples-label">GUESTS${guestLimitEnabled ? ` (MAX ${maxGuests})` : ""}</p>
           <div class="guest-stepper">
             <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
             <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>
@@ -1827,6 +2045,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div>
           <p class="price-label">Estimated Total</p>
           <p class="package-price-value">${origTotalStr}${escapeHtml(totalDisplay)}</p>
+          ${multiRoomBreakdownText ? `<p class="offer-savings-note" style="color:var(--bg-maroon); font-weight:600;">${escapeHtml(multiRoomBreakdownText)}</p>` : ""}
           ${savingsHtml}
           <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel}</p>
         </div>
@@ -1836,9 +2055,27 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
     `;
 
+    residencyFormCardEl.querySelectorAll("[data-book-room-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.bookRoomToggle;
+        if (!id) return;
+        if (selectedBookingRoomIds.has(id)) {
+          if (selectedBookingRoomIds.size > 1) selectedBookingRoomIds.delete(id);
+        } else {
+          selectedBookingRoomIds.add(id);
+        }
+        currentMediaIndex = 0;
+        renderResidencyForm();
+        updateRoomMedia();
+      });
+    });
+
     residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
         selectedRoomIndex = Number(btn.dataset.roomTab);
+        if (selectedBookingRoomIds.size <= 1 && rooms[selectedRoomIndex]) {
+          selectedBookingRoomIds = new Set([rooms[selectedRoomIndex].id]);
+        }
         currentMediaIndex = 0;
         renderResidencyForm();
         updateRoomMedia();
@@ -1925,8 +2162,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       openModal(
         `Srinivasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,
         "RESIDENCY",
-        1,
-        room.id,
+        selectedRooms.length,
+        selectedRooms.map((r) => r.id).join(","),
         {
           roomName: roomTitle,
           acMode: modeLabel,
@@ -1937,7 +2174,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           guestsOptionEnabled,
           guestLimitEnabled,
           baseAllowedGuests,
-          allowedBeds,
+          allowedBeds: selectedBedQty,
           maxGuests: maxModalGuests,
           addons: addonLabels.join(", "),
           estimatedTotal: totalDisplay,
@@ -2246,8 +2483,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (roomPhotoNextBtn) roomPhotoNextBtn.hidden = true;
       stageEl?.classList.remove("is-video");
       if (emptyEl) emptyEl.hidden = false;
-      if (emptyTextEl) emptyTextEl.textContent = `No photos or videos added for ${getCleanRoomName(selectedRoomIndex)} yet.`;
-      roomPhotoTitleEl.textContent = getCleanRoomName(selectedRoomIndex);
+      if (emptyTextEl) emptyTextEl.textContent = `No photos or videos added for ${getCombinedSelectedRoomsTitle()} yet.`;
+      roomPhotoTitleEl.textContent = getCombinedSelectedRoomsTitle();
       roomPhotoCounterEl.textContent = "0 / 0";
       return;
     }

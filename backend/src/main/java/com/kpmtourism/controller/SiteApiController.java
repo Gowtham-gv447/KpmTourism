@@ -307,8 +307,14 @@ public class SiteApiController {
                 .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
                 .filter(b -> b.getRoomId() != null && !b.getRoomId().isBlank() && b.getPreferredDate() != null && !b.getPreferredDate().isBlank())
                 .forEach(b -> {
-                    List<String> target = bookedDatesByRoom.computeIfAbsent(b.getRoomId(), k -> new ArrayList<>());
-                    target.addAll(extractStayDates(b.getPreferredDate(), b.getNotes()));
+                    List<String> stayDates = extractStayDates(b.getPreferredDate(), b.getNotes());
+                    for (String code : b.getRoomId().split(",")) {
+                        String cleanCode = code.trim();
+                        if (!cleanCode.isBlank()) {
+                            List<String> target = bookedDatesByRoom.computeIfAbsent(cleanCode, k -> new ArrayList<>());
+                            target.addAll(stayDates);
+                        }
+                    }
                 });
         bookedDatesByRoom.replaceAll((k, v) -> v.stream().distinct().sorted().toList());
         residency.put("bookedDatesByRoom", bookedDatesByRoom);
@@ -522,37 +528,55 @@ public class SiteApiController {
                 String preferredDate = strVal(body.get("date"));
 
                 if ("RESIDENCY".equalsIgnoreCase(bookingType)) {
-                    final String requestedRoomId = roomId;
                     List<RoomOption> allRooms = roomRepo.findAllByOrderBySortOrderAsc();
-                    RoomOption targetRoom = null;
-                    if (!requestedRoomId.isBlank()) {
-                        targetRoom = allRooms.stream()
-                                .filter(r -> requestedRoomId.equalsIgnoreCase(r.getCode()))
+                    List<String> rawCodes = new ArrayList<>();
+                    if (!roomId.isBlank()) {
+                        for (String part : roomId.split(",")) {
+                            String trimmed = part.trim();
+                            if (!trimmed.isBlank()) rawCodes.add(trimmed);
+                        }
+                    }
+                    List<RoomOption> targetRooms = new ArrayList<>();
+                    for (String code : rawCodes) {
+                        RoomOption found = allRooms.stream()
+                                .filter(r -> code.equalsIgnoreCase(r.getCode()))
                                 .findFirst()
                                 .orElse(null);
+                        if (found != null && targetRooms.stream().noneMatch(tr -> tr.getCode().equalsIgnoreCase(found.getCode()))) {
+                            targetRooms.add(found);
+                        }
                     }
-                    if (targetRoom == null) {
-                        targetRoom = allRooms.stream()
+                    if (targetRooms.isEmpty()) {
+                        RoomOption fallback = allRooms.stream()
                                 .filter(r -> !"Unavailable".equalsIgnoreCase(r.getAvailability()))
                                 .findFirst()
                                 .orElse(null);
+                        if (fallback != null) targetRooms.add(fallback);
                     }
-                    if (targetRoom == null || "Unavailable".equalsIgnoreCase(targetRoom.getAvailability())) {
+                    if (targetRooms.isEmpty() || targetRooms.stream().anyMatch(r -> "Unavailable".equalsIgnoreCase(r.getAvailability()))) {
                         return ResponseEntity.status(HttpStatus.CONFLICT)
-                                .body(Map.of("error", "Selected room is already booked"));
+                                .body(Map.of("error", "One or more selected rooms are unavailable or already booked"));
                     }
-                    final String finalRoomCode = targetRoom.getCode();
                     Set<String> requestedDates = new LinkedHashSet<>(extractStayDates(preferredDate, strRaw(body.get("notes"))));
-                    boolean dateAlreadyBooked = !requestedDates.isEmpty() && bookingRepo.findAllByOrderByCreatedAtDesc().stream()
-                            .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
-                            .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
-                            .filter(b -> finalRoomCode.equalsIgnoreCase(b.getRoomId()))
-                            .anyMatch(b -> extractStayDates(b.getPreferredDate(), b.getNotes()).stream().anyMatch(requestedDates::contains));
-                    if (dateAlreadyBooked) {
-                        return ResponseEntity.status(HttpStatus.CONFLICT)
-                                .body(Map.of("error", "Selected room is already booked for one or more selected stay dates"));
+                    List<BookingRequest> activeResBookings = !requestedDates.isEmpty()
+                            ? bookingRepo.findAllByOrderByCreatedAtDesc().stream()
+                                .filter(b -> "RESIDENCY".equalsIgnoreCase(b.getBookingType()))
+                                .filter(b -> !"Cancelled".equalsIgnoreCase(b.getStatus()) && !"Completed".equalsIgnoreCase(b.getStatus()))
+                                .filter(b -> b.getRoomId() != null && !b.getRoomId().isBlank())
+                                .toList()
+                            : List.of();
+                    for (RoomOption tr : targetRooms) {
+                        final String code = tr.getCode();
+                        boolean dateAlreadyBooked = activeResBookings.stream()
+                                .filter(b -> Arrays.stream(b.getRoomId().split(",")).map(String::trim).anyMatch(code::equalsIgnoreCase))
+                                .anyMatch(b -> extractStayDates(b.getPreferredDate(), b.getNotes()).stream().anyMatch(requestedDates::contains));
+                        if (dateAlreadyBooked) {
+                            return ResponseEntity.status(HttpStatus.CONFLICT)
+                                    .body(Map.of("error", tr.getName() + " is already booked for one or more selected stay dates"));
+                        }
                     }
-                    roomId = finalRoomCode;
+                    roomId = targetRooms.stream().map(RoomOption::getCode).collect(java.util.stream.Collectors.joining(","));
+                    requestedRooms = targetRooms.size();
                 }
 
                 BookingRequest req = new BookingRequest();

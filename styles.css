@@ -2606,6 +2606,41 @@ body.intro-running .logo-link .logo-img {
   border-bottom: 1px solid var(--border-cream);
 }
 
+.multi-room-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background-color: #fbf3e2;
+  border: 1px solid var(--border-cream);
+  border-radius: 6px;
+}
+
+.multi-room-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.multi-room-pill {
+  padding: 5px 12px !important;
+  font-size: 12px !important;
+}
+
+.multi-room-pill.active {
+  background-color: var(--bg-maroon) !important;
+  color: var(--text-light) !important;
+  border-color: var(--bg-maroon) !important;
+}
+
+.multi-room-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .room-tabs-scroll {
   display: flex;
   align-items: center;

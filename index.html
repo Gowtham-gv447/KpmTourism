@@ -78,8 +78,6 @@
           </a>
           <div class="hero-header-right">
             <nav class="main-nav" aria-label="Primary Navigation">
-              <a href="#residency-rooms" class="nav-link" data-nav-tab="residency">Residency</a>
-              <a href="#packages" class="nav-link" data-nav-tab="tours">Custom Tour</a>
               <a href="#contact" class="nav-link">Contact</a>
               <button type="button" class="btn btn-maroon btn-header-book" data-book="General Booking" data-book-header="true">
                 <span>Book Now</span>
@@ -389,12 +387,12 @@
     <div class="user-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="aadhaarCropTitle">
       <div class="user-crop-head">
         <div>
-          <p class="eyebrow">AADHAAR PHOTO FIT</p>
+          <p class="eyebrow" id="aadhaarCropEyebrow">AADHAAR PHOTO FIT</p>
           <h2 id="aadhaarCropTitle">Crop Aadhaar Photo</h2>
         </div>
         <span id="aadhaarCropStatusBadge" class="user-crop-status red">Adjust crop to fit Aadhaar size</span>
       </div>
-      <p class="user-crop-helper">Drag the box or adjust Width/Height below. Border turns <strong>Green</strong> when the crop fits Aadhaar card size (1000×630).</p>
+      <p class="user-crop-helper" id="aadhaarCropHelper">Drag the box or adjust Width/Height below. Border turns <strong>Green</strong> when the crop fits Aadhaar card size (1000×630).</p>
       <div class="user-crop-stage">
         <canvas id="aadhaarCropCanvas"></canvas>
       </div>

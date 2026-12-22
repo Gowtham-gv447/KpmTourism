@@ -66,6 +66,7 @@ button {
 .page {
   width: 100%;
   min-height: 100vh;
+  padding-top: 40px;
   background-color: var(--bg-page);
   display: flex;
   flex-direction: column;
@@ -2809,9 +2810,11 @@ body.intro-running .logo-link .logo-img {
 }
 
 .top-utility-bar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 100;
+  left: 0;
+  right: 0;
+  z-index: 120;
   width: 100%;
   min-height: 40px;
   background-color: #2b0608;
@@ -4627,6 +4630,10 @@ body.intro-running .logo-link .logo-img {
   }
 
   /* Top bar: left-aligned [Location icon] [Email + text] [Phone + text] in normal sans font at footer size (7.5px) */
+  .page {
+    padding-top: 26px;
+  }
+
   .top-utility-bar {
     min-height: 26px;
     font-family: var(--font-sans);

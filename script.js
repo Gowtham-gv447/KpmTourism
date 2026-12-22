@@ -1738,6 +1738,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("roomCountPlusBtn")?.addEventListener("click", () => {
         if (targetRoomCount >= maxSelectableCount) return;
         targetRoomCount += 1;
+        if (targetRoomCount >= maxSelectableCount) {
+          selectedBookingRoomOrder = selectableRooms.map((r) => r.id);
+          selectedBookingRoomIds = new Set(selectedBookingRoomOrder);
+        }
         currentMediaIndex = 0;
         renderResidencyForm();
         updateRoomMedia();

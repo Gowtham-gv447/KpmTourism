@@ -224,7 +224,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   let selectedCheckDate = getTodayIso();
-  let selectedCheckOutDate = addDaysToIso(selectedCheckDate, 1);
+  let selectedCheckOutDate = selectedCheckDate;
   let selectedAcMode = "ac";
   let currentMediaIndex = 0;
   let pendingBookingType = "TOUR";

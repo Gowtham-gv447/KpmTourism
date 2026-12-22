@@ -2044,7 +2044,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel}</p>
         </div>
         <button type="button" class="btn btn-maroon" id="bookResidencyBtn">
-          <span>Book ${escapeHtml(roomTitle)}  ↗</span>
+          <span>${isMultiRoom ? `Book ${selectedRooms.length} Rooms` : `Book ${escapeHtml(roomTitle)}`}  ↗</span>
         </button>
       </div>
     `;

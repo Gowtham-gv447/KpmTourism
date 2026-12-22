@@ -373,28 +373,28 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (hasDl || hasVoter || hasPassport) {
         return { valid: false, reason: "This image looks like a different ID card, not an Aadhaar Card." };
       }
-      return { valid: false, reason: "Could not detect Aadhaar Card text or 12-digit number in the uploaded photo." };
+      return { valid: false, reason: "The uploaded photo does not appear to be a valid Aadhaar Card. Please upload a clear Aadhaar Card photo." };
     }
     if (idType === "Driving License") {
       if (hasDl) return { valid: true };
       if (hasAadhaar || hasVoter || hasPassport) {
         return { valid: false, reason: "This image looks like a different ID card, not a Driving License." };
       }
-      return { valid: false, reason: "Could not detect Driving License text or DL number in the uploaded photo." };
+      return { valid: false, reason: "The uploaded photo does not appear to be a valid Driving License. Please upload a clear Driving License photo." };
     }
     if (idType === "Voter ID") {
       if (hasVoter) return { valid: true };
       if (hasAadhaar || hasDl || hasPassport) {
         return { valid: false, reason: "This image looks like a different ID card, not a Voter ID." };
       }
-      return { valid: false, reason: "Could not detect Voter ID / Election Commission text in the uploaded photo." };
+      return { valid: false, reason: "The uploaded photo does not appear to be a valid Voter ID. Please upload a clear Voter ID photo." };
     }
     if (idType === "Passport") {
       if (hasPassport) return { valid: true };
       if (hasAadhaar || hasDl || hasVoter) {
         return { valid: false, reason: "This image looks like a different ID card, not a Passport." };
       }
-      return { valid: false, reason: "Could not detect Passport text or number in the uploaded photo." };
+      return { valid: false, reason: "The uploaded photo does not appear to be a valid Passport. Please upload a clear Passport photo." };
     }
     return { valid: true };
   }

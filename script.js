@@ -2021,7 +2021,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>` : ""}
 
         ${guestsOptionEnabled ? `<div class="config-block">
-          <p class="temples-label">GUESTS${guestLimitEnabled ? ` (MAX ${maxGuests})` : ""}</p>
+          <p class="temples-label">GUESTS</p>
           <div class="guest-stepper">
             <button type="button" class="guest-step-btn" id="guestMinusBtn" aria-label="Decrease guests" ${selectedGuestCount <= 1 ? "disabled" : ""}>−</button>
             <span class="guest-step-val" id="guestCountVal">${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}</span>

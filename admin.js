@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 10);
       }
     } else if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
-      setAdminRingProgress(currentRingPct, "Reconnecting to Server...", "Retrying automatically...");
+      // Keep steady waiting text during background retries without flickering
     }
     try {
       const [res] = await Promise.all([
@@ -146,7 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
           setAdminRingProgress(
             Math.min(85, Math.max(15, currentRingPct)),
             "Waiting for Server...",
-            `${res.error || "Connection failed"} — Retrying automatically...`
+            "Connecting to server, please wait..."
           );
         }
         setUnsavedChanges(false);

@@ -466,6 +466,7 @@ button {
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
+  animation: adminRingSpin 1.8s linear infinite;
 }
 
 .admin-ring-track {
@@ -486,10 +487,6 @@ button {
 
 .admin-loading-overlay.is-complete .admin-ring-progress {
   stroke: #16a34a;
-}
-
-.admin-loading-overlay.is-waiting .admin-ring-svg {
-  animation: adminRingSpin 1.8s linear infinite;
 }
 
 @keyframes adminRingSpin {

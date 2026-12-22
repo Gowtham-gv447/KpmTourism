@@ -488,6 +488,19 @@ button {
   stroke: #16a34a;
 }
 
+.admin-loading-overlay.is-waiting .admin-ring-svg {
+  animation: adminRingSpin 1.8s linear infinite;
+}
+
+@keyframes adminRingSpin {
+  0% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(270deg);
+  }
+}
+
 .admin-ring-pct {
   position: absolute;
   inset: 0;

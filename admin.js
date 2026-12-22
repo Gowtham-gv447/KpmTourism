@@ -70,6 +70,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const adminLoadingSub = document.getElementById("adminLoadingSub");
   const RING_CIRCUMFERENCE = 2 * Math.PI * 50; // ~314.16
   let currentRingPct = 0;
+  let waitingCrawlTimer = null;
+
+  function stopWaitingCrawl() {
+    if (waitingCrawlTimer) {
+      clearInterval(waitingCrawlTimer);
+      waitingCrawlTimer = null;
+    }
+    adminLoadingOverlay?.classList.remove("is-waiting");
+  }
 
   function setAdminRingProgress(pctVal, titleText, subText) {
     const p = Math.max(0, Math.min(100, Math.round(pctVal)));
@@ -84,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function hideAdminLoadingOverlay() {
+    stopWaitingCrawl();
     dashboardView?.classList.remove("is-loading-blur");
     dashboardView?.querySelector(".admin-header")?.removeAttribute("inert");
     dashboardView?.querySelector(".admin-layout")?.removeAttribute("inert");
@@ -113,21 +123,22 @@ document.addEventListener("DOMContentLoaded", () => {
         dashboardView.querySelector(".admin-header")?.setAttribute("inert", "");
         dashboardView.querySelector(".admin-layout")?.setAttribute("inert", "");
         adminLoadingOverlay.hidden = false;
+        stopWaitingCrawl();
         setAdminRingProgress(0, "Loading Admin Data...", "Fetching rooms, bookings & settings");
         let slowTick = 0;
         loadTimer = setInterval(() => {
-          if (currentRingPct < 80) {
+          if (currentRingPct < 75) {
             setAdminRingProgress(currentRingPct + 1);
-          } else if (currentRingPct < 95) {
+          } else if (currentRingPct < 98) {
             slowTick += 1;
-            if (slowTick % 25 === 0) {
+            if (slowTick % 30 === 0) {
               setAdminRingProgress(currentRingPct + 1);
             }
           }
-        }, 10);
+        }, 25);
       }
     } else if (adminLoadingOverlay && !adminLoadingOverlay.hidden) {
-      // Keep steady waiting text during background retries without flickering
+      // Keep steady waiting text and moving progress during background retries
     }
     try {
       const [res] = await Promise.all([
@@ -139,15 +150,23 @@ document.addEventListener("DOMContentLoaded", () => {
         loadTimer = null;
       }
       if (!res.ok) {
-        // Keep the blurred loading screen active until server actually responds with data
+        // Keep the blurred loading screen active and moving until server responds with data
         if (adminLoadingOverlay) {
           dashboardView?.classList.add("is-loading-blur");
           adminLoadingOverlay.hidden = false;
+          adminLoadingOverlay.classList.add("is-waiting");
           setAdminRingProgress(
-            Math.min(85, Math.max(15, currentRingPct)),
+            Math.max(15, Math.min(98, currentRingPct)),
             "Waiting for Server...",
             "Connecting to server, please wait..."
           );
+          if (!waitingCrawlTimer) {
+            waitingCrawlTimer = setInterval(() => {
+              if (currentRingPct < 98) {
+                setAdminRingProgress(currentRingPct + 1);
+              }
+            }, 900);
+          }
         }
         setUnsavedChanges(false);
         if (!dashboardView.hidden) {
@@ -157,6 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         return false;
       }
+      stopWaitingCrawl();
       if (loadErrorBanner) loadErrorBanner.hidden = true;
       siteData = res.data;
       saveSiteData(res.data);

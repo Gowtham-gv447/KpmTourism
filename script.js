@@ -1669,13 +1669,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const room = rooms[selectedRoomIndex] || rooms[0];
     if (!room) return;
 
-    // Ensure selectedBookingRoomIds stays valid and never includes booked rooms when alternatives exist
-    let selectedRooms = getSelectedBookingRooms(rooms);
-    const nonBookedSelected = selectedRooms.filter((r) => !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
-    if (nonBookedSelected.length > 0 && nonBookedSelected.length < selectedRooms.length) {
-      selectedBookingRoomIds = new Set(nonBookedSelected.map((r) => r.id));
-      selectedRooms = nonBookedSelected;
-    }
+    const selectedRooms = getSelectedBookingRooms(rooms);
     const isMultiRoom = selectedRooms.length > 1;
     selectedRoomCount = selectedRooms.length;
     const roomTitle = getCombinedSelectedRoomsTitle(rooms);
@@ -1778,7 +1772,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (selectedAcMode === "ac" && !acOk && nonAcOk) selectedAcMode = "non-ac";
     else if (selectedAcMode === "non-ac" && !nonAcOk && acOk) selectedAcMode = "ac";
 
-    const isRoomUnavailable = selectedRooms.every((r) => isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
+    const isRoomUnavailable = selectedRooms.some((r) => isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
     const benefitsList = dedupeLabels(selectedRooms.flatMap((r) => getRoomBenefits(r)));
     const compList = dedupeLabels(selectedRooms.flatMap((r) => getRoomComplimentary(r)));
     const metaBoxesHtml = [
@@ -2372,9 +2366,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const todayIso = getTodayIso();
     if (selectedCheckDate < todayIso) selectedCheckDate = todayIso;
     const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length ? siteData.residency.roomOptions : DEFAULT_SITE_DATA.residency.roomOptions;
-    const room = rooms[selectedRoomIndex] || rooms[0];
-    const bookedDates = new Set(((siteData.residency.bookedDatesByRoom || {})[room?.id] || []));
-    const isFullLocked = room?.availability === "Unavailable";
+    const selectedRooms = getSelectedBookingRooms(rooms);
+    const bookedDates = new Set();
+    selectedRooms.forEach((r) => {
+      ((siteData.residency.bookedDatesByRoom || {})[r.id] || []).forEach((d) => bookedDates.add(d));
+    });
+    const isFullLocked = selectedRooms.some((r) => r?.availability === "Unavailable");
     if (!userCalView) {
       const p = selectedCheckDate.split("-");
       userCalView = { year: Number(p[0]), month: Number(p[1]) - 1 };
@@ -2402,9 +2399,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderUserOutCalPopover() {
     const pop = document.getElementById("userOutCalPopover");
     const rooms = siteData.residency.roomOptions && siteData.residency.roomOptions.length ? siteData.residency.roomOptions : DEFAULT_SITE_DATA.residency.roomOptions;
-    const room = rooms[selectedRoomIndex] || rooms[0];
-    const bookedDates = new Set(((siteData.residency.bookedDatesByRoom || {})[room?.id] || []));
-    const isFullLocked = room?.availability === "Unavailable";
+    const selectedRooms = getSelectedBookingRooms(rooms);
+    const bookedDates = new Set();
+    selectedRooms.forEach((r) => {
+      ((siteData.residency.bookedDatesByRoom || {})[r.id] || []).forEach((d) => bookedDates.add(d));
+    });
+    const isFullLocked = selectedRooms.some((r) => r?.availability === "Unavailable");
     if (!userOutCalView) {
       const p = (selectedCheckOutDate || addDaysToIso(selectedCheckDate, 1)).split("-");
       userOutCalView = { year: Number(p[0]), month: Number(p[1]) - 1 };

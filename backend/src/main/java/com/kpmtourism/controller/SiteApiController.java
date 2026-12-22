@@ -1909,7 +1909,7 @@ public class SiteApiController {
             return b.getCreatedAt().compareTo(a.getCreatedAt());
         });
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("Serial Number,Booking ID,Created At,Type,Guest Name,Phone Number,Check-in Date,Check-out Date,Amount,Mail ID,Aadhaar Card Number,Number of Guests,Status,Additional Guest Details,Preference,Address,Experience / Room,Room Count,Add-ons,Age,Gender,Aadhaar Photo,Guest #,Guest Role\n");
+        sb.append("Serial Number,Booking ID,Created At,Guest Name,Phone Number,Mail ID,Aadhaar Card Number,Check-in Date,Check-out Date,Number of Guests,Age,Amount,Aadhaar Photo,Status,Type,Experience / Room,Room Count,Preference,Add-ons,Address,Guest #,Guest Role,Additional Guest Details,Gender\n");
         int sNo = list.size();
         DateTimeFormatter istFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
         DateTimeFormatter csvDateOutFmt = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
@@ -1992,27 +1992,27 @@ public class SiteApiController {
                 sb.append(csvCell(first ? currentSno : "")).append(',')
                   .append(csvCell(b.getId())).append(',')
                   .append(csvCell(first ? createdDisplay : "")).append(',')
-                  .append(csvCell(first ? bookingTypeLabel : "")).append(',')
                   .append(csvCell(first ? primaryName : "")).append(',')
                   .append(csvCell(first ? primaryPhone : "")).append(',')
-                  .append(csvCell(first ? checkInDisplay : "")).append(',')
-                  .append(csvCell(first ? checkOutDisplay : "")).append(',')
-                  .append(csvCell(first ? b.getEstimatedTotal() : "")).append(',')
                   .append(csvCell(isPrim ? email : "")).append(',')
                   .append(csvCell(formattedAadhaar)).append(',')
+                  .append(csvCell(first ? checkInDisplay : "")).append(',')
+                  .append(csvCell(first ? checkOutDisplay : "")).append(',')
                   .append(csvCell(first ? b.getGuestCount() : "")).append(',')
+                  .append(csvCell(g[1])).append(',')
+                  .append(csvCell(first ? b.getEstimatedTotal() : "")).append(',')
+                  .append(csvCell(isPrim ? fullPhotoUrl : "")).append(',')
                   .append(csvCell(first ? b.getStatus() : "")).append(',')
-                  .append(csvCell(additionalGuestInfo)).append(',')
-                  .append(csvCell(first ? b.getAcMode() : "")).append(',')
-                  .append(csvCell(isPrim ? address : "")).append(',')
+                  .append(csvCell(first ? bookingTypeLabel : "")).append(',')
                   .append(csvCell(first ? roomOrExp : "")).append(',')
                   .append(csvCell(first ? b.getRoomCount() : "")).append(',')
+                  .append(csvCell(first ? b.getAcMode() : "")).append(',')
                   .append(csvCell(first ? b.getAddons() : "")).append(',')
-                  .append(csvCell(g[1])).append(',')
-                  .append(csvCell(g[4])).append(',')
-                  .append(csvCell(isPrim ? fullPhotoUrl : "")).append(',')
+                  .append(csvCell(isPrim ? address : "")).append(',')
                   .append(csvCell("Guest " + (idx + 1))).append(',')
-                  .append(csvCell(g[3])).append('\n');
+                  .append(csvCell(g[3])).append(',')
+                  .append(csvCell(additionalGuestInfo)).append(',')
+                  .append(csvCell(g[4])).append('\n');
             }
         }
         byte[] csvBytes = sb.toString().getBytes(StandardCharsets.UTF_8);

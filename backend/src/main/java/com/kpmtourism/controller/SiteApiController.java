@@ -1909,7 +1909,7 @@ public class SiteApiController {
             return b.getCreatedAt().compareTo(a.getCreatedAt());
         });
         StringBuilder sb = new StringBuilder("\uFEFF");
-        sb.append("Serial Number,Booking ID,Created At,Booking Type,Guest Name,Phone Number,Check-in Date,Check-out Date,Amount,Mail ID,Aadhaar Card Number,Number of Guests,Status,Additional Guest Details,Preference,Address,Experience / Room,Room Count,Add-ons,Age,Gender,Aadhaar Photo,Guest #,Guest Role\n");
+        sb.append("Serial Number,Booking ID,Created At,Type,Guest Name,Phone Number,Check-in Date,Check-out Date,Amount,Mail ID,Aadhaar Card Number,Number of Guests,Status,Additional Guest Details,Preference,Address,Experience / Room,Room Count,Add-ons,Age,Gender,Aadhaar Photo,Guest #,Guest Role\n");
         int sNo = list.size();
         DateTimeFormatter istFmt = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
         DateTimeFormatter csvDateOutFmt = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);

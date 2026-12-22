@@ -2611,24 +2611,89 @@ body.intro-running .logo-link .logo-img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 12px;
   padding: 10px 12px;
   background-color: #fbf3e2;
   border: 1px solid var(--border-cream);
   border-radius: 6px;
 }
 
+.multi-room-left {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 8px;
+}
+
+.multi-room-label {
+  flex: 0 0 60%;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.multi-room-stepper-wrap {
+  flex: 0 0 40%;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.multi-room-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-cream);
+  border-radius: 999px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.multi-room-step-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bg-maroon);
+  background: transparent;
+  cursor: pointer;
+}
+
+.multi-room-step-btn:hover:not(:disabled) {
+  background: #f5ebd6;
+}
+
+.multi-room-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.multi-room-step-val {
+  min-width: 24px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bg-maroon-dark);
+}
+
 .multi-room-pills {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .multi-room-pill {
-  padding: 5px 12px !important;
+  padding: 6px 12px !important;
   font-size: 12px !important;
+  white-space: nowrap !important;
+  border-radius: 999px !important;
 }
 
 .multi-room-pill.active {
@@ -2640,6 +2705,20 @@ body.intro-running .logo-link .logo-img {
 .multi-room-pill:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .multi-room-bar {
+    flex-wrap: wrap;
+  }
+  .multi-room-left {
+    flex: 1 1 100%;
+  }
+  .multi-room-pills {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
 }
 
 .room-tabs-scroll {

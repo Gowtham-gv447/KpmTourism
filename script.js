@@ -1674,10 +1674,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     selectedRoomCount = selectedRooms.length;
     const roomTitle = getCombinedSelectedRoomsTitle(rooms);
 
+    const selectableRooms = rooms.filter((r) => !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights));
+    const maxSelectableCount = Math.max(1, selectableRooms.length);
+
     const multiRoomBarHtml = `
       <div class="multi-room-bar">
-        <span class="temples-label" style="margin:0;">SELECT ROOMS TO BOOK (${selectedRooms.length} Selected)</span>
-        <div class="multi-room-pills" role="group" aria-label="Select rooms to book">
+        <div class="multi-room-left">
+          <span class="temples-label multi-room-label">SELECT ROOMS TO BOOK</span>
+          <div class="multi-room-stepper-wrap">
+            <div class="multi-room-stepper" role="group" aria-label="Room count">
+              <button type="button" class="multi-room-step-btn" id="roomCountMinusBtn" aria-label="Decrease rooms" ${selectedRooms.length <= 1 ? "disabled" : ""}>−</button>
+              <span class="multi-room-step-val" id="roomCountStepperVal">${selectedRooms.length}</span>
+              <button type="button" class="multi-room-step-btn" id="roomCountPlusBtn" aria-label="Increase rooms" ${selectedRooms.length >= maxSelectableCount ? "disabled" : ""}>+</button>
+            </div>
+          </div>
+        </div>
+        <div class="multi-room-pills" role="group" aria-label="Select rooms">
           ${rooms
             .map((r, idx) => {
               const isSel = selectedBookingRoomIds.has(r.id);
@@ -1687,6 +1699,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                   type="button"
                   class="toggle-pill multi-room-pill ${isSel ? "active" : ""}"
                   data-book-room-toggle="${escapeHtml(r.id)}"
+                  data-room-idx="${idx}"
                   aria-pressed="${isSel}"
                   ${rBooked ? 'disabled title="Booked for selected dates"' : ""}
                 >
@@ -1698,29 +1711,48 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
       </div>
     `;
+    const roomTabsHtml = "";
 
-    const roomTabsHtml = `
-      <div class="room-tabs-bar">
-        <div class="room-tabs-scroll" role="tablist" aria-label="Inspect Room Details">
-          ${rooms
-            .map(
-              (r, idx) => `
-            <button
-              type="button"
-              class="room-tab-btn ${idx === selectedRoomIndex ? "active" : ""}"
-              role="tab"
-              aria-selected="${idx === selectedRoomIndex}"
-              data-room-tab="${idx}"
-              style="flex-shrink:0;"
-            >
-              ${escapeHtml(getCleanRoomName(idx))}
-            </button>
-          `
-            )
-            .join("")}
-        </div>
-      </div>
-    `;
+    const bindMultiRoomControls = () => {
+      document.getElementById("roomCountMinusBtn")?.addEventListener("click", () => {
+        if (selectedBookingRoomIds.size <= 1) return;
+        const arr = Array.from(selectedBookingRoomIds);
+        selectedBookingRoomIds.delete(arr[arr.length - 1]);
+        currentMediaIndex = 0;
+        renderResidencyForm();
+        updateRoomMedia();
+      });
+
+      document.getElementById("roomCountPlusBtn")?.addEventListener("click", () => {
+        const nextRoom = rooms.find(
+          (r) => !selectedBookingRoomIds.has(r.id) && !isRoomBookedForStay(r, bookedDatesByRoom, selectedCheckDate, rawStayNights)
+        );
+        if (!nextRoom) return;
+        selectedBookingRoomIds.add(nextRoom.id);
+        currentMediaIndex = 0;
+        renderResidencyForm();
+        updateRoomMedia();
+      });
+
+      residencyFormCardEl.querySelectorAll("[data-book-room-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.bookRoomToggle;
+          const idx = Number(btn.dataset.roomIdx || 0);
+          if (!id) return;
+          if (selectedBookingRoomIds.has(id)) {
+            if (selectedBookingRoomIds.size > 1) {
+              selectedBookingRoomIds.delete(id);
+            }
+          } else {
+            selectedBookingRoomIds.add(id);
+            selectedRoomIndex = idx;
+          }
+          currentMediaIndex = 0;
+          renderResidencyForm();
+          updateRoomMedia();
+        });
+      });
+    };
 
     const stayDatesRowHtml = `
       <div class="stay-dates-row" id="roomDateNavWrap">
@@ -1895,31 +1927,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
       `;
       residencyFormCardEl.innerHTML = `${multiRoomBarHtml}${roomTabsHtml}${stayDatesRowHtml}${wrapBooked(innerUnavailable)}`;
-      residencyFormCardEl.querySelectorAll("[data-book-room-toggle]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.dataset.bookRoomToggle;
-          if (!id) return;
-          if (selectedBookingRoomIds.has(id)) {
-            if (selectedBookingRoomIds.size > 1) selectedBookingRoomIds.delete(id);
-          } else {
-            selectedBookingRoomIds.add(id);
-          }
-          currentMediaIndex = 0;
-          renderResidencyForm();
-          updateRoomMedia();
-        });
-      });
-      residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          selectedRoomIndex = Number(btn.dataset.roomTab);
-          if (selectedBookingRoomIds.size <= 1 && rooms[selectedRoomIndex]) {
-            selectedBookingRoomIds = new Set([rooms[selectedRoomIndex].id]);
-          }
-          currentMediaIndex = 0;
-          renderResidencyForm();
-          updateRoomMedia();
-        });
-      });
+      bindMultiRoomControls();
       document.getElementById("roomCheckDateInput")?.addEventListener("change", (e) => {
         if (e.target.value) {
           selectedCheckDate = e.target.value;
@@ -2055,32 +2063,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       </div>
     `;
 
-    residencyFormCardEl.querySelectorAll("[data-book-room-toggle]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.bookRoomToggle;
-        if (!id) return;
-        if (selectedBookingRoomIds.has(id)) {
-          if (selectedBookingRoomIds.size > 1) selectedBookingRoomIds.delete(id);
-        } else {
-          selectedBookingRoomIds.add(id);
-        }
-        currentMediaIndex = 0;
-        renderResidencyForm();
-        updateRoomMedia();
-      });
-    });
-
-    residencyFormCardEl.querySelectorAll("[data-room-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedRoomIndex = Number(btn.dataset.roomTab);
-        if (selectedBookingRoomIds.size <= 1 && rooms[selectedRoomIndex]) {
-          selectedBookingRoomIds = new Set([rooms[selectedRoomIndex].id]);
-        }
-        currentMediaIndex = 0;
-        renderResidencyForm();
-        updateRoomMedia();
-      });
-    });
+    bindMultiRoomControls();
 
     document.getElementById("roomCheckDateInput")?.addEventListener("change", (e) => {
       if (e.target.value) {

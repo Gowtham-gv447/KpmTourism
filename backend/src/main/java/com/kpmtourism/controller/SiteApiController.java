@@ -2015,9 +2015,14 @@ public class SiteApiController {
                   .append(csvCell(g[3])).append('\n');
             }
         }
+        byte[] csvBytes = sb.toString().getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .contentLength(csvBytes.length)
+                .cacheControl(CacheControl.noStore().mustRevalidate())
+                .header(HttpHeaders.PRAGMA, "no-cache")
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"kpmtourism-bookings.csv\"")
-                .body(sb.toString().getBytes(StandardCharsets.UTF_8));
+                .body(csvBytes);
     }
 
     private String formatCsvDateText(String rawDate, DateTimeFormatter outFmt) {

@@ -1848,8 +1848,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     const combinedBasePerNight = roomPriceParts.reduce((s, p) => s + p.rBase, 0);
     const totalDiscount = roomPriceParts.reduce((s, p) => s + p.rDisc, 0) * stayNights;
     const discountPerRoom = calcOfferDiscount(baseNum, offerText);
-    const multiRoomBreakdownText = isMultiRoom
-      ? `${roomPriceParts.map((p) => `${p.rName} (${formatRupees(p.rNet)})`).join(" + ")} = ${formatRupees(roomPriceParts.reduce((s, p) => s + p.rNet, 0))}${stayNights > 1 ? ` × ${stayNights}N` : ""}`
+    const multiRoomTotalPerNight = roomPriceParts.reduce((s, p) => s + p.rNet, 0);
+    const multiRoomBreakdownHtml = isMultiRoom
+      ? `${roomPriceParts
+          .map(
+            (p) =>
+              `<span style="color:#5c0e14; font-weight:700;">${escapeHtml(p.rName)}</span> <span style="color:#a16207; font-weight:600;">(${escapeHtml(formatRupees(p.rNet))})</span>`
+          )
+          .join(' <span style="color:#78716c;">+</span> ')} <span style="color:#78716c;">=</span> <span style="color:#15803d; font-weight:700;">${escapeHtml(formatRupees(multiRoomTotalPerNight))}</span>${stayNights > 1 ? ` <span style="color:#78716c;">× ${stayNights}N</span>` : ""}`
       : "";
 
     const wrapBooked = (innerHtml) => {
@@ -2039,7 +2045,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div>
           <p class="price-label">Estimated Total</p>
           <p class="package-price-value">${origTotalStr}${escapeHtml(totalDisplay)}</p>
-          ${multiRoomBreakdownText ? `<p class="offer-savings-note" style="color:var(--bg-maroon); font-weight:600;">${escapeHtml(multiRoomBreakdownText)}</p>` : ""}
+          ${multiRoomBreakdownHtml ? `<p class="offer-savings-note" style="line-height:1.45;">${multiRoomBreakdownHtml}</p>` : ""}
           ${savingsHtml}
           <p class="price-unit">${escapeHtml(roomTitle)} · ${modeLabel}</p>
         </div>

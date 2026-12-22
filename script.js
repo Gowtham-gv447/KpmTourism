@@ -481,8 +481,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     cropCanvas.width = cw;
     cropCanvas.height = ch;
 
-    const initW = Math.round(cw * 0.8);
-    const initH = Math.round(ch * 0.8);
+    let initW = Math.round(cw * 0.9);
+    let initH = Math.round(initW / AADHAAR_TARGET_RATIO);
+    if (initH > ch * 0.9) {
+      initH = Math.round(ch * 0.9);
+      initW = Math.round(initH * AADHAAR_TARGET_RATIO);
+    }
     aadhaarCropState = {
       img,
       fileName,
@@ -583,8 +587,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     }
 
-    if (wSlider) wSlider.value = "80";
-    if (hSlider) hSlider.value = "80";
+    if (wSlider) wSlider.value = String(Math.round((initW / cw) * 100));
+    if (hSlider) hSlider.value = String(Math.round((initH / ch) * 100));
     cropModal.hidden = false;
     drawAadhaarCropper();
   }

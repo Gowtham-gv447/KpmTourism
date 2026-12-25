@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Moved — Srinivasa Residency &amp; Kanchi Tours</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #fff9ee 0%, #f5e9d3 100%);
+      color: #2d1416;
+    }
+    .moved-card {
+      max-width: 520px;
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e6d3b3;
+      border-radius: 18px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(92, 14, 20, 0.14);
+    }
+    .moved-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #fdf3dc;
+      border: 1px solid #e5c687;
+      color: #7c4d12;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      color: #5c0e14;
+      line-height: 1.3;
+    }
+    p {
+      margin: 0 0 22px;
+      font-size: 15px;
+      color: #5e4740;
+      line-height: 1.55;
+    }
+    .moved-url-box {
+      display: block;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      border-radius: 12px;
+      background: #fff9ef;
+      border: 1.5px dashed #c89b3c;
+      color: #5c0e14;
+      font-size: 17px;
+      font-weight: 700;
+      text-decoration: none;
+      word-break: break-all;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .moved-url-box:hover {
+      background: #fdf0d5;
+      transform: translateY(-1px);
+    }
+    .moved-btn {
+      display: inline-block;
+      padding: 12px 26px;
+      border-radius: 10px;
+      background: #5c0e14;
+      color: #fff8ea;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.2s ease;
+    }
+    .moved-btn:hover {
+      background: #77141c;
+    }
+  </style>
+</head>
+<body>
+  <main class="moved-card">
+    <span class="moved-badge">Official Website Update</span>
+    <h1>We Have Moved to a New Website</h1>
+    <p>
+      <strong>Srinivasa Residency &amp; Kanchi Tours</strong> has moved to our new official web address. Please click the link below to open the live website:
+    </p>
+    <a id="newSiteLink" class="moved-url-box" href="https://srinivasaresidencyandtravels.in">
+      https://srinivasaresidencyandtravels.in
+    </a>
+    <a id="newSiteBtn" class="moved-btn" href="https://srinivasaresidencyandtravels.in">
+      Go to New Website &rarr;
+    </a>
+  </main>
+  <script>
+    (function () {
+      const isAdmin = window.location.pathname.toLowerCase().includes("admin");
+      const targetUrl = isAdmin
+        ? "https://srinivasaresidencyandtravels.in/admin"
+        : "https://srinivasaresidencyandtravels.in";
+      const linkEl = document.getElementById("newSiteLink");
+      const btnEl = document.getElementById("newSiteBtn");
+      if (linkEl) {
+        linkEl.href = targetUrl;
+        linkEl.textContent = targetUrl;
+      }
+      if (btnEl) {
+        btnEl.href = targetUrl;
+      }
+    })();
+  </script>
+</body>
+</html>

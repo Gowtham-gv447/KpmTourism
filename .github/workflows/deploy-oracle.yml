@@ -87,9 +87,31 @@ jobs:
                 server_name _;
                 ssl_certificate /etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem;
                 ssl_certificate_key /etc/letsencrypt/live/$PRIMARY_DOMAIN/privkey.pem;
-                return 404;
+                root /opt/kpmtourism/app;
+                location / {
+                    try_files /moved.html =404;
+                }
             }
             BLOCK_EOF
+              for OLD_HOST in "srinivasaresidencyandtravels.duckdns.org" "129-225-111-153.sslip.io"; do
+                if sudo test -f "/etc/letsencrypt/live/$OLD_HOST/fullchain.pem"; then
+                  sudo tee -a /etc/nginx/sites-available/00-block-old-hosts >/dev/null <<OLD_EOF
+            server {
+                listen 80;
+                listen [::]:80;
+                listen 443 ssl;
+                listen [::]:443 ssl;
+                server_name $OLD_HOST;
+                ssl_certificate /etc/letsencrypt/live/$OLD_HOST/fullchain.pem;
+                ssl_certificate_key /etc/letsencrypt/live/$OLD_HOST/privkey.pem;
+                root /opt/kpmtourism/app;
+                location / {
+                    try_files /moved.html =404;
+                }
+            }
+            OLD_EOF
+                fi
+              done
               sudo ln -sf /etc/nginx/sites-available/00-block-old-hosts /etc/nginx/sites-enabled/00-block-old-hosts
               sudo nginx -t && sudo systemctl reload nginx
             fi

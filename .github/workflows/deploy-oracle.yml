@@ -73,7 +73,11 @@ jobs:
               fi
             fi
             if [ -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem" ]; then
-              sudo rm -f /etc/nginx/sites-enabled/kpmtourism /etc/nginx/sites-enabled/srinivasaresidencyandtravels.duckdns.org /etc/nginx/sites-enabled/default
+              for f in /etc/nginx/sites-enabled/*; do
+                if [ "$(basename "$f")" != "$PRIMARY_DOMAIN" ]; then
+                  sudo rm -f "$f"
+                fi
+              done
               sudo tee /etc/nginx/sites-available/00-block-old-hosts >/dev/null <<BLOCK_EOF
             server {
                 listen 80 default_server;

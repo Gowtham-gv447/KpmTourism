@@ -28,7 +28,7 @@ jobs:
             fi
             PRIMARY_DOMAIN="srinivasaresidencyandtravels.in"
             WWW_DOMAIN="www.srinivasaresidencyandtravels.in"
-            if [ ! -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem" ]; then
+            if sudo test ! -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem"; then
               if ! grep -Rqs "server_names_hash_bucket_size" /etc/nginx/nginx.conf /etc/nginx/conf.d/ 2>/dev/null; then
                 echo "server_names_hash_bucket_size 128;" | sudo tee /etc/nginx/conf.d/server-names-hash.conf >/dev/null
               fi
@@ -72,7 +72,7 @@ jobs:
                 echo "DNS not propagated yet ($PRIMARY_DOMAIN -> $RESOLVED_IP, expected $VM_IP); skipping certbot for now."
               fi
             fi
-            if [ -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem" ]; then
+            if sudo test -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem"; then
               for f in /etc/nginx/sites-enabled/*; do
                 if [ "$(basename "$f")" != "$PRIMARY_DOMAIN" ]; then
                   sudo rm -f "$f"
@@ -81,7 +81,9 @@ jobs:
               sudo tee /etc/nginx/sites-available/00-block-old-hosts >/dev/null <<BLOCK_EOF
             server {
                 listen 80 default_server;
+                listen [::]:80 default_server;
                 listen 443 ssl default_server;
+                listen [::]:443 ssl default_server;
                 server_name _;
                 ssl_certificate /etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem;
                 ssl_certificate_key /etc/letsencrypt/live/$PRIMARY_DOMAIN/privkey.pem;

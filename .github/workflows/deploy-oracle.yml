@@ -26,45 +26,6 @@ jobs:
               mvn -DskipTests package
               sudo systemctl restart kpmtourism || true
             fi
-            DOMAIN="srinivasaresidencyandtravels.duckdns.org"
-            if [ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
-              if ! grep -Rqs "server_names_hash_bucket_size" /etc/nginx/nginx.conf /etc/nginx/conf.d/ 2>/dev/null; then
-                echo "server_names_hash_bucket_size 128;" | sudo tee /etc/nginx/conf.d/server-names-hash.conf >/dev/null
-              fi
-              sudo tee "/etc/nginx/sites-available/$DOMAIN" >/dev/null <<NGINX_EOF
-            server {
-                listen 80;
-                server_name $DOMAIN;
-
-                client_max_body_size 35M;
-                root /opt/kpmtourism/app;
-                index index.html;
-
-                location /api/ {
-                    proxy_pass http://127.0.0.1:8080/api/;
-                    proxy_set_header Host \$host;
-                    proxy_set_header X-Real-IP \$remote_addr;
-                    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-                    proxy_set_header X-Forwarded-Proto \$scheme;
-                }
-
-                location = /admin {
-                    try_files /admin.html =404;
-                }
-
-                location / {
-                    try_files \$uri \$uri.html \$uri/ =404;
-                }
-            }
-            NGINX_EOF
-              sudo ln -sf "/etc/nginx/sites-available/$DOMAIN" "/etc/nginx/sites-enabled/$DOMAIN"
-              sudo nginx -t && sudo systemctl reload nginx
-              if ! command -v certbot >/dev/null 2>&1; then
-                sudo apt-get update && sudo apt-get install -y certbot python3-certbot-nginx
-              fi
-              sudo certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --email gowthamvenkatgvplays447@gmail.com --redirect
-              sudo nginx -t && sudo systemctl reload nginx
-            fi
             PRIMARY_DOMAIN="srinivasaresidencyandtravels.in"
             WWW_DOMAIN="www.srinivasaresidencyandtravels.in"
             if [ ! -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem" ]; then
@@ -110,4 +71,19 @@ jobs:
               else
                 echo "DNS not propagated yet ($PRIMARY_DOMAIN -> $RESOLVED_IP, expected $VM_IP); skipping certbot for now."
               fi
+            fi
+            if [ -f "/etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem" ]; then
+              sudo rm -f /etc/nginx/sites-enabled/kpmtourism /etc/nginx/sites-enabled/srinivasaresidencyandtravels.duckdns.org /etc/nginx/sites-enabled/default
+              sudo tee /etc/nginx/sites-available/00-block-old-hosts >/dev/null <<BLOCK_EOF
+            server {
+                listen 80 default_server;
+                listen 443 ssl default_server;
+                server_name _;
+                ssl_certificate /etc/letsencrypt/live/$PRIMARY_DOMAIN/fullchain.pem;
+                ssl_certificate_key /etc/letsencrypt/live/$PRIMARY_DOMAIN/privkey.pem;
+                return 404;
+            }
+            BLOCK_EOF
+              sudo ln -sf /etc/nginx/sites-available/00-block-old-hosts /etc/nginx/sites-enabled/00-block-old-hosts
+              sudo nginx -t && sudo systemctl reload nginx
             fi

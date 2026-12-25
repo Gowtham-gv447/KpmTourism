@@ -5220,6 +5220,17 @@ document.addEventListener("DOMContentLoaded", () => {
         ? "•••••••• (Saved securely on server — leave blank to keep)"
         : "Enter Razorpay Key Secret (kept private on server)";
     }
+    setVal("payGatewayProvider", ps.gatewayProvider || "auto");
+    setVal("payPhonepeEnv", ps.phonepeEnv || "LIVE");
+    setVal("payPhonepeClientId", ps.phonepeClientId || "");
+    setVal("payPhonepeClientVersion", ps.phonepeClientVersion || "1");
+    const ppSecretEl = document.getElementById("payPhonepeClientSecret");
+    if (ppSecretEl) {
+      ppSecretEl.value = "";
+      ppSecretEl.placeholder = ps.phonepeSecretConfigured
+        ? "•••••••• (Saved securely on server — leave blank to keep)"
+        : "Enter PhonePe Client Secret (kept private on server)";
+    }
     setVal("payNote", ps.paymentNote || "");
   }
 
@@ -5242,6 +5253,16 @@ document.addEventListener("DOMContentLoaded", () => {
       ps.razorpayKeySecret = secretVal;
     } else {
       delete ps.razorpayKeySecret;
+    }
+    ps.gatewayProvider = getVal("payGatewayProvider") || "auto";
+    ps.phonepeEnv = getVal("payPhonepeEnv") || "LIVE";
+    ps.phonepeClientId = getVal("payPhonepeClientId");
+    ps.phonepeClientVersion = getVal("payPhonepeClientVersion") || "1";
+    const ppSecretVal = getVal("payPhonepeClientSecret");
+    if (ppSecretVal) {
+      ps.phonepeClientSecret = ppSecretVal;
+    } else {
+      delete ps.phonepeClientSecret;
     }
     ps.paymentNote = getVal("payNote");
   }
@@ -5295,8 +5316,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  ["payUpiId", "payPayeeName", "payQrUrl", "payRazorpayKeyId", "payRazorpayKeySecret", "payNote"].forEach((id) => {
+  ["payUpiId", "payPayeeName", "payQrUrl", "payRazorpayKeyId", "payRazorpayKeySecret", "payPhonepeClientId", "payPhonepeClientVersion", "payPhonepeClientSecret", "payNote"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", () => {
+      collectPaymentSettings();
+      setUnsavedChanges(true);
+    });
+  });
+
+  ["payGatewayProvider", "payPhonepeEnv"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("change", () => {
       collectPaymentSettings();
       setUnsavedChanges(true);
     });

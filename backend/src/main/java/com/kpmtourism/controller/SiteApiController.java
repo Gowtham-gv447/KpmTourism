@@ -273,6 +273,8 @@ public class SiteApiController {
                 rawPs.forEach((k, v) -> safePs.put(String.valueOf(k), v));
                 Object rawSecret = safePs.remove("razorpayKeySecret");
                 safePs.put("razorpaySecretConfigured", rawSecret != null && !String.valueOf(rawSecret).isBlank());
+                Object rawPhonepeSecret = safePs.remove("phonepeClientSecret");
+                safePs.put("phonepeSecretConfigured", rawPhonepeSecret != null && !String.valueOf(rawPhonepeSecret).isBlank());
                 paymentSettings = safePs;
             } else if (extras.containsKey("paymentSettings")) {
                 paymentSettings = extras.get("paymentSettings");
@@ -437,6 +439,169 @@ public class SiteApiController {
         }
     }
 
+    private String getPhonepeBaseUrl(Map<String, Object> ps) {
+        String env = strVal(ps.get("phonepeEnv"));
+        return "SANDBOX".equalsIgnoreCase(env)
+                ? "https://api-preprod.phonepe.com/apis/pg-sandbox"
+                : "https://api.phonepe.com/apis/pg";
+    }
+
+    private String getPhonepeAuthUrl(Map<String, Object> ps) {
+        String env = strVal(ps.get("phonepeEnv"));
+        return "SANDBOX".equalsIgnoreCase(env)
+                ? "https://api-preprod.phonepe.com/apis/pg-sandbox/v1/oauth/token"
+                : "https://api.phonepe.com/apis/identity-manager/v1/oauth/token";
+    }
+
+    private String fetchPhonepeAccessToken(Map<String, Object> ps) throws Exception {
+        String clientId = strVal(ps.get("phonepeClientId"));
+        String clientSecret = strVal(ps.get("phonepeClientSecret"));
+        String clientVersion = strVal(ps.get("phonepeClientVersion"));
+        if (clientVersion.isBlank()) clientVersion = "1";
+        if (clientId.isBlank() || clientSecret.isBlank()) {
+            throw new IllegalStateException("PhonePe Client ID and Client Secret are not configured on the server.");
+        }
+        String formBody = "client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8)
+                + "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8)
+                + "&client_version=" + URLEncoder.encode(clientVersion, StandardCharsets.UTF_8)
+                + "&grant_type=client_credentials";
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(getPhonepeAuthUrl(ps)))
+                .timeout(Duration.ofSeconds(12))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(formBody))
+                .build();
+        HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+            throw new IllegalStateException("PhonePe authentication failed (" + resp.statusCode() + "). Check Client ID, Secret & Version.");
+        }
+        Map<String, Object> tokenObj = mapper.readValue(resp.body(), new TypeReference<>() {});
+        String token = strVal(tokenObj.get("access_token"));
+        if (token.isBlank()) {
+            throw new IllegalStateException("PhonePe did not return an access token.");
+        }
+        return token;
+    }
+
+    private String verifyPhonepePaymentOnServer(Map<?, ?> pv, Map<String, Object> ps) {
+        String merchantOrderId = strVal(pv.get("merchantOrderId"));
+        long expectedAmountPaise = 0L;
+        try {
+            if (pv.get("amountPaise") != null) {
+                expectedAmountPaise = Long.parseLong(String.valueOf(pv.get("amountPaise")));
+            }
+        } catch (Exception ignored) {
+        }
+        if (merchantOrderId.isBlank()) {
+            return "Incomplete PhonePe payment verification details.";
+        }
+        try {
+            String token = fetchPhonepeAccessToken(ps);
+            String statusUrl = getPhonepeBaseUrl(ps) + "/checkout/v2/order/"
+                    + URLEncoder.encode(merchantOrderId, StandardCharsets.UTF_8) + "/status?details=true";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(statusUrl))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "O-Bearer " + token)
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                return "Could not verify payment with PhonePe (" + resp.statusCode() + ").";
+            }
+            Map<String, Object> statusObj = mapper.readValue(resp.body(), new TypeReference<>() {});
+            String state = strVal(statusObj.get("state"));
+            long paidAmount = statusObj.get("amount") != null ? Long.parseLong(String.valueOf(statusObj.get("amount"))) : 0L;
+
+            if (!"COMPLETED".equalsIgnoreCase(state)) {
+                return "PhonePe payment is not completed (status: " + (state.isBlank() ? "unknown" : state) + ").";
+            }
+            if (expectedAmountPaise > 0 && paidAmount < expectedAmountPaise) {
+                return "Paid amount does not match booking amount.";
+            }
+            return null;
+        } catch (Exception e) {
+            return "PhonePe verification error: " + e.getMessage();
+        }
+    }
+
+    @PostMapping("/payments/phonepe/create-order")
+    public ResponseEntity<?> createPhonepeOrder(@RequestBody Map<String, Object> body) {
+        Map<String, Object> ps = getStoredPaymentSettings();
+        String clientId = strVal(ps.get("phonepeClientId"));
+        String clientSecret = strVal(ps.get("phonepeClientSecret"));
+        if (clientId.isBlank() || clientSecret.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "PhonePe Client ID and Client Secret must be saved in Admin Payment Settings first."));
+        }
+        long amountPaise = 0L;
+        try {
+            if (body.get("amountPaise") != null) {
+                amountPaise = Long.parseLong(String.valueOf(body.get("amountPaise")));
+            }
+        } catch (Exception ignored) {
+        }
+        if (amountPaise < 100L) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Invalid payment amount."));
+        }
+        String redirectBaseUrl = strVal(body.get("redirectBaseUrl"));
+        if (redirectBaseUrl.isBlank()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Redirect URL is missing."));
+        }
+        String merchantOrderId = "KPM_" + System.currentTimeMillis() + "_" + (1000 + (int) (Math.random() * 9000));
+        String sep = redirectBaseUrl.contains("?") ? "&" : "?";
+        String finalRedirectUrl = redirectBaseUrl + sep + "phonepeOrderId=" + URLEncoder.encode(merchantOrderId, StandardCharsets.UTF_8);
+        String experience = strVal(body.get("experience"));
+        if (experience.isBlank()) experience = "Booking Payment";
+
+        try {
+            String token = fetchPhonepeAccessToken(ps);
+            Map<String, Object> merchantUrls = new LinkedHashMap<>();
+            merchantUrls.put("redirectUrl", finalRedirectUrl);
+
+            Map<String, Object> paymentFlow = new LinkedHashMap<>();
+            paymentFlow.put("type", "PG_CHECKOUT");
+            paymentFlow.put("message", experience);
+            paymentFlow.put("merchantUrls", merchantUrls);
+
+            Map<String, Object> payReq = new LinkedHashMap<>();
+            payReq.put("merchantOrderId", merchantOrderId);
+            payReq.put("amount", amountPaise);
+            payReq.put("expireAfter", 1200);
+            payReq.put("paymentFlow", paymentFlow);
+
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(getPhonepeBaseUrl(ps) + "/checkout/v2/pay"))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "O-Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(payReq)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .body(Map.of("error", "PhonePe checkout creation failed (" + resp.statusCode() + "). Check your PhonePe credentials."));
+            }
+            Map<String, Object> created = mapper.readValue(resp.body(), new TypeReference<>() {});
+            String redirectUrl = strVal(created.get("redirectUrl"));
+            if (redirectUrl.isBlank()) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .body(Map.of("error", "PhonePe did not return a payment redirect URL."));
+            }
+            return ResponseEntity.ok(Map.of(
+                    "orderId", merchantOrderId,
+                    "redirectUrl", redirectUrl,
+                    "amount", amountPaise
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Map.of("error", "Unable to reach PhonePe: " + e.getMessage()));
+        }
+    }
+
     @PostMapping("/payments/razorpay/create-order")
     public ResponseEntity<?> createRazorpayOrder(@RequestBody Map<String, Object> body) {
         Map<String, Object> ps = getStoredPaymentSettings();
@@ -502,10 +667,22 @@ public class SiteApiController {
         String paymentMode = strVal(body.get("paymentMode"));
         Object rawVerification = body.get("paymentVerification");
         Map<String, Object> ps = getStoredPaymentSettings();
-        boolean gatewayConfigured = !strVal(ps.get("razorpayKeyId")).isBlank() && !strVal(ps.get("razorpayKeySecret")).isBlank();
+        boolean hasRazorpay = !strVal(ps.get("razorpayKeyId")).isBlank() && !strVal(ps.get("razorpayKeySecret")).isBlank();
+        boolean hasPhonepe = !strVal(ps.get("phonepeClientId")).isBlank() && !strVal(ps.get("phonepeClientSecret")).isBlank();
+        boolean gatewayConfigured = hasRazorpay || hasPhonepe;
         boolean paymentEnabled = ps.get("enabled") == null || Boolean.TRUE.equals(ps.get("enabled"));
 
-        if ("razorpay".equalsIgnoreCase(paymentMode) || rawVerification instanceof Map<?, ?>) {
+        if ("phonepe".equalsIgnoreCase(paymentMode)) {
+            if (!(rawVerification instanceof Map<?, ?> pv)) {
+                return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                        .body(Map.of("error", "PhonePe payment verification details are missing. Booking not confirmed."));
+            }
+            String err = verifyPhonepePaymentOnServer(pv, ps);
+            if (err != null) {
+                return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
+                        .body(Map.of("error", err));
+            }
+        } else if ("razorpay".equalsIgnoreCase(paymentMode) || rawVerification instanceof Map<?, ?>) {
             if (!(rawVerification instanceof Map<?, ?> pv)) {
                 return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
                         .body(Map.of("error", "Payment verification details are missing. Booking not confirmed."));
@@ -1103,11 +1280,11 @@ public class SiteApiController {
                         }
                         incomingPs.forEach((k, v) -> {
                             String key = String.valueOf(k);
-                            if ("razorpayKeySecret".equals(key)) {
+                            if ("razorpayKeySecret".equals(key) || "phonepeClientSecret".equals(key)) {
                                 if (v != null && !String.valueOf(v).isBlank()) {
                                     mergedPs.put(key, String.valueOf(v).trim());
                                 }
-                            } else if (!"razorpaySecretConfigured".equals(key)) {
+                            } else if (!"razorpaySecretConfigured".equals(key) && !"phonepeSecretConfigured".equals(key)) {
                                 mergedPs.put(key, v);
                             }
                         });

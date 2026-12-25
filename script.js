@@ -3702,9 +3702,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     }
 
+    const getActiveOnlineGateway = () => {
+      if (payableNowNum <= 0) return null;
+      const phonepeReady = Boolean((ps.phonepeClientId || "").trim() && ps.phonepeSecretConfigured);
+      const razorpayReady = Boolean((ps.razorpayKeyId || "").trim()) && typeof window.Razorpay === "function";
+      const pref = (ps.gatewayProvider || "auto").toLowerCase();
+      if (pref === "phonepe") return phonepeReady ? "phonepe" : null;
+      if (pref === "razorpay") return razorpayReady ? "razorpay" : null;
+      if (phonepeReady) return "phonepe";
+      if (razorpayReady) return "razorpay";
+      return null;
+    };
+
     const panelEl = document.getElementById("paymentMethodPanel");
     const payBtn = document.getElementById("paymentConfirmBtn");
-    const hasRazorpay = Boolean((ps.razorpayKeyId || "").trim()) && typeof window.Razorpay === "function" && payableNowNum > 0;
+    const hasRazorpay = Boolean(getActiveOnlineGateway());
     if (!panelEl) return;
 
     const syncPayButtonState = () => {
@@ -3812,7 +3824,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const advPct = Math.min(100, Math.max(1, Number(ps.advancePercent || 100)));
     const payableNowNum = totalNum > 0 ? Math.round((totalNum * advPct) / 100) : 0;
     const payableNowText = payableNowNum > 0 ? formatRupees(payableNowNum) : (activePaymentPayload?.estimatedTotal || "—");
-    const hasRazorpay = Boolean((ps.razorpayKeyId || "").trim()) && typeof window.Razorpay === "function" && payableNowNum > 0;
+    const phonepeReady = Boolean((ps.phonepeClientId || "").trim() && ps.phonepeSecretConfigured);
+    const razorpayReady = Boolean((ps.razorpayKeyId || "").trim()) && typeof window.Razorpay === "function";
+    const prefGateway = (ps.gatewayProvider || "auto").toLowerCase();
+    const activeGateway = payableNowNum <= 0 ? null
+      : prefGateway === "phonepe" ? (phonepeReady ? "phonepe" : null)
+      : prefGateway === "razorpay" ? (razorpayReady ? "razorpay" : null)
+      : phonepeReady ? "phonepe"
+      : razorpayReady ? "razorpay"
+      : null;
 
     const methodNames = {
       upi: "UPI / QR Code",
@@ -3836,9 +3856,40 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
-    if (!hasRazorpay) {
+    if (!activeGateway) {
       showUserCenterAlert("Online payment is currently unavailable. Please select Pay at Property to confirm your booking.", "Please Select Pay at Property");
       return;
+    }
+
+    if (activeGateway === "phonepe") {
+      if (payBtn) payBtn.disabled = true;
+      try {
+        const ppRes = await fetch(`${API_BASE_URL}/api/payments/phonepe/create-order`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amountPaise: payableNowNum * 100,
+            redirectBaseUrl: window.location.origin + window.location.pathname,
+            experience: activePaymentPayload.experience || "Booking Payment",
+          }),
+        });
+        const ppData = await ppRes.json().catch(() => null);
+        if (!ppRes.ok || !ppData?.redirectUrl || !ppData?.orderId) {
+          throw new Error(ppData?.error || "Unable to initialize PhonePe payment.");
+        }
+        sessionStorage.setItem("kpm_pending_phonepe_booking", JSON.stringify({
+          payload: activePaymentPayload,
+          amountPaise: ppData.amount || payableNowNum * 100,
+          methodLabel,
+          merchantOrderId: ppData.orderId,
+        }));
+        window.location.href = ppData.redirectUrl;
+        return;
+      } catch (err) {
+        if (payBtn) payBtn.disabled = false;
+        showUserCenterAlert(err?.message || "PhonePe payment is not ready yet. Please try again or select Pay at Property.", "Payment Setup Incomplete");
+        return;
+      }
     }
 
     if (payBtn) payBtn.disabled = true;
@@ -3949,6 +4000,42 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     rzp.open();
   });
+
+  // Handle PhonePe PG redirect return
+  (async () => {
+    const params = new URLSearchParams(window.location.search);
+    const returnedOrderId = params.get("phonepeOrderId");
+    const rawPending = sessionStorage.getItem("kpm_pending_phonepe_booking");
+    if (!returnedOrderId || !rawPending) return;
+    sessionStorage.removeItem("kpm_pending_phonepe_booking");
+    params.delete("phonepeOrderId");
+    const newSearch = params.toString();
+    const cleanUrl = window.location.pathname + (newSearch ? `?${newSearch}` : "") + window.location.hash;
+    window.history.replaceState({}, document.title, cleanUrl);
+    try {
+      const pending = JSON.parse(rawPending);
+      const orderId = pending?.merchantOrderId || returnedOrderId;
+      const payNote = `Payment: ${pending?.methodLabel || "PhonePe UPI"} | PayStatus: Paid (PhonePe Order: ${orderId})`;
+      const finalPayload = {
+        ...(pending?.payload || {}),
+        paymentMode: "phonepe",
+        paymentVerification: {
+          merchantOrderId: orderId,
+          amountPaise: pending?.amountPaise || 0,
+        },
+        notes: [pending?.payload?.notes, payNote].filter(Boolean).join(" | "),
+      };
+      const submitRes = await finalizeBookingSubmission(finalPayload, null);
+      if (!submitRes?.ok) {
+        showUserCenterAlert(
+          submitRes?.error || "PhonePe payment was not completed or could not be verified. Your room was NOT booked.",
+          "Payment Not Completed"
+        );
+      }
+    } catch (e) {
+      showUserCenterAlert("Unable to verify PhonePe payment. Your room was NOT booked.", "Payment Verification Error");
+    }
+  })();
 
   function escapeHtml(str) {
     return String(str ?? "")

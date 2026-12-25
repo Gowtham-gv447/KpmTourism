@@ -632,6 +632,38 @@
                 <input type="password" id="payRazorpayKeySecret" placeholder="Enter Razorpay Key Secret (kept private on server)" autocomplete="new-password" />
               </label>
 
+              <label class="field">
+                <span>Online Gateway</span>
+                <select id="payGatewayProvider">
+                  <option value="auto">Auto (PhonePe if set, else Razorpay)</option>
+                  <option value="phonepe">PhonePe PG (0% UPI)</option>
+                  <option value="razorpay">Razorpay</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>PhonePe Environment</span>
+                <select id="payPhonepeEnv">
+                  <option value="LIVE">Production (Live)</option>
+                  <option value="SANDBOX">Sandbox (Test)</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>PhonePe Client ID</span>
+                <input type="text" id="payPhonepeClientId" placeholder="SU25xxxxxxxxxxxx" />
+              </label>
+
+              <label class="field">
+                <span>PhonePe Client Version</span>
+                <input type="text" id="payPhonepeClientVersion" placeholder="1" />
+              </label>
+
+              <label class="field">
+                <span>PhonePe Client Secret</span>
+                <input type="password" id="payPhonepeClientSecret" placeholder="Enter PhonePe Client Secret (kept private on server)" autocomplete="new-password" />
+              </label>
+
               <div class="field">
                 <span>QR Code Image</span>
                 <div style="display:flex; gap:8px; align-items:center;">

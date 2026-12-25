@@ -2752,8 +2752,10 @@ public class SiteApiController {
     private boolean isValidAdminUsername(String u) {
         if (u == null || u.isBlank()) return false;
         String clean = u.trim();
-        if (adminUsername.equalsIgnoreCase(clean)) return true;
-        return mailFrom != null && !mailFrom.isBlank() && mailFrom.trim().equalsIgnoreCase(clean);
+        String primaryEmail = (mailFrom != null && !mailFrom.isBlank())
+                ? mailFrom.trim()
+                : "gowthamvenkatgvplays447@gmail.com";
+        return primaryEmail.equalsIgnoreCase(clean);
     }
 
     private boolean isPrimaryAdminAuthorized(String authHeader) {

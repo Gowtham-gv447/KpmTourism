@@ -23,7 +23,7 @@ public class DataSeeder implements CommandLineRunner {
     private final CustomTempleRepository templeRepo;
     private final ObjectMapper mapper;
 
-    @Value("${app.admin.username:admin}")
+    @Value("${app.admin.username:gowthamvenkatgvplays447@gmail.com}")
     private String defaultAdminUsername;
 
     @Value("${app.admin.password:srinivasa2026}")
@@ -62,7 +62,9 @@ public class DataSeeder implements CommandLineRunner {
                 existingSec.forEach((k, v) -> sec.put(String.valueOf(k), v));
             }
             boolean changed = false;
-            if (!sec.containsKey("adminUsername") || String.valueOf(sec.get("adminUsername")).isBlank()) {
+            if (!sec.containsKey("adminUsername")
+                    || String.valueOf(sec.get("adminUsername")).isBlank()
+                    || "admin".equalsIgnoreCase(String.valueOf(sec.get("adminUsername")).trim())) {
                 sec.put("adminUsername", defaultAdminUsername);
                 changed = true;
             }

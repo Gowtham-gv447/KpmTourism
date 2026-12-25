@@ -1,4 +1,4 @@
-const ADMIN_USER = "admin";
+const ADMIN_USER = "gowthamvenkatgvplays447@gmail.com";
 const AUTH_SESSION_KEY = "srinivasa_admin_auth";
 const AUTH_HEADER_KEY = "srinivasa_admin_basic";
 const AUTH_ROLE_KEY = "srinivasa_admin_role";
@@ -229,7 +229,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const storedRole = sessionStorage.getItem(AUTH_ROLE_KEY);
     const isPrimaryAdmin =
       storedRole !== "MEMBER" &&
-      (uname === "gowthamvenkatgvplays447@gmail.com" || uname === "admin");
+      uname === "gowthamvenkatgvplays447@gmail.com";
     const membersNavBtn = document.querySelector('.sidebar-item[data-section="sec-members"]');
     const membersSection = document.getElementById("sec-members");
     if (membersNavBtn) {
@@ -4769,7 +4769,7 @@ document.addEventListener("DOMContentLoaded", () => {
         msgEl.hidden = false;
         return;
       }
-      sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${ADMIN_USER}:${newPass}`));
+      sessionStorage.setItem(AUTH_HEADER_KEY, "Basic " + btoa(`${getLoggedInUsername() || ADMIN_USER}:${newPass}`));
       curEl.value = "";
       newEl.value = "";
       confEl.value = "";

@@ -70,7 +70,7 @@ class PersistenceIntegrityTest {
         data.put("contact", Map.of("phone", "+91 90000 11111", "email", "custom@example.com"));
 
         mockMvc.perform(put("/api/admin/site-data")
-                        .header("Authorization", basicAuth("admin", "srinivasa2026"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(data)))
                 .andExpect(status().isOk());
@@ -111,7 +111,7 @@ class PersistenceIntegrityTest {
         ));
 
         mockMvc.perform(put("/api/admin/site-data")
-                        .header("Authorization", basicAuth("admin", "srinivasa2026"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(data)))
                 .andExpect(status().isOk());
@@ -124,7 +124,7 @@ class PersistenceIntegrityTest {
 
         pkgs.get(0).put("name", "Renamed Morning Darshan");
         mockMvc.perform(put("/api/admin/site-data")
-                        .header("Authorization", basicAuth("admin", "srinivasa2026"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(secondLoad)))
                 .andExpect(status().isOk());
@@ -140,7 +140,7 @@ class PersistenceIntegrityTest {
     @SuppressWarnings("unchecked")
     void adminPasswordPersistsAndIsNeverExposedPublicly() throws Exception {
         mockMvc.perform(post("/api/admin/security/password")
-                        .header("Authorization", basicAuth("admin", "srinivasa2026"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of(
                                 "currentPassword", "srinivasa2026",
@@ -151,13 +151,19 @@ class PersistenceIntegrityTest {
         // Old password must be rejected
         mockMvc.perform(post("/api/admin/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("username", "admin", "password", "srinivasa2026"))))
+                        .content(mapper.writeValueAsString(Map.of("username", "gowthamvenkatgvplays447@gmail.com", "password", "srinivasa2026"))))
+                .andExpect(status().isUnauthorized());
+
+        // Legacy 'admin' username must be rejected
+        mockMvc.perform(post("/api/admin/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("username", "admin", "password", "newSecret99"))))
                 .andExpect(status().isUnauthorized());
 
         // New password must succeed
         mockMvc.perform(post("/api/admin/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("username", "admin", "password", "newSecret99"))))
+                        .content(mapper.writeValueAsString(Map.of("username", "gowthamvenkatgvplays447@gmail.com", "password", "newSecret99"))))
                 .andExpect(status().isOk());
 
         // Public site-data must never expose adminPassword, and saving site-data must preserve it
@@ -168,7 +174,7 @@ class PersistenceIntegrityTest {
         assertEquals(true, sec.get("hasCustomPassword"));
 
         mockMvc.perform(put("/api/admin/site-data")
-                        .header("Authorization", basicAuth("admin", "newSecret99"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "newSecret99"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(publicData)))
                 .andExpect(status().isOk());
@@ -176,7 +182,7 @@ class PersistenceIntegrityTest {
         // Password must still work after site-data PUT
         mockMvc.perform(post("/api/admin/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(mapper.writeValueAsString(Map.of("username", "admin", "password", "newSecret99"))))
+                        .content(mapper.writeValueAsString(Map.of("username", "gowthamvenkatgvplays447@gmail.com", "password", "newSecret99"))))
                 .andExpect(status().isOk());
     }
 
@@ -207,14 +213,14 @@ class PersistenceIntegrityTest {
         List<Map<String, Object>> rooms = (List<Map<String, Object>>) residency.get("roomOptions");
         rooms.get(0).put("availability", "Unavailable");
         mockMvc.perform(put("/api/admin/site-data")
-                        .header("Authorization", basicAuth("admin", "srinivasa2026"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(data)))
                 .andExpect(status().isOk());
 
         // Cancel the booking
         mockMvc.perform(patch("/api/admin/bookings/" + bookingId)
-                        .header("Authorization", basicAuth("admin", "srinivasa2026"))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(Map.of("status", "Cancelled"))))
                 .andExpect(status().isOk());
@@ -248,7 +254,7 @@ class PersistenceIntegrityTest {
                 .andExpect(status().isCreated());
 
         MvcResult pdfRes = mockMvc.perform(get("/api/admin/bookings/export.pdf")
-                        .header("Authorization", basicAuth("admin", "srinivasa2026")))
+                        .header("Authorization", basicAuth("gowthamvenkatgvplays447@gmail.com", "srinivasa2026")))
                 .andExpect(status().isOk())
                 .andReturn();
         byte[] bytes = pdfRes.getResponse().getContentAsByteArray();

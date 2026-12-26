@@ -240,6 +240,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (membersSection && !isPrimaryAdmin) {
       membersSection.hidden = true;
     }
+    const clearAllBookingsBtn = document.getElementById("clearAllBookingsBtn");
+    if (clearAllBookingsBtn) {
+      clearAllBookingsBtn.hidden = !isPrimaryAdmin;
+    }
     const badgeEl = document.getElementById("loggedInUserBadge");
     const rawName = getLoggedInUsername();
     if (badgeEl) {
@@ -3750,6 +3754,40 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("refreshBookingsBtn")?.addEventListener("click", loadBookings);
+
+  document.getElementById("clearAllBookingsBtn")?.addEventListener("click", () => {
+    const modalEl = document.getElementById("clearBookingsModal");
+    const cancelBtn = document.getElementById("clearBookingsCancelBtn");
+    const confirmBtn = document.getElementById("clearBookingsConfirmBtn");
+    if (!modalEl || !cancelBtn || !confirmBtn) return;
+    modalEl.hidden = false;
+    cancelBtn.onclick = () => {
+      modalEl.hidden = true;
+    };
+    confirmBtn.onclick = async () => {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Clearing...";
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/admin/bookings`, {
+          method: "DELETE",
+          headers: { Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "" },
+        });
+        if (!res.ok) throw new Error("Clear failed");
+        if (siteData?.residency) {
+          siteData.residency.bookedDatesByRoom = {};
+          saveSiteData(siteData);
+        }
+        modalEl.hidden = true;
+        showToast("All old bookings cleared. Ready for live bookings!", "success");
+        loadBookings();
+      } catch {
+        showToast("Failed to clear old bookings.", "error");
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Yes, Clear All";
+      }
+    };
+  });
 
   let cachedAnalytics = { totalViews: 0, uniqueVisitors: 0, views: [] };
   let analyticsMode = "24h";

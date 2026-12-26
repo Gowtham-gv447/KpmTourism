@@ -812,10 +812,7 @@
           <div class="panel-card">
             <div class="panel-head">
               <h2>Customer Bookings</h2>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">↻ Refresh</button>
-                <button type="button" id="clearAllBookingsBtn" class="btn btn-outline btn-sm" style="color:#991b1b; border-color:#fca5a5;" hidden>🗑 Clear All Bookings</button>
-              </div>
+              <button type="button" id="refreshBookingsBtn" class="btn btn-outline btn-sm">↻ Refresh</button>
             </div>
             <div class="bookings-filter-bar">
               <input type="text" id="bookingFilterName" placeholder="Filter by Name..." class="filter-input" style="min-width:140px;" />
@@ -1339,25 +1336,6 @@
       <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" id="removeMemberCancelBtn" class="btn btn-outline">Cancel</button>
         <button type="button" id="removeMemberConfirmBtn" class="btn btn-danger">Yes, Remove</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Clear All Bookings Confirmation Modal -->
-  <div id="clearBookingsModal" class="crop-backdrop" hidden>
-    <div class="crop-dialog" style="max-width:410px;" role="dialog" aria-modal="true" aria-labelledby="clearBookingsTitle">
-      <div class="crop-head">
-        <div>
-          <p class="eyebrow">PUBLIC LAUNCH RESET</p>
-          <h2 id="clearBookingsTitle">Clear All Old Bookings?</h2>
-        </div>
-      </div>
-      <p class="helper-text" style="margin:6px 0 12px; color:#3b1316;">
-        This will permanently delete all existing test/old bookings and release their booked room dates. Your rooms, packages, prices, and settings will not be affected.
-      </p>
-      <div class="crop-actions" style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
-        <button type="button" id="clearBookingsCancelBtn" class="btn btn-outline">Cancel</button>
-        <button type="button" id="clearBookingsConfirmBtn" class="btn btn-danger">Yes, Clear All</button>
       </div>
     </div>
   </div>

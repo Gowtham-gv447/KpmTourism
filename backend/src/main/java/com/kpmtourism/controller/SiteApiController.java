@@ -1661,33 +1661,6 @@ public class SiteApiController {
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/admin/bookings")
-    public ResponseEntity<?> deleteAllBookings(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        if (!isPrimaryAdminAuthorized(authHeader)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "Only primary Admin can clear all bookings."));
-        }
-        synchronized (siteWriteLock) {
-            txTemplate.executeWithoutResult(status -> {
-                bookingRepo.deleteAll();
-                SiteSettings s = settingsRepo.findById(1L).orElse(null);
-                if (s != null) {
-                    try {
-                        Map<String, Object> extras = readExtrasMap(s);
-                        extras.put("bookedDatesByRoom", new LinkedHashMap<>());
-                        s.setResidencyExtrasJson(mapper.writeValueAsString(extras));
-                        settingsRepo.save(s);
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-                }
-            });
-        }
-        invalidateSiteDataCache();
-        return ResponseEntity.noContent().build();
-    }
-
     @PostMapping("/bookings/aadhaar-photo")
     public ResponseEntity<?> uploadBookingAadhaarPhoto(@RequestParam("file") MultipartFile file) throws Exception {
         if (file == null || file.isEmpty()) {

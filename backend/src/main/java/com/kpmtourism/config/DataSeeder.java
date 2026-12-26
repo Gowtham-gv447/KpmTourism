@@ -21,6 +21,7 @@ public class DataSeeder implements CommandLineRunner {
     private final FacilityItemRepository facilityRepo;
     private final TourPackageRepository packageRepo;
     private final CustomTempleRepository templeRepo;
+    private final BookingRequestRepository bookingRepo;
     private final ObjectMapper mapper;
 
     @Value("${app.admin.username:gowthamvenkatgvplays447@gmail.com}")
@@ -39,6 +40,7 @@ public class DataSeeder implements CommandLineRunner {
             FacilityItemRepository facilityRepo,
             TourPackageRepository packageRepo,
             CustomTempleRepository templeRepo,
+            BookingRequestRepository bookingRepo,
             ObjectMapper mapper) {
         this.settingsRepo = settingsRepo;
         this.roomRepo = roomRepo;
@@ -46,6 +48,7 @@ public class DataSeeder implements CommandLineRunner {
         this.facilityRepo = facilityRepo;
         this.packageRepo = packageRepo;
         this.templeRepo = templeRepo;
+        this.bookingRepo = bookingRepo;
         this.mapper = mapper;
     }
 
@@ -80,6 +83,14 @@ public class DataSeeder implements CommandLineRunner {
             }
             if (changed) {
                 extras.put("security", sec);
+            }
+            if (!Boolean.TRUE.equals(extras.get("publicLaunchBookingsCleared"))) {
+                bookingRepo.deleteAll();
+                extras.put("bookedDatesByRoom", new LinkedHashMap<>());
+                extras.put("publicLaunchBookingsCleared", true);
+                changed = true;
+            }
+            if (changed) {
                 existing.setResidencyExtrasJson(mapper.writeValueAsString(extras));
                 settingsRepo.save(existing);
             }

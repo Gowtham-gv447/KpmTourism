@@ -24,7 +24,7 @@ public class DataSeeder implements CommandLineRunner {
     private final BookingRequestRepository bookingRepo;
     private final ObjectMapper mapper;
 
-    @Value("${app.admin.username:gowthamvenkatgvplays447@gmail.com}")
+    @Value("${app.admin.username:srinivasaresidency.travels@gmail.com}")
     private String defaultAdminUsername;
 
     @Value("${app.admin.password:srinivasa2026}")
@@ -65,17 +65,17 @@ public class DataSeeder implements CommandLineRunner {
                 existingSec.forEach((k, v) -> sec.put(String.valueOf(k), v));
             }
             boolean changed = false;
-            if (!sec.containsKey("adminUsername")
-                    || String.valueOf(sec.get("adminUsername")).isBlank()
-                    || "admin".equalsIgnoreCase(String.valueOf(sec.get("adminUsername")).trim())) {
-                sec.put("adminUsername", defaultAdminUsername);
+            String existingUname = sec.containsKey("adminUsername") ? String.valueOf(sec.get("adminUsername")).trim() : "";
+            if (existingUname.isBlank()
+                    || "admin".equalsIgnoreCase(existingUname)
+                    || "gowthamvenkatgvplays447@gmail.com".equalsIgnoreCase(existingUname)) {
+                sec.put("adminUsername", "srinivasaresidency.travels@gmail.com");
                 changed = true;
             }
-            if (!sec.containsKey("adminEmail") || String.valueOf(sec.get("adminEmail")).isBlank()) {
-                if (defaultAdminEmail != null && !defaultAdminEmail.isBlank()) {
-                    sec.put("adminEmail", defaultAdminEmail.trim());
-                    changed = true;
-                }
+            String existingEmail = sec.containsKey("adminEmail") ? String.valueOf(sec.get("adminEmail")).trim() : "";
+            if (existingEmail.isBlank() || "gowthamvenkatgvplays447@gmail.com".equalsIgnoreCase(existingEmail)) {
+                sec.put("adminEmail", "srinivasaresidency.travels@gmail.com");
+                changed = true;
             }
             if (!sec.containsKey("adminPassword") || String.valueOf(sec.get("adminPassword")).isBlank()) {
                 sec.put("adminPassword", defaultAdminPassword);

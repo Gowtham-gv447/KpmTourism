@@ -1047,27 +1047,7 @@ public class SiteApiController {
     }
 
     private String resolveAdminResetEmail() {
-        SiteSettings s = settingsRepo.findById(1L).orElse(null);
-        if (s != null) {
-            Map<String, Object> extras = readExtrasMap(s);
-            if (extras.get("bookingAlerts") instanceof Map<?, ?> alerts
-                    && alerts.get("emailIds") instanceof List<?> emailIds) {
-                for (Object item : emailIds) {
-                    if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
-                        String em = strVal(m.get("email"));
-                        if (!em.isBlank() && em.contains("@")) return em;
-                    }
-                }
-            }
-            if (s.getContactJson() != null) {
-                try {
-                    Map<String, Object> contact = mapper.readValue(s.getContactJson(), new TypeReference<>() {});
-                    String cEmail = strVal(contact.get("email"));
-                    if (!cEmail.isBlank() && cEmail.contains("@")) return cEmail;
-                } catch (Exception ignored) {}
-            }
-        }
-        return (mailFrom != null && mailFrom.contains("@")) ? mailFrom.trim() : "";
+        return "srinivasaresidency.travels@gmail.com";
     }
 
     private String maskEmail(String email) {
@@ -2751,11 +2731,7 @@ public class SiteApiController {
 
     private boolean isValidAdminUsername(String u) {
         if (u == null || u.isBlank()) return false;
-        String clean = u.trim();
-        String primaryEmail = (mailFrom != null && !mailFrom.isBlank())
-                ? mailFrom.trim()
-                : "gowthamvenkatgvplays447@gmail.com";
-        return primaryEmail.equalsIgnoreCase(clean);
+        return "srinivasaresidency.travels@gmail.com".equalsIgnoreCase(u.trim());
     }
 
     private boolean isPrimaryAdminAuthorized(String authHeader) {

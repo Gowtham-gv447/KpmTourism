@@ -267,7 +267,15 @@ public class SiteApiController {
             if (extras.containsKey("transportOptions")) transportOptions = extras.get("transportOptions");
             if (extras.containsKey("masterTemples")) masterTemples = extras.get("masterTemples");
             if (extras.containsKey("silkSareeOption")) silkSareeOption = extras.get("silkSareeOption");
-            if (extras.containsKey("bookingAlerts")) bookingAlerts = extras.get("bookingAlerts");
+            if (extras.get("bookingAlerts") instanceof Map<?, ?> rawBa) {
+                Map<String, Object> safeBa = new LinkedHashMap<>();
+                rawBa.forEach((k, v) -> safeBa.put(String.valueOf(k), v));
+                Object rawMetaTok = safeBa.remove("metaToken");
+                safeBa.put("metaTokenConfigured", rawMetaTok != null && !String.valueOf(rawMetaTok).isBlank());
+                bookingAlerts = safeBa;
+            } else if (extras.containsKey("bookingAlerts")) {
+                bookingAlerts = extras.get("bookingAlerts");
+            }
             if (extras.get("paymentSettings") instanceof Map<?, ?> rawPs) {
                 Map<String, Object> safePs = new LinkedHashMap<>();
                 rawPs.forEach((k, v) -> safePs.put(String.valueOf(k), v));
@@ -1252,7 +1260,23 @@ public class SiteApiController {
                     if (payload.containsKey("transportOptions")) extras.put("transportOptions", payload.get("transportOptions"));
                     if (payload.containsKey("masterTemples")) extras.put("masterTemples", payload.get("masterTemples"));
                     if (payload.containsKey("silkSareeOption")) extras.put("silkSareeOption", payload.get("silkSareeOption"));
-                    if (payload.containsKey("bookingAlerts")) extras.put("bookingAlerts", payload.get("bookingAlerts"));
+                    if (payload.get("bookingAlerts") instanceof Map<?, ?> incomingBa) {
+                        Map<String, Object> mergedBa = new LinkedHashMap<>();
+                        if (extras.get("bookingAlerts") instanceof Map<?, ?> existingBa) {
+                            existingBa.forEach((k, v) -> mergedBa.put(String.valueOf(k), v));
+                        }
+                        incomingBa.forEach((k, v) -> {
+                            String key = String.valueOf(k);
+                            if ("metaToken".equals(key)) {
+                                if (v != null && !String.valueOf(v).isBlank()) {
+                                    mergedBa.put(key, String.valueOf(v).trim());
+                                }
+                            } else if (!"metaTokenConfigured".equals(key)) {
+                                mergedBa.put(key, v);
+                            }
+                        });
+                        extras.put("bookingAlerts", mergedBa);
+                    }
                     if (payload.get("paymentSettings") instanceof Map<?, ?> incomingPs) {
                         Map<String, Object> mergedPs = new LinkedHashMap<>();
                         if (extras.get("paymentSettings") instanceof Map<?, ?> existingPs) {
@@ -2194,6 +2218,27 @@ public class SiteApiController {
 
             boolean waEnabled = Boolean.TRUE.equals(alerts.get("whatsappEnabled"));
             boolean emailEnabled = Boolean.TRUE.equals(alerts.get("emailEnabled"));
+            String metaPhoneId = strVal(alerts.get("metaPhoneId"));
+            String metaToken = strVal(alerts.get("metaToken"));
+            String metaTemplate = strVal(alerts.get("metaTemplate"));
+            if (metaTemplate.isBlank()) metaTemplate = "hello_world";
+            String metaLang = strVal(alerts.get("metaLang"));
+            if (metaLang.isBlank()) metaLang = "en_US";
+            boolean metaWaReady = !metaPhoneId.isBlank() && !metaToken.isBlank();
+
+            String rawNotesWa = saved.getNotes() != null ? saved.getNotes().trim() : "";
+            String checkOutWa = extractNoteField(rawNotesWa, "Check-out");
+            String dateLine = saved.getPreferredDate()
+                    + (!checkOutWa.isBlank() && !checkOutWa.equals(saved.getPreferredDate()) ? " to " + checkOutWa : "");
+            String totalStr = saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank()
+                    ? saved.getEstimatedTotal() : "-";
+            List<String> metaParams = List.of(
+                    "#" + saved.getId(),
+                    saved.getCustomerName() != null ? saved.getCustomerName() : "Guest",
+                    dateLine,
+                    saved.getExperience() != null ? saved.getExperience() : "Booking",
+                    totalStr
+            );
 
             if (waEnabled && alerts.get("whatsappNumbers") instanceof List<?> numbers) {
                 for (Object item : numbers) {
@@ -2201,10 +2246,6 @@ public class SiteApiController {
                         String num = strVal(m.get("number"));
                         String apiKey = strVal(m.get("apiKey"));
                         if (!num.isEmpty()) {
-                            String rawNotesWa = saved.getNotes() != null ? saved.getNotes().trim() : "";
-                            String checkOutWa = extractNoteField(rawNotesWa, "Check-out");
-                            String dateLine = saved.getPreferredDate()
-                                    + (!checkOutWa.isBlank() && !checkOutWa.equals(saved.getPreferredDate()) ? " to " + checkOutWa : "");
                             String msgText = "New Booking #" + saved.getId()
                                     + "\nName: " + saved.getCustomerName()
                                     + "\nPhone: " + saved.getPhone()
@@ -2215,7 +2256,14 @@ public class SiteApiController {
                                     + (saved.getAddons() != null && !saved.getAddons().isBlank() ? "\nAdd-ons: " + saved.getAddons() : "")
                                     + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
                             System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num + " | " + msgText.replace("\n", " | "));
-                            if (!apiKey.isEmpty()) {
+                            if (metaWaReady) {
+                                String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, num, metaTemplate, metaLang, metaParams);
+                                if (waErr == null) {
+                                    System.out.println("[BOOKING ALERT][WHATSAPP][META] Sent to " + num + " for Booking#" + saved.getId());
+                                } else {
+                                    System.err.println("[BOOKING ALERT][WHATSAPP][META][ERROR] To=" + num + " | " + waErr);
+                                }
+                            } else if (!apiKey.isEmpty()) {
                                 String waErr = sendCallMeBotWhatsApp(num, apiKey, msgText);
                                 if (waErr == null) {
                                     System.out.println("[BOOKING ALERT][WHATSAPP][CALLMEBOT] Sent to " + num + " for Booking#" + saved.getId());
@@ -2239,31 +2287,35 @@ public class SiteApiController {
                 }
             }
 
-            if (waEnabled && whatsappWebhookUrl != null && !whatsappWebhookUrl.isBlank()
-                    && saved.getPhone() != null && !saved.getPhone().isBlank()) {
+            if (waEnabled && saved.getPhone() != null && !saved.getPhone().isBlank()) {
                 String guestDigits = saved.getPhone().replaceAll("\\D", "");
                 if (guestDigits.length() == 10) guestDigits = "91" + guestDigits;
                 if (guestDigits.length() >= 10) {
-                    String rawNotesWa = saved.getNotes() != null ? saved.getNotes().trim() : "";
-                    String checkOutWa = extractNoteField(rawNotesWa, "Check-out");
-                    String dateLine = saved.getPreferredDate()
-                            + (!checkOutWa.isBlank() && !checkOutWa.equals(saved.getPreferredDate()) ? " to " + checkOutWa : "");
-                    String guestMsg = "Booking Confirmed #" + saved.getId() + " - Srinivasa Residency & Kanchi Tours\n"
-                            + "Name: " + saved.getCustomerName() + "\n"
-                            + "Date: " + dateLine + "\n"
-                            + "Room/Pkg: " + saved.getExperience()
-                            + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
-                    try {
-                        httpClient.send(
-                                HttpRequest.newBuilder()
-                                        .uri(URI.create(whatsappWebhookUrl))
-                                        .timeout(Duration.ofSeconds(10))
-                                        .header("Content-Type", "application/json")
-                                        .POST(HttpRequest.BodyPublishers.ofString(
-                                                mapper.writeValueAsString(Map.of("to", guestDigits, "message", guestMsg, "bookingId", saved.getId(), "recipientType", "GUEST"))))
-                                        .build(),
-                                HttpResponse.BodyHandlers.discarding());
-                    } catch (Exception ignored) {}
+                    if (metaWaReady) {
+                        String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, guestDigits, metaTemplate, metaLang, metaParams);
+                        if (waErr == null) {
+                            System.out.println("[BOOKING ALERT][WHATSAPP][META][GUEST] Sent to " + guestDigits + " for Booking#" + saved.getId());
+                        } else {
+                            System.err.println("[BOOKING ALERT][WHATSAPP][META][GUEST][ERROR] To=" + guestDigits + " | " + waErr);
+                        }
+                    } else if (whatsappWebhookUrl != null && !whatsappWebhookUrl.isBlank()) {
+                        String guestMsg = "Booking Confirmed #" + saved.getId() + " - Srinivasa Residency & Kanchi Tours\n"
+                                + "Name: " + saved.getCustomerName() + "\n"
+                                + "Date: " + dateLine + "\n"
+                                + "Room/Pkg: " + saved.getExperience()
+                                + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
+                        try {
+                            httpClient.send(
+                                    HttpRequest.newBuilder()
+                                            .uri(URI.create(whatsappWebhookUrl))
+                                            .timeout(Duration.ofSeconds(10))
+                                            .header("Content-Type", "application/json")
+                                            .POST(HttpRequest.BodyPublishers.ofString(
+                                                    mapper.writeValueAsString(Map.of("to", guestDigits, "message", guestMsg, "bookingId", saved.getId(), "recipientType", "GUEST"))))
+                                            .build(),
+                                    HttpResponse.BodyHandlers.discarding());
+                        } catch (Exception ignored) {}
+                    }
                 }
             }
 
@@ -2645,6 +2697,57 @@ public class SiteApiController {
         }
     }
 
+    private String sendMetaWhatsAppMessage(
+            String phoneNumberId,
+            String accessToken,
+            String toNumber,
+            String templateName,
+            String langCode,
+            List<String> bodyParams) {
+        if (phoneNumberId == null || phoneNumberId.isBlank() || accessToken == null || accessToken.isBlank()) {
+            return "Meta Phone Number ID and Access Token are required.";
+        }
+        String digits = toNumber == null ? "" : toNumber.replaceAll("\\D", "");
+        if (digits.length() == 10) digits = "91" + digits;
+        if (digits.length() < 10) {
+            return "Invalid WhatsApp number: " + toNumber;
+        }
+        String tpl = (templateName == null || templateName.isBlank()) ? "hello_world" : templateName.trim();
+        String lang = (langCode == null || langCode.isBlank()) ? "en_US" : langCode.trim();
+        try {
+            Map<String, Object> templateObj = new LinkedHashMap<>();
+            templateObj.put("name", tpl);
+            templateObj.put("language", Map.of("code", lang));
+            if (!"hello_world".equalsIgnoreCase(tpl) && bodyParams != null && !bodyParams.isEmpty()) {
+                List<Map<String, String>> params = new ArrayList<>();
+                for (String p : bodyParams) {
+                    params.add(Map.of("type", "text", "text", p != null ? p : "-"));
+                }
+                templateObj.put("components", List.of(Map.of("type", "body", "parameters", params)));
+            }
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("messaging_product", "whatsapp");
+            payload.put("to", digits);
+            payload.put("type", "template");
+            payload.put("template", templateObj);
+
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://graph.facebook.com/v22.0/" + URLEncoder.encode(phoneNumberId.trim(), StandardCharsets.UTF_8) + "/messages"))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Authorization", "Bearer " + accessToken.trim())
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return null;
+            }
+            return "Meta API HTTP " + resp.statusCode() + ": " + resp.body();
+        } catch (Exception ex) {
+            return ex.getMessage() != null ? ex.getMessage() : "Meta WhatsApp request failed";
+        }
+    }
+
     @PostMapping("/admin/booking-alerts/test-whatsapp")
     @SuppressWarnings("unchecked")
     public ResponseEntity<Map<String, Object>> sendTestAlertWhatsApp(
@@ -2653,6 +2756,11 @@ public class SiteApiController {
         if (!isAuthorized(authHeader)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Unauthorized"));
         }
+        String metaPhoneId = body != null ? strVal(body.get("metaPhoneId")) : "";
+        String metaToken = body != null ? strVal(body.get("metaToken")) : "";
+        String metaTemplate = body != null ? strVal(body.get("metaTemplate")) : "";
+        String metaLang = body != null ? strVal(body.get("metaLang")) : "";
+
         List<Map<String, String>> targets = new ArrayList<>();
         if (body != null && body.get("recipients") instanceof List<?> reqList) {
             for (Object item : reqList) {
@@ -2663,13 +2771,16 @@ public class SiteApiController {
                 }
             }
         }
-        if (targets.isEmpty()) {
-            try {
-                SiteSettings s = settingsRepo.findById(1L).orElse(null);
-                if (s != null && s.getResidencyExtrasJson() != null) {
-                    Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
-                    if (extras.get("bookingAlerts") instanceof Map<?, ?> alerts
-                            && alerts.get("whatsappNumbers") instanceof List<?> savedNums) {
+        try {
+            SiteSettings s = settingsRepo.findById(1L).orElse(null);
+            if (s != null && s.getResidencyExtrasJson() != null) {
+                Map<String, Object> extras = mapper.readValue(s.getResidencyExtrasJson(), new TypeReference<>() {});
+                if (extras.get("bookingAlerts") instanceof Map<?, ?> alerts) {
+                    if (metaPhoneId.isBlank()) metaPhoneId = strVal(alerts.get("metaPhoneId"));
+                    if (metaToken.isBlank()) metaToken = strVal(alerts.get("metaToken"));
+                    if (metaTemplate.isBlank()) metaTemplate = strVal(alerts.get("metaTemplate"));
+                    if (metaLang.isBlank()) metaLang = strVal(alerts.get("metaLang"));
+                    if (targets.isEmpty() && alerts.get("whatsappNumbers") instanceof List<?> savedNums) {
                         for (Object item : savedNums) {
                             if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
                                 String num = strVal(m.get("number"));
@@ -2679,16 +2790,21 @@ public class SiteApiController {
                         }
                     }
                 }
-            } catch (Exception ignored) {}
-        }
+            }
+        } catch (Exception ignored) {}
+
         if (targets.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Add at least one WhatsApp number with a CallMeBot API Key first."));
+            return ResponseEntity.badRequest().body(Map.of("error", "Add at least one WhatsApp number first."));
         }
+        boolean useMeta = !metaPhoneId.isBlank() && !metaToken.isBlank();
         List<String> sentTo = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         String testMsg = "Test WhatsApp Alert from Srinivasa Residency & Kanchi Tours Admin.\nBooking WhatsApp alerts are connected!";
+        List<String> testParams = List.of("#TEST", "Test Guest", "Today", "Room / Package", "₹ 2,500");
         for (Map<String, String> t : targets) {
-            String err = sendCallMeBotWhatsApp(t.get("number"), t.get("apiKey"), testMsg);
+            String err = useMeta
+                    ? sendMetaWhatsAppMessage(metaPhoneId, metaToken, t.get("number"), metaTemplate, metaLang, testParams)
+                    : sendCallMeBotWhatsApp(t.get("number"), t.get("apiKey"), testMsg);
             if (err == null) sentTo.add(t.get("number"));
             else errors.add(t.get("number") + ": " + err);
         }

@@ -5047,6 +5047,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (waEl) waEl.checked = ba.whatsappEnabled;
     if (emEl) emEl.checked = ba.emailEnabled;
     if (exEl) exEl.value = ba.excelLink || "";
+    const metaPhoneEl = document.getElementById("alertWaMetaPhoneId");
+    const metaTokenEl = document.getElementById("alertWaMetaToken");
+    const metaTplEl = document.getElementById("alertWaMetaTemplate");
+    const metaLangEl = document.getElementById("alertWaMetaLang");
+    if (metaPhoneEl) metaPhoneEl.value = ba.metaPhoneId || "";
+    if (metaTokenEl) {
+      metaTokenEl.value = "";
+      metaTokenEl.placeholder = ba.metaTokenConfigured
+        ? "•••••••• (Saved securely on server — leave blank to keep)"
+        : "Paste Meta WhatsApp Access Token (kept private)";
+    }
+    if (metaTplEl) metaTplEl.value = ba.metaTemplate || "hello_world";
+    if (metaLangEl) metaLangEl.value = ba.metaLang || "en_US";
     if (feedEl) {
       const origin = window.location.origin;
       feedEl.value = `${API_BASE_URL || origin}/api/bookings/live-feed.csv?key=kpm-live-2026`;
@@ -5368,6 +5381,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (waEl) ba.whatsappEnabled = waEl.checked;
     if (emEl) ba.emailEnabled = emEl.checked;
     if (exEl) ba.excelLink = exEl.value.trim();
+    const metaPhoneEl = document.getElementById("alertWaMetaPhoneId");
+    const metaTokenEl = document.getElementById("alertWaMetaToken");
+    const metaTplEl = document.getElementById("alertWaMetaTemplate");
+    const metaLangEl = document.getElementById("alertWaMetaLang");
+    if (metaPhoneEl) ba.metaPhoneId = metaPhoneEl.value.trim();
+    if (metaTokenEl) {
+      const tok = metaTokenEl.value.trim();
+      if (tok) ba.metaToken = tok;
+      else delete ba.metaToken;
+    }
+    if (metaTplEl) ba.metaTemplate = metaTplEl.value.trim() || "hello_world";
+    if (metaLangEl) ba.metaLang = metaLangEl.value.trim() || "en_US";
   }
 
   document.getElementById("alertWaEnabled")?.addEventListener("change", () => {
@@ -5381,6 +5406,12 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("alertExcelLinkInput")?.addEventListener("input", () => {
     collectBookingAlerts();
     setUnsavedChanges(true);
+  });
+  ["alertWaMetaPhoneId", "alertWaMetaToken", "alertWaMetaTemplate", "alertWaMetaLang"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", () => {
+      collectBookingAlerts();
+      setUnsavedChanges(true);
+    });
   });
 
   document.getElementById("alertWaNewInput")?.addEventListener("keydown", (e) => {
@@ -5437,7 +5468,13 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json",
           Authorization: sessionStorage.getItem(AUTH_HEADER_KEY) || "",
         },
-        body: JSON.stringify({ recipients }),
+        body: JSON.stringify({
+          recipients,
+          metaPhoneId: (document.getElementById("alertWaMetaPhoneId")?.value || "").trim(),
+          metaToken: (document.getElementById("alertWaMetaToken")?.value || "").trim(),
+          metaTemplate: (document.getElementById("alertWaMetaTemplate")?.value || "").trim(),
+          metaLang: (document.getElementById("alertWaMetaLang")?.value || "").trim(),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

@@ -868,12 +868,30 @@
                   </label>
                 </summary>
                 <div class="alert-channel-body">
+                  <div class="grid-2" style="margin-bottom:10px;">
+                    <label class="field">
+                      <span>Meta Phone Number ID (Official Cloud API)</span>
+                      <input type="text" id="alertWaMetaPhoneId" placeholder="e.g. 1574348299087341" />
+                    </label>
+                    <label class="field">
+                      <span>Meta Access Token</span>
+                      <input type="password" id="alertWaMetaToken" placeholder="Paste Meta WhatsApp Access Token (kept private)" autocomplete="new-password" />
+                    </label>
+                    <label class="field">
+                      <span>Template Name</span>
+                      <input type="text" id="alertWaMetaTemplate" placeholder="hello_world or booking_confirmation" />
+                    </label>
+                    <label class="field">
+                      <span>Template Language Code</span>
+                      <input type="text" id="alertWaMetaLang" placeholder="en_US" />
+                    </label>
+                  </div>
                   <p class="helper-text" style="margin-bottom:8px; font-size:12px;">
-                    <strong>Free CallMeBot Setup:</strong> Save <code>+34 644 71 98 38</code> in WhatsApp, send <code>I allow callmebot to send me messages</code>, then paste your API Key below.
+                    <strong>Admin WhatsApp Numbers:</strong> Add all admin numbers below (for Official Meta API, CallMeBot API Key is optional). Guest bookings also notify the customer's phone when Meta Cloud API is active.
                   </p>
                   <div class="alert-add-row" style="flex-wrap:wrap;">
                     <input type="text" id="alertWaNewInput" placeholder="WhatsApp number (e.g. +91 98765 43210)" style="flex:1.2; min-width:180px;" />
-                    <input type="text" id="alertWaApiKeyInput" placeholder="CallMeBot API Key (e.g. 123456)" style="flex:1; min-width:150px;" />
+                    <input type="text" id="alertWaApiKeyInput" placeholder="CallMeBot API Key (optional)" style="flex:1; min-width:150px;" />
                     <button type="button" id="alertWaAddBtn" class="btn btn-maroon btn-sm">+ Add Number</button>
                     <button type="button" id="alertWaTestBtn" class="btn btn-outline btn-sm">Send Test WhatsApp</button>
                   </div>

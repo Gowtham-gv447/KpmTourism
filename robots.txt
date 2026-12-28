@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /moved.html
+
+Sitemap: https://srinivasaresidencyandtravels.in/sitemap.xml

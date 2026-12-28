@@ -2239,11 +2239,39 @@ public class SiteApiController {
                 }
             }
 
+            if (waEnabled && whatsappWebhookUrl != null && !whatsappWebhookUrl.isBlank()
+                    && saved.getPhone() != null && !saved.getPhone().isBlank()) {
+                String guestDigits = saved.getPhone().replaceAll("\\D", "");
+                if (guestDigits.length() == 10) guestDigits = "91" + guestDigits;
+                if (guestDigits.length() >= 10) {
+                    String rawNotesWa = saved.getNotes() != null ? saved.getNotes().trim() : "";
+                    String checkOutWa = extractNoteField(rawNotesWa, "Check-out");
+                    String dateLine = saved.getPreferredDate()
+                            + (!checkOutWa.isBlank() && !checkOutWa.equals(saved.getPreferredDate()) ? " to " + checkOutWa : "");
+                    String guestMsg = "Booking Confirmed #" + saved.getId() + " - Srinivasa Residency & Kanchi Tours\n"
+                            + "Name: " + saved.getCustomerName() + "\n"
+                            + "Date: " + dateLine + "\n"
+                            + "Room/Pkg: " + saved.getExperience()
+                            + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
+                    try {
+                        httpClient.send(
+                                HttpRequest.newBuilder()
+                                        .uri(URI.create(whatsappWebhookUrl))
+                                        .timeout(Duration.ofSeconds(10))
+                                        .header("Content-Type", "application/json")
+                                        .POST(HttpRequest.BodyPublishers.ofString(
+                                                mapper.writeValueAsString(Map.of("to", guestDigits, "message", guestMsg, "bookingId", saved.getId(), "recipientType", "GUEST"))))
+                                        .build(),
+                                HttpResponse.BodyHandlers.discarding());
+                    } catch (Exception ignored) {}
+                }
+            }
+
             Set<String> recipientEmails = new LinkedHashSet<>();
             String rawNotes = saved.getNotes() != null ? saved.getNotes().trim() : "";
             Matcher guestEmailMatcher = Pattern.compile("(?:^|\\|\\s*)Email:\\s*([^|]+)", Pattern.CASE_INSENSITIVE).matcher(rawNotes);
             String primaryGuestEmail = guestEmailMatcher.find() ? guestEmailMatcher.group(1).trim() : "";
-            if (!primaryGuestEmail.isEmpty() && primaryGuestEmail.contains("@")) {
+            if (primaryGuestEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
                 recipientEmails.add(primaryGuestEmail);
             }
 
@@ -2251,7 +2279,7 @@ public class SiteApiController {
                 for (Object item : emails) {
                     if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
                         String email = strVal(m.get("email"));
-                        if (!email.isEmpty() && email.contains("@")) {
+                        if (email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
                             recipientEmails.add(email);
                         }
                     }

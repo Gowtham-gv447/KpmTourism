@@ -2232,11 +2232,34 @@ public class SiteApiController {
                     + (!checkOutWa.isBlank() && !checkOutWa.equals(saved.getPreferredDate()) ? " to " + checkOutWa : "");
             String totalStr = saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank()
                     ? saved.getEstimatedTotal() : "-";
+            String bookedDateStr = DateTimeFormatter.ofPattern("dd-MM-yyyy hh:mm a", Locale.ENGLISH)
+                    .withZone(ZoneId.of("Asia/Kolkata"))
+                    .format(saved.getCreatedAt() != null ? saved.getCreatedAt() : java.time.Instant.now());
+            String bookingTypeLabel = "RESIDENCY".equalsIgnoreCase(saved.getBookingType())
+                    ? "Room Booking"
+                    : "Tour Package Booking";
+            String roomOrPkgStr = (saved.getRoomName() != null && !saved.getRoomName().isBlank())
+                    ? saved.getRoomName().trim()
+                    : (saved.getExperience() != null && !saved.getExperience().isBlank() ? saved.getExperience().trim() : "Booking");
+            if (saved.getAcMode() != null && !saved.getAcMode().isBlank() && !roomOrPkgStr.contains(saved.getAcMode())) {
+                roomOrPkgStr = roomOrPkgStr + " (" + saved.getAcMode().trim() + ")";
+            }
+            String totalRoomsStr = "RESIDENCY".equalsIgnoreCase(saved.getBookingType())
+                    ? String.valueOf(saved.getRoomCount() != null && saved.getRoomCount() > 0 ? saved.getRoomCount() : 1)
+                    : "N/A";
+            String guestDetailsStr = buildMetaGuestSummary(saved, rawNotesWa);
+            String mapLocationUrl = resolveResidencyMapUrl(s);
+            String invoicePdfUrl = buildSignedInvoicePdfUrl(saved.getId());
+
             List<String> metaParams = List.of(
-                    saved.getCustomerName() != null && !saved.getCustomerName().isBlank() ? saved.getCustomerName() : "Guest",
+                    bookedDateStr,
                     dateLine,
-                    saved.getExperience() != null && !saved.getExperience().isBlank() ? saved.getExperience() : "Booking",
-                    totalStr
+                    bookingTypeLabel,
+                    roomOrPkgStr,
+                    totalRoomsStr,
+                    totalStr,
+                    guestDetailsStr,
+                    mapLocationUrl
             );
 
             if (waEnabled && alerts.get("whatsappNumbers") instanceof List<?> numbers) {
@@ -2256,7 +2279,7 @@ public class SiteApiController {
                                     + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
                             System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num + " | " + msgText.replace("\n", " | "));
                             if (metaWaReady) {
-                                String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, num, metaTemplate, metaLang, metaParams);
+                                String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, num, metaTemplate, metaLang, metaParams, invoicePdfUrl, "Booking-Invoice.pdf");
                                 if (waErr == null) {
                                     System.out.println("[BOOKING ALERT][WHATSAPP][META] Sent to " + num + " for Booking#" + saved.getId());
                                 } else {
@@ -2291,7 +2314,7 @@ public class SiteApiController {
                 if (guestDigits.length() == 10) guestDigits = "91" + guestDigits;
                 if (guestDigits.length() >= 10) {
                     if (metaWaReady) {
-                        String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, guestDigits, metaTemplate, metaLang, metaParams);
+                        String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, guestDigits, metaTemplate, metaLang, metaParams, invoicePdfUrl, "Booking-Invoice.pdf");
                         if (waErr == null) {
                             System.out.println("[BOOKING ALERT][WHATSAPP][META][GUEST] Sent to " + guestDigits + " for Booking#" + saved.getId());
                         } else {
@@ -2696,13 +2719,103 @@ public class SiteApiController {
         }
     }
 
+    private String sanitizeMetaParam(String raw) {
+        if (raw == null) return "-";
+        String cleaned = raw.replaceAll("[\\r\\n\\t]+", " ").replaceAll("\\s{2,}", " ").trim();
+        return cleaned.isEmpty() ? "-" : (cleaned.length() > 900 ? cleaned.substring(0, 897) + "..." : cleaned);
+    }
+
+    private String buildMetaGuestSummary(BookingRequest saved, String rawNotes) {
+        List<String> parts = new ArrayList<>();
+        String name = saved.getCustomerName() != null ? saved.getCustomerName().trim() : "";
+        String phone = saved.getPhone() != null ? saved.getPhone().trim() : "";
+        String email = extractNoteField(rawNotes, "Email");
+        String address = extractNoteField(rawNotes, "Address");
+        StringBuilder primary = new StringBuilder();
+        if (!name.isEmpty()) primary.append(name);
+        if (!phone.isEmpty()) primary.append(primary.length() > 0 ? " (" + phone + ")" : phone);
+        if (!email.isEmpty()) primary.append(", ").append(email);
+        if (!address.isEmpty()) primary.append(", ").append(address);
+        if (primary.length() > 0) parts.add("Primary: " + primary);
+
+        Matcher gm = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(rawNotes != null ? rawNotes : "");
+        if (gm.find()) {
+            String guestsText = gm.group(1).trim();
+            if (!guestsText.isEmpty()) parts.add("Guests: " + guestsText);
+        }
+        return sanitizeMetaParam(String.join(" | ", parts));
+    }
+
+    private String resolveResidencyMapUrl(SiteSettings s) {
+        try {
+            if (s != null && s.getContactJson() != null) {
+                Map<String, Object> c = mapper.readValue(s.getContactJson(), new TypeReference<>() {});
+                String mapUrl = strVal(c.get("mapUrl"));
+                if (!mapUrl.isBlank() && mapUrl.startsWith("http")) return mapUrl.trim();
+                String addr = strVal(c.get("address"));
+                if (!addr.isBlank()) {
+                    return "https://maps.google.com/?q=" + URLEncoder.encode(addr.trim(), StandardCharsets.UTF_8);
+                }
+            }
+        } catch (Exception ignored) {}
+        return "https://maps.google.com/?q=Srinivasa+Residency+Kanchipuram";
+    }
+
+    private String buildSignedInvoicePdfUrl(Long bookingId) {
+        long id = bookingId != null ? bookingId : 0L;
+        try {
+            String sig = hmacSha256Hex("invoice:" + id, excelFeedKey);
+            return "https://srinivasaresidencyandtravels.in/api/bookings/" + id + "/invoice.pdf?token=" + sig;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @GetMapping(value = "/bookings/{id}/invoice.pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> downloadSignedBookingInvoicePdf(
+            @PathVariable Long id,
+            @RequestParam("token") String token) throws Exception {
+        String expected = hmacSha256Hex("invoice:" + id, excelFeedKey);
+        if (token == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), token.trim().getBytes(StandardCharsets.UTF_8))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        SiteSettings settings = settingsRepo.findById(1L).orElse(null);
+        BookingRequest booking;
+        if (id == 0L) {
+            booking = new BookingRequest();
+            booking.setId(0L);
+            booking.setBookingType("RESIDENCY");
+            booking.setCustomerName("Sample Guest");
+            booking.setPhone("+91 98765 43210");
+            booking.setPreferredDate("29-12-2026");
+            booking.setRoomName("Room 1");
+            booking.setExperience("Room 1");
+            booking.setAcMode("AC");
+            booking.setRoomCount(1);
+            booking.setGuestCount(2);
+            booking.setEstimatedTotal("Rs. 2,500");
+            booking.setStatus("Confirmed");
+            booking.setCreatedAt(java.time.Instant.now());
+        } else {
+            booking = bookingRepo.findById(id).orElse(null);
+            if (booking == null) return ResponseEntity.notFound().build();
+        }
+        byte[] pdf = buildBookingInvoicePdf(booking, settings);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"Booking-Invoice.pdf\"")
+                .body(pdf);
+    }
+
     private String sendMetaWhatsAppMessage(
             String phoneNumberId,
             String accessToken,
             String toNumber,
             String templateName,
             String langCode,
-            List<String> bodyParams) {
+            List<String> bodyParams,
+            String documentUrl,
+            String documentFilename) {
         if (phoneNumberId == null || phoneNumberId.isBlank() || accessToken == null || accessToken.isBlank()) {
             return "Meta Phone Number ID and Access Token are required.";
         }
@@ -2717,12 +2830,27 @@ public class SiteApiController {
             Map<String, Object> templateObj = new LinkedHashMap<>();
             templateObj.put("name", tpl);
             templateObj.put("language", Map.of("code", lang));
-            if (!"hello_world".equalsIgnoreCase(tpl) && bodyParams != null && !bodyParams.isEmpty()) {
-                List<Map<String, String>> params = new ArrayList<>();
-                for (String p : bodyParams) {
-                    params.add(Map.of("type", "text", "text", p != null ? p : "-"));
+            if (!"hello_world".equalsIgnoreCase(tpl)) {
+                List<Map<String, Object>> components = new ArrayList<>();
+                if (documentUrl != null && !documentUrl.isBlank()) {
+                    Map<String, Object> docObj = new LinkedHashMap<>();
+                    docObj.put("link", documentUrl);
+                    docObj.put("filename", (documentFilename != null && !documentFilename.isBlank()) ? documentFilename : "Booking-Invoice.pdf");
+                    components.add(Map.of(
+                            "type", "header",
+                            "parameters", List.of(Map.of("type", "document", "document", docObj))
+                    ));
                 }
-                templateObj.put("components", List.of(Map.of("type", "body", "parameters", params)));
+                if (bodyParams != null && !bodyParams.isEmpty()) {
+                    List<Map<String, String>> params = new ArrayList<>();
+                    for (String p : bodyParams) {
+                        params.add(Map.of("type", "text", "text", sanitizeMetaParam(p)));
+                    }
+                    components.add(Map.of("type", "body", "parameters", params));
+                }
+                if (!components.isEmpty()) {
+                    templateObj.put("components", components);
+                }
             }
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("messaging_product", "whatsapp");
@@ -2799,10 +2927,21 @@ public class SiteApiController {
         List<String> sentTo = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         String testMsg = "Test WhatsApp Alert from Srinivasa Residency & Kanchi Tours Admin.\nBooking WhatsApp alerts are connected!";
-        List<String> testParams = List.of("Test Guest", "Today", "Room / Package", "Rs. 2,500");
+        SiteSettings testSettings = settingsRepo.findById(1L).orElse(null);
+        List<String> testParams = List.of(
+                DateTimeFormatter.ofPattern("dd-MM-yyyy hh:mm a", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata")).format(java.time.Instant.now()),
+                "29-12-2026 to 30-12-2026",
+                "Room Booking",
+                "Room 1 & Room 3 (AC)",
+                "2",
+                "Rs. 5,000",
+                "Primary: Test Guest (+91 98765 43210)",
+                resolveResidencyMapUrl(testSettings)
+        );
+        String testPdfUrl = buildSignedInvoicePdfUrl(0L);
         for (Map<String, String> t : targets) {
             String err = useMeta
-                    ? sendMetaWhatsAppMessage(metaPhoneId, metaToken, t.get("number"), metaTemplate, metaLang, testParams)
+                    ? sendMetaWhatsAppMessage(metaPhoneId, metaToken, t.get("number"), metaTemplate, metaLang, testParams, testPdfUrl, "Booking-Invoice.pdf")
                     : sendCallMeBotWhatsApp(t.get("number"), t.get("apiKey"), testMsg);
             if (err == null) sentTo.add(t.get("number"));
             else errors.add(t.get("number") + ": " + err);

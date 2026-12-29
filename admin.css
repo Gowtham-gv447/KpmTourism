@@ -1568,9 +1568,20 @@ button {
   pointer-events: auto;
 }
 
-/* Fit Customer Bookings table cleanly without horizontal scroll */
+/* Fit Customer Bookings table cleanly without horizontal scroll; scroll only table body */
 #bookingsEditor.bookings-table-wrap {
+  max-height: calc(100vh - 280px);
+  min-height: 260px;
+  overflow-y: auto;
   overflow-x: hidden;
+}
+
+#bookingsEditor .bookings-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--bg-cream);
+  box-shadow: inset 0 -1px 0 var(--border-cream);
 }
 
 #bookingsEditor .bookings-table {

@@ -2233,10 +2233,9 @@ public class SiteApiController {
             String totalStr = saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank()
                     ? saved.getEstimatedTotal() : "-";
             List<String> metaParams = List.of(
-                    "#" + saved.getId(),
-                    saved.getCustomerName() != null ? saved.getCustomerName() : "Guest",
+                    saved.getCustomerName() != null && !saved.getCustomerName().isBlank() ? saved.getCustomerName() : "Guest",
                     dateLine,
-                    saved.getExperience() != null ? saved.getExperience() : "Booking",
+                    saved.getExperience() != null && !saved.getExperience().isBlank() ? saved.getExperience() : "Booking",
                     totalStr
             );
 
@@ -2800,7 +2799,7 @@ public class SiteApiController {
         List<String> sentTo = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         String testMsg = "Test WhatsApp Alert from Srinivasa Residency & Kanchi Tours Admin.\nBooking WhatsApp alerts are connected!";
-        List<String> testParams = List.of("#TEST", "Test Guest", "Today", "Room / Package", "₹ 2,500");
+        List<String> testParams = List.of("Test Guest", "Today", "Room / Package", "Rs. 2,500");
         for (Map<String, String> t : targets) {
             String err = useMeta
                     ? sendMetaWhatsAppMessage(metaPhoneId, metaToken, t.get("number"), metaTemplate, metaLang, testParams)

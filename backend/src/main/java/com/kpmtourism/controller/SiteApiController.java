@@ -2262,6 +2262,9 @@ public class SiteApiController {
                     mapLocationUrl
             );
 
+            byte[] invoicePdfBytes = buildBookingInvoicePdf(saved, s);
+            String metaMediaId = metaWaReady ? uploadMetaMediaPdf(metaPhoneId, metaToken, invoicePdfBytes, "Booking-Invoice.pdf") : null;
+
             if (waEnabled && alerts.get("whatsappNumbers") instanceof List<?> numbers) {
                 for (Object item : numbers) {
                     if (item instanceof Map<?, ?> m && !Boolean.FALSE.equals(m.get("enabled"))) {
@@ -2279,7 +2282,7 @@ public class SiteApiController {
                                     + (saved.getEstimatedTotal() != null && !saved.getEstimatedTotal().isBlank() ? "\nTotal: " + saved.getEstimatedTotal() : "");
                             System.out.println("[BOOKING ALERT][WHATSAPP] To=" + num + " | " + msgText.replace("\n", " | "));
                             if (metaWaReady) {
-                                String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, num, metaTemplate, metaLang, metaParams, invoicePdfUrl, "Booking-Invoice.pdf");
+                                String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, num, metaTemplate, metaLang, metaParams, metaMediaId != null ? metaMediaId : invoicePdfUrl, "Booking-Invoice.pdf", metaMediaId != null);
                                 if (waErr == null) {
                                     System.out.println("[BOOKING ALERT][WHATSAPP][META] Sent to " + num + " for Booking#" + saved.getId());
                                 } else {
@@ -2314,7 +2317,7 @@ public class SiteApiController {
                 if (guestDigits.length() == 10) guestDigits = "91" + guestDigits;
                 if (guestDigits.length() >= 10) {
                     if (metaWaReady) {
-                        String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, guestDigits, metaTemplate, metaLang, metaParams, invoicePdfUrl, "Booking-Invoice.pdf");
+                        String waErr = sendMetaWhatsAppMessage(metaPhoneId, metaToken, guestDigits, metaTemplate, metaLang, metaParams, metaMediaId != null ? metaMediaId : invoicePdfUrl, "Booking-Invoice.pdf", metaMediaId != null);
                         if (waErr == null) {
                             System.out.println("[BOOKING ALERT][WHATSAPP][META][GUEST] Sent to " + guestDigits + " for Booking#" + saved.getId());
                         } else {
@@ -2807,6 +2810,51 @@ public class SiteApiController {
                 .body(pdf);
     }
 
+    private String uploadMetaMediaPdf(String phoneNumberId, String accessToken, byte[] pdfBytes, String filename) {
+        if (phoneNumberId == null || phoneNumberId.isBlank() || accessToken == null || accessToken.isBlank()
+                || pdfBytes == null || pdfBytes.length == 0) {
+            return null;
+        }
+        try {
+            String boundary = "----KpmMetaBoundary" + System.currentTimeMillis();
+            String safeName = (filename != null && !filename.isBlank()) ? filename : "Booking-Invoice.pdf";
+            String part1 = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"messaging_product\"\r\n\r\n"
+                    + "whatsapp\r\n"
+                    + "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"type\"\r\n\r\n"
+                    + "application/pdf\r\n"
+                    + "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"" + safeName + "\"\r\n"
+                    + "Content-Type: application/pdf\r\n\r\n";
+            String part2 = "\r\n--" + boundary + "--\r\n";
+            byte[] p1 = part1.getBytes(StandardCharsets.UTF_8);
+            byte[] p2 = part2.getBytes(StandardCharsets.UTF_8);
+            byte[] bodyBytes = new byte[p1.length + pdfBytes.length + p2.length];
+            System.arraycopy(p1, 0, bodyBytes, 0, p1.length);
+            System.arraycopy(pdfBytes, 0, bodyBytes, p1.length, pdfBytes.length);
+            System.arraycopy(p2, 0, bodyBytes, p1.length + pdfBytes.length, p2.length);
+
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://graph.facebook.com/v22.0/" + URLEncoder.encode(phoneNumberId.trim(), StandardCharsets.UTF_8) + "/media"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Authorization", "Bearer " + accessToken.trim())
+                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(bodyBytes))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                Map<String, Object> obj = mapper.readValue(resp.body(), new TypeReference<>() {});
+                String id = strVal(obj.get("id"));
+                return id.isBlank() ? null : id;
+            }
+            System.err.println("[META MEDIA UPLOAD ERROR] HTTP " + resp.statusCode() + ": " + resp.body());
+        } catch (Exception ex) {
+            System.err.println("[META MEDIA UPLOAD ERROR] " + ex.getMessage());
+        }
+        return null;
+    }
+
     private String sendMetaWhatsAppMessage(
             String phoneNumberId,
             String accessToken,
@@ -2814,8 +2862,9 @@ public class SiteApiController {
             String templateName,
             String langCode,
             List<String> bodyParams,
-            String documentUrl,
-            String documentFilename) {
+            String documentRef,
+            String documentFilename,
+            boolean isMediaId) {
         if (phoneNumberId == null || phoneNumberId.isBlank() || accessToken == null || accessToken.isBlank()) {
             return "Meta Phone Number ID and Access Token are required.";
         }
@@ -2832,9 +2881,9 @@ public class SiteApiController {
             templateObj.put("language", Map.of("code", lang));
             if (!"hello_world".equalsIgnoreCase(tpl)) {
                 List<Map<String, Object>> components = new ArrayList<>();
-                if (documentUrl != null && !documentUrl.isBlank()) {
+                if (documentRef != null && !documentRef.isBlank()) {
                     Map<String, Object> docObj = new LinkedHashMap<>();
-                    docObj.put("link", documentUrl);
+                    docObj.put(isMediaId ? "id" : "link", documentRef);
                     docObj.put("filename", (documentFilename != null && !documentFilename.isBlank()) ? documentFilename : "Booking-Invoice.pdf");
                     components.add(Map.of(
                             "type", "header",
@@ -2939,9 +2988,28 @@ public class SiteApiController {
                 resolveResidencyMapUrl(testSettings)
         );
         String testPdfUrl = buildSignedInvoicePdfUrl(0L);
+        String testMediaId = null;
+        if (useMeta) {
+            BookingRequest sampleBooking = new BookingRequest();
+            sampleBooking.setId(0L);
+            sampleBooking.setBookingType("RESIDENCY");
+            sampleBooking.setCustomerName("Sample Guest");
+            sampleBooking.setPhone("+91 98765 43210");
+            sampleBooking.setPreferredDate("29-12-2026");
+            sampleBooking.setRoomName("Room 1");
+            sampleBooking.setExperience("Room 1");
+            sampleBooking.setAcMode("AC");
+            sampleBooking.setRoomCount(1);
+            sampleBooking.setGuestCount(2);
+            sampleBooking.setEstimatedTotal("Rs. 2,500");
+            sampleBooking.setStatus("Confirmed");
+            sampleBooking.setCreatedAt(java.time.Instant.now());
+            byte[] samplePdf = buildBookingInvoicePdf(sampleBooking, testSettings);
+            testMediaId = uploadMetaMediaPdf(metaPhoneId, metaToken, samplePdf, "Booking-Invoice.pdf");
+        }
         for (Map<String, String> t : targets) {
             String err = useMeta
-                    ? sendMetaWhatsAppMessage(metaPhoneId, metaToken, t.get("number"), metaTemplate, metaLang, testParams, testPdfUrl, "Booking-Invoice.pdf")
+                    ? sendMetaWhatsAppMessage(metaPhoneId, metaToken, t.get("number"), metaTemplate, metaLang, testParams, testMediaId != null ? testMediaId : testPdfUrl, "Booking-Invoice.pdf", testMediaId != null)
                     : sendCallMeBotWhatsApp(t.get("number"), t.get("apiKey"), testMsg);
             if (err == null) sentTo.add(t.get("number"));
             else errors.add(t.get("number") + ": " + err);

@@ -208,10 +208,10 @@
               <div class="residency-split">
                 <!-- LEFT: Expandable Package Accordion + Custom Package -->
                 <div class="room-accordion-col">
-                  <div id="silkSareeSpotlightMount"></div>
                   <div class="room-accordion-list" id="tourAccordionList">
                     <!-- Rendered dynamically by script.js -->
                   </div>
+                  <div id="silkSareeSpotlightMount"></div>
                 </div>
 
                 <!-- RIGHT: Top (Temple Photo Carousel) + Bottom (Covered Temples & Package Amount) -->
@@ -242,8 +242,8 @@
                     <div class="price-breakdown-list" id="tourBreakdownList">
                       <!-- Package inclusions & summary -->
                     </div>
-                    <div class="room-booking-footer">
-                      <div>
+                    <div class="room-booking-footer" id="tourBookingFooter">
+                      <div id="tourAmountBlock">
                         <p class="price-label">Package Amount</p>
                         <p class="package-price-value" id="tourSelectedPrice">₹ 1,499</p>
                         <p class="price-unit" id="tourSelectedMeta">The Sacred City Escape · per person</p>
@@ -252,6 +252,12 @@
                       <button type="button" class="btn btn-maroon" id="bookTourBtn">
                         <span>Book Package  ↗</span>
                       </button>
+                      <a href="tel:+918248255624" class="btn btn-maroon tour-saree-contact-btn" id="tourSareeContactBtn" hidden>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                        </svg>
+                        <span id="tourSareeContactText">Contact</span>
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -482,7 +488,7 @@
       </div>
       <div class="legal-modal-body" id="legalPrivacyBody">
         <h3>1. Information We Collect</h3>
-        <p>When you submit a room or tour booking inquiry, we collect your Name, Age, Gender (for tours), Phone/WhatsApp Number, Email ID, Residential Address, travel/stay dates, and Government ID details (Aadhaar, Driving License, Voter ID, or Passport &amp; ID proof photo for check-in verification). For site security and traffic analytics, we also record device type and a masked visitor IP address on page visits.</p>
+        <p>When you submit a room or tour booking inquiry, we collect your Name, Age, Gender (for tours), Phone/WhatsApp Number, Email ID, Residential Address, travel/stay dates, and Government ID details (Passport, Aadhaar, or Driving License &amp; ID proof photo for check-in verification). For site security and traffic analytics, we also record device type and a masked visitor IP address on page visits.</p>
         <h3>2. Payment Information Privacy</h3>
         <p>We do <strong>not</strong> store your full Debit/Credit Card numbers, CVV, or UPI PIN on our servers. Only your selected payment method, payable amount, payment status, and UPI/bank transaction reference number (UTR) are recorded for booking confirmation and reconciliation.</p>
         <h3>3. How We Use Your Information</h3>
@@ -494,7 +500,7 @@
       </div>
       <div class="legal-modal-body" id="legalTermsBody" hidden>
         <h3>1. Guest Verification &amp; Check-in</h3>
-        <p>Valid Government-issued photo ID (Aadhaar Card, Driving License, Voter ID, or Passport) is mandatory for all adult guests at the time of Residency check-in.</p>
+        <p>Valid Government-issued photo ID (Passport, Aadhaar Card, or Driving License) is mandatory for all adult guests at the time of Residency check-in.</p>
         <h3>2. Pricing, Payments &amp; RBI Compliance</h3>
         <p>All displayed prices are in Indian Rupees (INR) and reflect your selected room/package, transport mode (per day), trip duration, and optional add-ons. Accepted payment modes (UPI, Card, NetBanking, or Pay at Property) are shown clearly before final confirmation.</p>
         <h3>3. Cancellation &amp; Refund Policy (Consumer Protection Rules, 2020)</h3>
@@ -506,6 +512,37 @@
       </div>
       <div class="legal-modal-foot">
         <button type="button" class="btn btn-maroon btn-sm" id="legalModalOkBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Policy Confirmation Modal -->
+  <div id="roomPolicyModal" class="user-crop-backdrop" hidden>
+    <div class="user-crop-dialog room-policy-dialog" role="dialog" aria-modal="true" aria-labelledby="roomPolicyTitle">
+      <div class="legal-modal-head">
+        <div>
+          <p class="eyebrow" style="margin-bottom:2px;">SRINIVASA RESIDENCY</p>
+          <h2 id="roomPolicyTitle" style="margin:0; font-family:var(--font-serif); font-size:22px; color:var(--bg-maroon);">Room Policy &amp; House Rules</h2>
+        </div>
+        <button type="button" class="modal-close" id="roomPolicyCloseBtn" aria-label="Close room policy dialog">×</button>
+      </div>
+      <div class="room-policy-body">
+        <p class="room-policy-intro">Please read and confirm all residency rules below before proceeding to room booking:</p>
+        <ul class="room-policy-list">
+          <li><strong>Minimum Age:</strong> Primary guest must be at least <strong>18 years old</strong>.</li>
+          <li><strong>Accepted ID Proof Only:</strong> Only <strong>Passport</strong>, <strong>Aadhaar Card</strong>, or <strong>Driving License</strong> is accepted for guest verification.</li>
+          <li><strong>Strictly Prohibited:</strong> <strong>Cigarettes, Drugs, and Alcohol are not allowed</strong> on the premises. Any other illegal activities are strictly prohibited.</li>
+          <li><strong>No Pets Allowed:</strong> Pets are not permitted inside the residency.</li>
+          <li><strong>No Visitors Allowed:</strong> Guests are not permitted to invite outside visitors or acquaintances to the property or rooms.</li>
+        </ul>
+        <label class="room-policy-confirm-label">
+          <input type="checkbox" id="roomPolicyAgreeCheckbox" />
+          <span>I have read and agree to all the Room Policy &amp; House Rules above.</span>
+        </label>
+      </div>
+      <div class="room-policy-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="roomPolicyCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-maroon btn-sm" id="roomPolicyProceedBtn">Confirm &amp; Proceed to Booking ↗</button>
       </div>
     </div>
   </div>

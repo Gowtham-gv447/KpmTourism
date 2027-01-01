@@ -3917,6 +3917,85 @@ body.intro-running .logo-link .logo-img {
   color: #ffffff;
 }
 
+.tour-saree-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  margin-left: auto;
+}
+
+.tour-saree-contact-btn[hidden] {
+  display: none !important;
+}
+
+.room-policy-dialog {
+  max-width: 540px;
+}
+
+.room-policy-body {
+  padding: 14px 4px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.room-policy-intro {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--brown);
+}
+
+.room-policy-list {
+  margin: 0;
+  list-style: disc outside;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #2c1810;
+  background: #fdf8f0;
+  border: 1px solid #e5d2b5;
+  border-radius: 8px;
+  padding: 12px 14px 12px 32px;
+}
+
+.room-policy-list li {
+  display: list-item;
+}
+
+.room-policy-confirm-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bg-maroon);
+  cursor: pointer;
+  padding: 8px 10px;
+  background: #fff7ed;
+  border: 1px solid #e6c99d;
+  border-radius: 8px;
+}
+
+.room-policy-confirm-label input[type="checkbox"] {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--bg-maroon);
+  flex-shrink: 0;
+}
+
+.room-policy-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eadcc6;
+}
+
 /* Custom Website-Themed Scrollbars */
 * {
   scrollbar-width: thin;

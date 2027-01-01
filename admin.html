@@ -462,26 +462,24 @@
 
           <div class="panel-card" style="margin-top:16px;">
             <div class="panel-head">
-              <h2>Silk Saree Shopping (Optional Tour Add-on)</h2>
+              <h2>Silk Saree Shopping (Separate Contact-Only Package)</h2>
               <label class="checkbox-inline" style="font-size:13px; font-weight:600; color:var(--bg-maroon);">
                 <input type="checkbox" id="silkSareeEnabled" checked />
-                <span>Show Option on Tours Page</span>
+                <span>Show Package on Tours Page</span>
               </label>
             </div>
-            <p class="helper-text">Displayed as an optional shopping assistance add-on inside Tours (not as a separate package or temple).</p>
+            <p class="helper-text">Displayed as a separate package on the Tours page (not mixed into temple packages). Clicking it shows a Contact button using the phone number below.</p>
             <div class="grid-2">
               <label class="field">
-                <span>Option Title</span>
+                <span>Package Title</span>
                 <input type="text" id="silkSareeTitle" placeholder="Kanchipuram Silk Saree Shopping" />
               </label>
               <label class="field">
-                <span>Option Fee</span>
-                <div class="inr-input-wrap">
-                  <span class="inr-prefix" aria-hidden="true">₹</span>
-                  <input type="number" min="0" id="silkSareePrice" placeholder="0" />
-                </div>
+                <span>Contact Number (for Saree Shopping)</span>
+                <input type="tel" id="silkSareeContactPhone" placeholder="+91 82482 55624" />
               </label>
             </div>
+            <input type="hidden" id="silkSareePrice" value="0" />
             <label class="field" style="margin-top:8px;">
               <span>Short Description</span>
               <input type="text" id="silkSareeDesc" placeholder="Guided visit to authentic Kanchipuram handloom silk weavers." />

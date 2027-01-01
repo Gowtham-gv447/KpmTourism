@@ -298,8 +298,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     return {
       enabled: cfg.enabled !== false,
       title: (cfg.title || "").trim() || "Kanchipuram Silk Saree Shopping",
-      subtitle: (cfg.subtitle || "").trim() || "Optional guided visit to authentic Kanchipuram handloom silk weavers.",
+      subtitle: (cfg.subtitle || "").trim() || "Guided visit to authentic Kanchipuram handloom silk weavers.",
       price: Math.max(0, Number(cfg.price || 0)),
+      contactPhone: (cfg.contactPhone || "").trim() || (siteData.contact?.phone || "").trim() || "+91 82482 55624",
       perks,
     };
   }
@@ -612,15 +613,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       title: "Enter valid Indian Driving License (15-16 chars: 2 letters + 2 digits + 11-12 alphanumeric)",
       format: (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16),
     },
-    "Voter ID": {
-      label: "Voter ID Number",
-      placeholder: "Enter Voter ID",
-      maxlength: 10,
-      inputmode: "text",
-      pattern: "[A-Z]{3}[0-9]{7}",
-      title: "Enter valid 10-character Voter ID (3 letters followed by 7 digits)",
-      format: (raw) => String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10),
-    },
     Passport: {
       label: "Passport Number",
       placeholder: "Enter Passport No.",
@@ -726,16 +718,15 @@ document.addEventListener("DOMContentLoaded", async () => {
               <input type="text" data-g-name maxlength="20" value="${escapeHtml(g.name || "")}" placeholder="Enter Name" required />
             </label>
             <label class="form-field">
-              <span>Age <span style="color:#b91c1c;">*</span></span>
-              <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="[1-9][0-9]?" title="Enter age between 1 and 99" value="${escapeHtml(g.age || "")}" placeholder="Enter Age" required />
+              <span>Age${isPrimary ? " (Min 18)" : ""} <span style="color:#b91c1c;">*</span></span>
+              <input type="text" data-g-age inputmode="numeric" maxlength="2" pattern="${isPrimary ? "(1[89]|[2-9][0-9])" : "[1-9][0-9]?"}" title="${isPrimary ? "Primary guest must be at least 18 years old" : "Enter age between 1 and 99"}" value="${escapeHtml(g.age || "")}" placeholder="${isPrimary ? "Min 18" : "Enter Age"}" required />
             </label>
             <label class="form-field">
               <span>Govt ID Type <span style="color:#b91c1c;">*</span></span>
               <select data-g-id-type="${idx}" required>
                 <option value="Aadhaar" ${idType === "Aadhaar" ? "selected" : ""}>Aadhaar Card</option>
-                <option value="Driving License" ${idType === "Driving License" ? "selected" : ""}>Driving License</option>
-                <option value="Voter ID" ${idType === "Voter ID" ? "selected" : ""}>Voter ID</option>
                 <option value="Passport" ${idType === "Passport" ? "selected" : ""}>Passport</option>
+                <option value="Driving License" ${idType === "Driving License" ? "selected" : ""}>Driving License</option>
               </select>
             </label>
             <label class="form-field">
@@ -2163,27 +2154,29 @@ document.addEventListener("DOMContentLoaded", async () => {
           return a.limitEnabled && qty > 1 ? `${a.label} (${qty}×)` : a.label;
         });
       const addonText = addonLabels.length ? ` | Add-ons: ${addonLabels.join(", ")}` : "";
-      openModal(
-        `Srinivasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,
-        "RESIDENCY",
-        selectedRooms.length,
-        selectedRooms.map((r) => r.id).join(","),
-        {
-          roomName: roomTitle,
-          acMode: modeLabel,
-          date: selectedCheckDate,
-          checkOut: selectedCheckOutDate,
-          nights: stayNights,
-          guests: guestsOptionEnabled ? selectedGuestCount : 1,
-          guestsOptionEnabled,
-          guestLimitEnabled,
-          baseAllowedGuests,
-          allowedBeds: selectedBedQty,
-          maxGuests: maxModalGuests,
-          addons: addonLabels.join(", "),
-          estimatedTotal: totalDisplay,
-        }
-      );
+      openRoomPolicyModal(() => {
+        openModal(
+          `Srinivasa Residency — ${roomTitle} (${modeLabel}) · ${selectedGuestCount} ${selectedGuestCount === 1 ? "Guest" : "Guests"}${addonText} — Est. ${totalDisplay}`,
+          "RESIDENCY",
+          selectedRooms.length,
+          selectedRooms.map((r) => r.id).join(","),
+          {
+            roomName: roomTitle,
+            acMode: modeLabel,
+            date: selectedCheckDate,
+            checkOut: selectedCheckOutDate,
+            nights: stayNights,
+            guests: guestsOptionEnabled ? selectedGuestCount : 1,
+            guestsOptionEnabled,
+            guestLimitEnabled,
+            baseAllowedGuests,
+            allowedBeds: selectedBedQty,
+            maxGuests: maxModalGuests,
+            addons: addonLabels.join(", "),
+            estimatedTotal: totalDisplay,
+          }
+        );
+      });
     });
   }
 
@@ -2708,18 +2701,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!mount) return;
     const saree = getSilkSareeConfig();
     if (!saree.enabled) {
+      if (selectedSilkSaree) selectedSilkSaree = false;
       mount.innerHTML = "";
       return;
     }
-    const sareePriceLabel = saree.price > 0 ? formatRupees(saree.price) : "";
     mount.innerHTML = `
-      <div class="silk-saree-spotlight ${selectedSilkSaree ? "is-added" : ""}">
+      <div class="silk-saree-spotlight ${selectedSilkSaree ? "is-added" : ""}" data-silk-saree-card role="button" tabindex="0" aria-pressed="${selectedSilkSaree}" style="cursor:pointer;">
         <div class="silk-saree-head">
           <div>
-            <span class="silk-saree-eyebrow">Exclusive Guest Privilege</span>
+            <span class="silk-saree-eyebrow">Separate Package · Saree Shopping</span>
             <h3 class="silk-saree-title">${escapeHtml(saree.title)}</h3>
           </div>
-          ${sareePriceLabel ? `<span class="silk-saree-price-tag">${escapeHtml(sareePriceLabel)}</span>` : ""}
+          <span class="silk-saree-price-tag">${selectedSilkSaree ? "Selected ✓" : "View Details →"}</span>
         </div>
         <p class="silk-saree-desc">${escapeHtml(saree.subtitle)}</p>
         ${saree.perks.length ? `
@@ -2727,15 +2720,27 @@ document.addEventListener("DOMContentLoaded", async () => {
             ${saree.perks.map((perk) => `<span class="silk-saree-perk">✓ ${escapeHtml(perk)}</span>`).join("")}
           </div>
         ` : ""}
-        <button type="button" class="silk-saree-action-btn ${selectedSilkSaree ? "is-added" : ""}" data-silk-saree-toggle aria-pressed="${selectedSilkSaree}">
-          ${selectedSilkSaree ? "✓ Added to Your Trip" : "+ Include Saree Shopping Assistance"}
-        </button>
       </div>
     `;
-    mount.querySelector("[data-silk-saree-toggle]")?.addEventListener("click", () => {
-      selectedSilkSaree = !selectedSilkSaree;
+    const selectSareePkg = () => {
+      selectedSilkSaree = true;
+      selectedTourIndex = -1;
+      expandedTourIndex = -1;
+      focusedTempleName = "";
+      tourAccordionListEl?.querySelectorAll(".room-acc-item").forEach((el) => {
+        el.classList.remove("expanded", "selected");
+        el.querySelector(".room-acc-header")?.setAttribute("aria-expanded", "false");
+      });
       renderSilkSareeSpotlight();
-      updateTourPreview();
+      updateTourPreview(true);
+    };
+    const card = mount.querySelector("[data-silk-saree-card]");
+    card?.addEventListener("click", selectSareePkg);
+    card?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectSareePkg();
+      }
     });
   }
 
@@ -2919,6 +2924,10 @@ document.addEventListener("DOMContentLoaded", async () => {
           selectedTourIndex = idx;
           currentTourPhotoIndex = 0;
         }
+        if (selectedSilkSaree) {
+          selectedSilkSaree = false;
+          renderSilkSareeSpotlight();
+        }
         focusedTempleName = "";
 
         tourAccordionListEl.querySelectorAll(".room-acc-item").forEach((el) => {
@@ -3076,11 +3085,49 @@ document.addEventListener("DOMContentLoaded", async () => {
   function updateTourPreview(animateSwipe = false) {
     if (!tourPhotoImgEl) return;
 
+    const amountBlockEl = document.getElementById("tourAmountBlock");
+    const sareeContactBtn = document.getElementById("tourSareeContactBtn");
+    const sareeContactTextEl = document.getElementById("tourSareeContactText");
+    const saree = getSilkSareeConfig();
+
+    if (selectedSilkSaree && saree.enabled) {
+      const stageEl = tourPhotoImgEl.closest(".room-photo-stage");
+      stageEl?.classList.remove("is-video");
+      if (tourVideoEl) {
+        tourVideoEl.hidden = true;
+        tourVideoEl.pause?.();
+      }
+      tourPhotoImgEl.hidden = false;
+      tourPhotoImgEl.src = "assets/acea1.png";
+      tourPhotoImgEl.alt = saree.title;
+      if (tourPhotoPrevBtn) tourPhotoPrevBtn.hidden = true;
+      if (tourPhotoNextBtn) tourPhotoNextBtn.hidden = true;
+      tourPhotoTitleEl.textContent = saree.title;
+      tourPhotoCounterEl.textContent = "1 / 1";
+      tourDurationBadgeEl.textContent = "Saree Shopping · Contact Only";
+      tourCoveredTemplesEl.innerHTML = saree.perks.length
+        ? saree.perks.map((perk) => `<span class="tour-temple-chip">✓ ${escapeHtml(perk)}</span>`).join("")
+        : `<span class="tour-temple-chip">${escapeHtml(saree.subtitle)}</span>`;
+      tourBreakdownListEl.innerHTML = `<div class="price-line muted"><span>${escapeHtml(saree.subtitle)}</span></div>`;
+      tourBreakdownListEl.hidden = false;
+      if (amountBlockEl) amountBlockEl.hidden = true;
+      if (bookTourBtn) bookTourBtn.hidden = true;
+      if (sareeContactBtn) {
+        const digits = String(saree.contactPhone || "").replace(/[^\d+]/g, "");
+        sareeContactBtn.href = digits ? `tel:${digits}` : "tel:+918248255624";
+        if (sareeContactTextEl) sareeContactTextEl.textContent = `Contact (${saree.contactPhone})`;
+        sareeContactBtn.hidden = false;
+      }
+      return;
+    }
+
+    if (amountBlockEl) amountBlockEl.hidden = false;
+    if (bookTourBtn) bookTourBtn.hidden = false;
+    if (sareeContactBtn) sareeContactBtn.hidden = true;
+
     const pkgs = getTempleTourPackages();
     const pkg = selectedTourIndex >= 0 ? pkgs[selectedTourIndex] : null;
     if (!pkg) {
-      const saree = getSilkSareeConfig();
-      const sareeIncluded = saree.enabled && selectedSilkSaree;
       const slides = getCurrentTourSlides();
       const stageEl = tourPhotoImgEl.closest(".room-photo-stage");
       stageEl?.classList.remove("is-video");
@@ -3100,33 +3147,27 @@ document.addEventListener("DOMContentLoaded", async () => {
       tourCoveredTemplesEl.innerHTML = `<span class="tour-temple-chip">Please select a package on the left</span>`;
       tourBreakdownListEl.innerHTML = "";
       tourBreakdownListEl.hidden = true;
-      tourSelectedPriceEl.textContent = sareeIncluded && saree.price > 0 ? formatRupees(saree.price) : "₹ 0";
+      tourSelectedPriceEl.textContent = "₹ 0";
       tourSelectedMetaEl.textContent = "Choose a package on the left to view temples & pricing";
       const sareeTagEl = document.getElementById("tourSareeAddedTag");
-      if (sareeTagEl) {
-        sareeTagEl.textContent = `✓ ${saree.title} — Added`;
-        sareeTagEl.hidden = !sareeIncluded;
-      }
+      if (sareeTagEl) sareeTagEl.hidden = true;
       return;
     }
 
     const title = pkg.name || "Tour Package";
     const enabledTransports = getEnabledTransportOptions();
     const selectedTr = selectedTransport ? (enabledTransports.find((t) => t.id === selectedTransport) || null) : null;
-    const saree = getSilkSareeConfig();
-    const sareeIncluded = saree.enabled && selectedSilkSaree;
 
     const selectedTemples = getSelectedTemplesForPkg(pkg);
     const templeNames = selectedTemples.map((t) => t.name);
 
     const templesTotal = selectedTemples.reduce((sum, t) => sum + Number(t.price || 0), 0);
     const transportPriceNum = selectedTr ? parsePriceNumber(selectedTr.price) : 0;
-    const sareePriceNum = sareeIncluded ? saree.price : 0;
-    const grandTotal = templesTotal + transportPriceNum + sareePriceNum;
+    const grandTotal = templesTotal + transportPriceNum;
     const priceDisplay = grandTotal > 0 ? formatRupees(grandTotal) : (selectedTr?.price || "₹ 0");
 
     const duration = `${templeNames.length} ${templeNames.length === 1 ? "Place" : "Places"} Selected`;
-    const meta = [title, selectedTr?.label, sareeIncluded ? saree.title : ""].filter(Boolean).join(" · ");
+    const meta = [title, selectedTr?.label].filter(Boolean).join(" · ");
 
     const slides = getCurrentTourSlides();
     const stageEl = tourPhotoImgEl.closest(".room-photo-stage");
@@ -3189,10 +3230,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     tourSelectedPriceEl.textContent = priceDisplay;
     tourSelectedMetaEl.textContent = meta;
     const sareeTagEl = document.getElementById("tourSareeAddedTag");
-    if (sareeTagEl) {
-      sareeTagEl.textContent = `✓ ${saree.title} — Added`;
-      sareeTagEl.hidden = !sareeIncluded;
-    }
+    if (sareeTagEl) sareeTagEl.hidden = true;
   }
 
   tourPhotoPrevBtn?.addEventListener("click", () => {
@@ -3253,17 +3291,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const maxGuests = getTransportGuestLimit(selectedTr?.label || selectedTr?.id || "");
     const durText = tourDurationBadgeEl?.textContent || p.duration || "";
     const priceText = tourSelectedPriceEl?.textContent || p.price || "";
-    const saree = getSilkSareeConfig();
-    const sareeIncluded = saree.enabled && selectedSilkSaree;
-    const sareeSuffix = sareeIncluded ? ` + ${saree.title}` : "";
     const selectedTempleObjs = getSelectedTemplesForPkg(p);
     const selectedPlaces = selectedTempleObjs.map((t) => t.name).filter(Boolean);
     const templesText = selectedPlaces.join(", ");
     const templesTotal = selectedTempleObjs.reduce((sum, t) => sum + Number(t.price || 0), 0);
     const transportPriceNum = selectedTr ? parsePriceNumber(selectedTr.price) : 0;
-    const sareePriceNum = sareeIncluded ? Number(saree.price || 0) : 0;
     openModal(
-      `${p.name}${durText ? ` (${durText})` : ""}${sareeSuffix}${priceText ? ` — ${priceText}` : ""}`,
+      `${p.name}${durText ? ` (${durText})` : ""}${priceText ? ` — ${priceText}` : ""}`,
       "TOUR",
       1,
       "",
@@ -3276,8 +3310,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         transportShort,
         transportPriceNum,
         templesTotal,
-        sareePriceNum,
-        silkSaree: sareeIncluded ? saree.title : "",
+        sareePriceNum: 0,
+        silkSaree: "",
         price: priceText,
         maxGuests,
         guestLimitEnabled: true,
@@ -3542,6 +3576,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const count = Math.min(maxLimit, Math.max(1, Number(guestsInput?.value || 1)));
     const guests = modalGuestsState.slice(0, count);
     const primary = guests[modalPrimaryGuestIdx] || guests[0] || {};
+    if (pendingBookingType === "RESIDENCY" && Number(primary.age || 0) < 18) {
+      showUserCenterAlert("Primary guest must be at least 18 years old.", "Age Requirement");
+      return;
+    }
     const guestSummary = pendingBookingType === "TOUR"
       ? guests
           .map((g, i) => `${i + 1}) ${g.name} (Age ${g.age}, ${g.gender || "-"}, Ph ${g.phone}${i === modalPrimaryGuestIdx ? ", Primary" : ""})`)
@@ -4084,6 +4122,43 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("legalModalOkBtn")?.addEventListener("click", closeLegalModal);
   legalModal?.addEventListener("click", (e) => {
     if (e.target === legalModal) closeLegalModal();
+  });
+
+  // Room Policy Confirmation Modal
+  const roomPolicyModal = document.getElementById("roomPolicyModal");
+  const roomPolicyAgreeCheckbox = document.getElementById("roomPolicyAgreeCheckbox");
+  let pendingRoomPolicyConfirm = null;
+
+  function openRoomPolicyModal(onConfirm) {
+    pendingRoomPolicyConfirm = typeof onConfirm === "function" ? onConfirm : null;
+    if (roomPolicyAgreeCheckbox) roomPolicyAgreeCheckbox.checked = false;
+    if (roomPolicyModal) {
+      roomPolicyModal.hidden = false;
+      document.body.style.overflow = "hidden";
+    } else if (pendingRoomPolicyConfirm) {
+      pendingRoomPolicyConfirm();
+    }
+  }
+
+  function closeRoomPolicyModal() {
+    if (roomPolicyModal) roomPolicyModal.hidden = true;
+    document.body.style.overflow = "";
+    pendingRoomPolicyConfirm = null;
+  }
+
+  document.getElementById("roomPolicyCloseBtn")?.addEventListener("click", closeRoomPolicyModal);
+  document.getElementById("roomPolicyCancelBtn")?.addEventListener("click", closeRoomPolicyModal);
+  roomPolicyModal?.addEventListener("click", (e) => {
+    if (e.target === roomPolicyModal) closeRoomPolicyModal();
+  });
+  document.getElementById("roomPolicyProceedBtn")?.addEventListener("click", () => {
+    if (roomPolicyAgreeCheckbox && !roomPolicyAgreeCheckbox.checked) {
+      showUserCenterAlert("Please tick the checkbox to confirm that you agree to all Room Policy & House Rules.", "Confirm Room Policy");
+      return;
+    }
+    const cb = pendingRoomPolicyConfirm;
+    closeRoomPolicyModal();
+    if (cb) cb();
   });
 
   // Back to Top floating button

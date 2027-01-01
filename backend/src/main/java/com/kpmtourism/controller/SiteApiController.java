@@ -2419,12 +2419,23 @@ public class SiteApiController {
         String rawNotes = b.getNotes() != null ? b.getNotes().trim() : "";
         Matcher gm = Pattern.compile("(?:^|\\|\\s*)Guests:\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(rawNotes);
         Pattern singleGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*(Aadhaar|Driving License|Voter ID|Passport)\\s+([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
+        Pattern tourGuestPat = Pattern.compile("^\\d+\\)\\s*(.+?)\\s*\\(Age\\s*([^,]+),\\s*([^,]+),\\s*Ph\\s+([^,)]+)(?:,\\s*(Primary))?\\)\\s*$", Pattern.CASE_INSENSITIVE);
         if (gm.find()) {
             for (String part : gm.group(1).split("\\s*;\\s*")) {
-                Matcher sg = singleGuestPat.matcher(part.trim());
+                String trimmed = part.trim();
+                Matcher sg = singleGuestPat.matcher(trimmed);
                 if (sg.matches()) {
-                    boolean isPrim = sg.group(4) != null && !sg.group(4).isBlank();
-                    guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), sg.group(3).trim(), isPrim ? "Primary" : "Guest" });
+                    boolean isPrim = sg.group(5) != null && !sg.group(5).isBlank();
+                    String idType = sg.group(3).trim();
+                    String idNum = sg.group(4).trim();
+                    String idDisplay = idType.equalsIgnoreCase("Aadhaar") ? idNum : (idType + ": " + idNum);
+                    guestRows.add(new String[] { sg.group(1).trim(), sg.group(2).trim(), idDisplay, isPrim ? "Primary" : "Guest" });
+                    continue;
+                }
+                Matcher tg = tourGuestPat.matcher(trimmed);
+                if (tg.matches()) {
+                    boolean isPrim = tg.group(5) != null && !tg.group(5).isBlank();
+                    guestRows.add(new String[] { tg.group(1).trim(), tg.group(2).trim(), "Ph: " + tg.group(4).trim(), isPrim ? "Primary" : "Guest" });
                 }
             }
         }
@@ -2628,9 +2639,18 @@ public class SiteApiController {
                     ? saved.getRoomName()
                     : (saved.getExperience() != null ? saved.getExperience() : "");
 
+            List<String[]> guests = parseGuestsFromNotes(saved);
+            String[] primaryGuestRow = guests.stream()
+                    .filter(g -> g.length >= 4 && "Primary".equalsIgnoreCase(g[3]))
+                    .findFirst()
+                    .orElse(guests.get(0));
+            String primaryAge = (primaryGuestRow.length >= 2 && !primaryGuestRow[1].isBlank()) ? primaryGuestRow[1] : "—";
+            String primaryId = (primaryGuestRow.length >= 3 && !primaryGuestRow[2].isBlank()) ? primaryGuestRow[2] : "—";
+
             String[][] summaryRows = new String[][] {
                     { "Booking ID", "#" + saved.getId(), "Booking Type", saved.getBookingType() != null ? saved.getBookingType() : "" },
                     { "Primary Guest", saved.getCustomerName() != null ? saved.getCustomerName() : "", "Contact Number", saved.getPhone() != null ? saved.getPhone() : "" },
+                    { "Primary Guest Age", primaryAge, "Aadhaar / ID No.", primaryId },
                     { "Email ID", !guestEmail.isBlank() ? guestEmail : "Not provided", "Address", !guestAddress.isBlank() ? guestAddress : "—" },
                     { "Room / Package", roomOrPkg, "Preference", saved.getAcMode() != null && !saved.getAcMode().isBlank() ? saved.getAcMode() : "—" },
                     { "Check-in Date", saved.getPreferredDate() != null ? saved.getPreferredDate() : "", "Check-out Date", checkOutDate },
@@ -2670,7 +2690,6 @@ public class SiteApiController {
                 hc.setPadding(6);
                 gTbl.addCell(hc);
             }
-            List<String[]> guests = parseGuestsFromNotes(saved);
             for (int i = 0; i < guests.size(); i++) {
                 String[] g = guests.get(i);
                 Color rBg = (i % 2 == 0) ? Color.WHITE : creamAlt;

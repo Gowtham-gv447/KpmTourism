@@ -1458,10 +1458,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const sareeTitleEl = document.getElementById("silkSareeTitle");
     const sareeDescEl = document.getElementById("silkSareeDesc");
     const sareePriceEl = document.getElementById("silkSareePrice");
+    const sareePhoneEl = document.getElementById("silkSareeContactPhone");
     if (sareeEnabledEl) sareeEnabledEl.checked = sareeOpt.enabled !== false;
     if (sareeTitleEl) sareeTitleEl.value = sareeOpt.title ?? "Kanchipuram Silk Saree Shopping";
     if (sareeDescEl) sareeDescEl.value = sareeOpt.subtitle ?? "Optional guided visit to authentic Kanchipuram handloom silk weavers.";
     if (sareePriceEl) sareePriceEl.value = Math.max(0, Number(sareeOpt.price || 0));
+    if (sareePhoneEl) sareePhoneEl.value = sareeOpt.contactPhone ?? siteData.contact?.phone ?? "";
     renderSilkSareePerksEditor();
 
     siteData.contact = siteData.contact || {};
@@ -2726,10 +2728,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const sareeTitleEl = document.getElementById("silkSareeTitle");
     const sareeDescEl = document.getElementById("silkSareeDesc");
     const sareePriceEl = document.getElementById("silkSareePrice");
+    const sareePhoneEl = document.getElementById("silkSareeContactPhone");
     if (sareeEnabledEl) sareeEnabledEl.checked = sareeOpt.enabled !== false;
     if (sareeTitleEl) sareeTitleEl.value = sareeOpt.title ?? "Kanchipuram Silk Saree Shopping";
     if (sareeDescEl) sareeDescEl.value = sareeOpt.subtitle ?? "Optional guided visit to authentic Kanchipuram handloom silk weavers.";
     if (sareePriceEl) sareePriceEl.value = Math.max(0, Number(sareeOpt.price || 0));
+    if (sareePhoneEl) sareePhoneEl.value = sareeOpt.contactPhone ?? siteData.contact?.phone ?? "";
     renderSilkSareePerksEditor();
     setUnsavedChanges(true);
   });
@@ -2979,6 +2983,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: document.getElementById("silkSareeTitle")?.value.trim() || "Kanchipuram Silk Saree Shopping",
       subtitle: document.getElementById("silkSareeDesc")?.value.trim() || "Optional guided visit to authentic Kanchipuram handloom silk weavers.",
       price: Math.max(0, Number(document.getElementById("silkSareePrice")?.value || 0)),
+      contactPhone: document.getElementById("silkSareeContactPhone")?.value.trim() || "",
       perks: collectSilkSareePerks(),
     };
 
